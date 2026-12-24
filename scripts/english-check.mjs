@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * German left in English mode: headless Chrome with the language set to English, against its own
- * game server and Vite (free ports, fresh database). Four tabs walk through the game at the same
- * time (sign-in, account and lobby, campaign, lessons, a submarine and a frigate match with every
+ * game server and Vite (free ports, fresh database). Four tabs walk through the game, at the
+ * same time or on a small machine one by one (sign-in, account and lobby, campaign, lessons, a submarine and a frigate match with every
  * station and panel, help, debrief) while a probe in the page notes every text it shows: text
  * nodes, title/placeholder/aria-label attributes and what is drawn on canvases. Fails with the
  * list of texts that still contain German (word list: apps/client/tests/german.ts).
@@ -11,7 +11,7 @@
  */
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HOOK, chromePath, freePort, log, openTab, prewarmVite, sleep, waitFor } from './cdp-tab.mjs';
@@ -235,7 +235,16 @@ async function main() {
   await prewarmVite(cdp, `http://localhost:${web}/`, () => vite.out);
   const problems = [];
   // One tab that gets stuck must not hide what the others found
-  const walks = await Promise.allSettled([account(cdp, web), match(cdp, web, 'east'), match(cdp, web, 'west'), lessons(cdp, web)]);
+  const jobs = [() => account(cdp, web), () => match(cdp, web, 'east'), () => match(cdp, web, 'west'), () => lessons(cdp, web)];
+  // 3D in software fills a small machine (CI: 4 cores) with one tab: one after the other there, ONE_BY_ONE=1 forces it
+  const walks = [];
+  if (process.env.ONE_BY_ONE || availableParallelism() < 8) {
+    for (const job of jobs) {
+      const [w] = await Promise.allSettled([job()]);
+      walks.push(w);
+      if (w.status === 'fulfilled') await Promise.race([w.value.cmd('Page.close').catch(() => {}), sleep(1000)]);
+    }
+  } else walks.push(...(await Promise.allSettled(jobs.map((job) => job()))));
   for (const w of walks) if (w.status === 'rejected') problems.push(w.reason.message);
   const tabs = walks.filter((w) => w.status === 'fulfilled').map((w) => w.value);
   for (const t of tabs) if (t.errors.length) problems.push(`${t.name}: page errors: ${t.errors.slice(0, 3).join(' | ')}`);
