@@ -70,7 +70,7 @@ export const MISSIONS: Record<MissionId, { title: string; info: string; seabed: 
   fjord: { title: 'Fjordausfahrt', info: 'Vestfjord zwischen Lofoten und Festland (300–600 m); wer die Rinne verlässt, läuft auf', seabed: 'fjord', region: 'vestfjord', subSpread: 2500, convoyKn: 8, escortY: 4000 },
   duell: { title: 'U-Boot-Duell', info: 'Lofotenbecken (3000 m), kein Konvoi: wer zuerst hört, gewinnt', seabed: 'tief', region: 'lofotenbasin', subSpread: 3000 },
   hafen: { title: 'Hafenangriff', info: 'Kolabucht: Frachter ankern im engen Fjord vor Murmansk, die Eskorte bewacht die Einfahrt', seabed: 'fjord', region: 'kola', subSpread: 2000 },
-  fuehlung: { title: 'Fühlung halten', info: 'Lofotenbecken, Waffen gesperrt: Kontakt zum Konvoi 25 Minuten aus höchstens 12 km halten', seabed: 'tief', region: 'lofotenbasin', subSpread: 4000 },
+  fuehlung: { title: 'Fühlung halten', info: 'Lofotenbecken, Waffen gesperrt: Kontakt zum Konvoi aus höchstens 12 km halten und melden', seabed: 'tief', region: 'lofotenbasin', subSpread: 4000 },
   meerenge: { title: 'Meerengen-Durchbruch', info: 'Straße von Gibraltar: die U-Boote müssen durch die bewachte Enge ins Mittelmeer', seabed: 'fjord', region: 'gibraltar', subSpread: 700 },
   aufklaerung: { title: 'Aufklärung', info: 'Barentssee: ein Geleitschiff im Sehrohr erkennen und per Funk melden', seabed: 'schelf', region: 'barents', subSpread: 4000 },
   eigene: { title: 'Eigene Mission', info: 'Konvoigröße, Fahrt, Meeresboden und Abstand frei wählbar', seabed: 'tief', region: 'lofotenbasin', subSpread: 4000 },

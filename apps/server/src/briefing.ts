@@ -84,7 +84,7 @@ export function buildBriefing(w: World, ship: Ship, settings: ScenarioSettings, 
       intel.push(`Aufklärung: ${harbour ? 'Ankerplatz' : 'Konvoi'} etwa Peilung ${trueDeg3(w, b)}°, ${km(distance(ship.pos, centre) * (0.75 + rnd() * 0.5))} (ungenau)`);
       if (!harbour) intel.push(`Konvoi: ${merchants.length} Frachter, etwa ${String(Math.round((merchants[0]!.speed / KN) * 10) / 10 || 9).replace('.', ',')} kn, Generalkurs ${trueDeg3(w, w.convoy?.guideHeading ?? 0, 10)}°`);
     }
-    intel.push(`Eskorte: ${enemies.length} ${enemies.length === 1 ? 'Fregatte' : 'Fregatten'} mit Schleppsonar, Hubschrauber und U-Jagd-Raketen`);
+    intel.push(`Eskorte: ${enemies.length} ${enemies.length === 1 ? 'Geleitschiff' : 'Geleitschiffe'} mit Schleppsonar${enemies.some((e) => hasHelicopter(e.cls)) ? ', Hubschrauber' : ''} und U-Jagd-Raketen`);
   } else {
     goal = harbour ? 'Die Einfahrt halten, bis die Zeit abläuft.' : 'Den Konvoi ins Ziel bringen oder alle U-Boote versenken.';
     if (centre) intel.push(`${harbour ? 'Ankerplatz' : 'Konvoi'}: Peilung ${trueDeg3(w, bearing(ship.pos, centre))}°, ${km(distance(ship.pos, centre))}, ${merchants.length} Frachter`);
@@ -130,7 +130,9 @@ export function buildBriefing(w: World, ship: Ship, settings: ScenarioSettings, 
   // Without a convoy (the strait, the duel) the escorts guard a line, not a convoy
   const convoy = merchants.length > 0;
   const guard = settings.mission === 'meerenge' ? 'quer zur Enge patrouillieren' : 'das Gebiet absuchen';
-  const steps = sub
+  const steps = sub && w.env.weaponsTight === ship.team
+    ? ['Langsam (unter 5 kn) und unter der Schicht horchen, den Konvoi suchen', 'Auf höchstens 12 km heran und den Kontakt halten, ohne selbst gehört zu werden', 'Alle 15 Minuten auf Sehrohrtiefe, Mast ausfahren und die Lage funken']
+    : sub
     ? ['Langsam (unter 5 kn) und unter 100 m fahren und horchen', 'Kontakt wählen, klassifizieren, dann Kurswechsel für die Entfernung', 'Mit guter TMA-Lösung schießen, danach tief und schnell ablaufen']
     : hasHelicopter(ship.cls)
       ? [convoy ? 'Schleppsonar ausbringen und zwischen U-Boot-Richtung und Konvoi bleiben' : `Schleppsonar ausbringen und ${guard}`, convoy ? 'Sonarbojen voraus werfen, Kontakte klassifizieren' : 'Sonarbojen als Sperre legen, Kontakte klassifizieren', 'Entfernung per Ping oder Hubschrauber, dann U-Jagd-Rakete']
@@ -138,7 +140,8 @@ export function buildBriefing(w: World, ship: Ship, settings: ScenarioSettings, 
         ? ['BT werfen, dann VDS unter die Schicht absenken und Schleppsonar ausbringen', convoy ? 'Zwischen U-Boot-Richtung und Konvoi bleiben (unter 18 kn), Kontakte klassifizieren' : 'Quer zur Enge patrouillieren (unter 18 kn), Kontakte klassifizieren', 'Entfernung per Ping (im Flachwasser LFM) oder Kreuzpeilung, dann U-Jagd-Rakete']
         : [convoy ? 'Schleppsonar ausbringen und die Flanke des Konvois sichern' : 'Schleppsonar ausbringen und die Enge sperren', 'Kontakte klassifizieren und über Datalink an die Fregatte melden', 'Entfernung per Ping oder Kreuzpeilung, dann U-Jagd-Rakete oder Wasserbomben'];
   return {
-    title: m.title, info: m.info, goal, intel, steps,
+    // The mission's text names its home area: in another one only the area itself is right
+    title: m.title, info: region && region !== m.region ? REGIONS[region].name : m.info, goal, intel, steps,
     timeLimitMin: settings.timeLimitMin, timeScale: settings.timeScale, seaMin: seaMinutes(settings), timeOfDay: settings.timeOfDay, ship: `${CLASSES[ship.cls].name} ${ship.name}`,
   };
 }
