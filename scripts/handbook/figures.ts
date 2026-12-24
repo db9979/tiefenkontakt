@@ -36,7 +36,7 @@ export function figLayer(): string {
     ${text(24, layerY - 6, 'Sprungschicht (Temperatursprung)', { fill: GREY })}
     ${rays}
     ${shipIcon(60, 30, 0.9)}${subIcon(170, 90, 0.8)}${text(140, 76, 'über der Schicht: hört und wird gehört', { size: 11 })}
-    ${subIcon(470, 190, 0.8, GREY)}${text(420, 222, 'unter der Schicht: 10–15 dB leiser für Sensoren oben', { size: 11 })}
+    ${subIcon(470, 190, 0.8, GREY)}${text(420, 222, 'unter der Schicht: 6–13 dB leiser für Sensoren oben', { size: 11 })}
     <path d="M470 175 L470 ${layerY + 6}" stroke="${RED}" stroke-dasharray="3 3"/>${text(478, 160, 'Schall wird an der Schicht abgelenkt', { size: 11, fill: RED })}
     <line x1="20" y1="245" x2="700" y2="245" stroke="${INK}" stroke-width="2"/>${text(24, 240, 'Meeresboden', { fill: GREY })}`);
 }
