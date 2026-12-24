@@ -24,6 +24,8 @@ const files = (dir: string, skip: RegExp): string[] => readdirSync(join(ROOT, di
 function untranslated(list: string[]): string[] {
   const out = new Set<string>();
   for (const f of list) for (const s of textsOf(f)) {
+    // Element ids, never shown
+    if (s.variants.every((v) => /^(fld|dlg)-/.test(v))) continue;
     const left = s.variants.map((v) => ({ v, en: t(v) })).map((x) => ({ ...x, de: german(x.en) }));
     if (left.some((x) => !x.de.length)) continue;
     const best = left.sort((a, b) => a.de.length - b.de.length)[0]!;
@@ -33,7 +35,7 @@ function untranslated(list: string[]): string[] {
 }
 
 describe('no German left in English mode', () => {
-  it.each([['packages/shared/src', /^$/], ['apps/server/src', /mail|admin|watchdog|alerts\.|arena|real-balance|backup/], ['apps/client/src', /^i18n|callouts|sea3d/]] as [string, RegExp][])('%s', (dir, skip) => {
+  it.each([['packages/shared/src', /^$/], ['apps/server/src', /mail|admin|watchdog|alerts\.|arena|real-balance|backup/], ['apps/client/src', /^i18n|callouts|sea3d|input-kind/]] as [string, RegExp][])('%s', (dir, skip) => {
     const u = untranslated(files(dir, skip));
     if (process.env.DUMP) writeFileSync(join(process.env.DUMP, dir.replace(/\W/g, '_')), u.join('\n'));
     expect(u).toEqual([]);

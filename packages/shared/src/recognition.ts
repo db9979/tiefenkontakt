@@ -25,7 +25,7 @@ export const RECOG: Record<ClassId, RecogEntry> = {
   ffv: { length: 113, beam: 14, mast: 29, group: 'warship', cues: 'Kürzer als F-12, ein Schornstein mittschiffs, Gittermast, VDS-Kran und Schleppkörper am Heck, kein Hangar' },
   ffk: { length: 123, beam: 14.2, mast: 26, group: 'warship', cues: 'Lang und schlank, Vierfachstarter für U-Jagd-Raketen auf der Back, zwei schräge Vierfachstarter für Seeziel-FK mittschiffs, zwei Geschütztürme achtern, VDS-Pforte im Heck, kein Hangar' },
   ssw: { length: 85, beam: 10, mast: 9, group: 'submarine', cues: 'Schlanker, zylindrischer Rumpf, schmaler Turm mit Tiefenrudern, Kreuzleitwerk, kaum Flutschlitze' },
-  kor: { length: 72, beam: 11.6, mast: 18, group: 'warship', cues: 'Klein und niedrig, hoher Bug, gedrungener Aufbau mit Mast, Raketenwerfer vorn, Wasserbombenschienen achtern' },
+  kor: { length: 72, beam: 11.6, mast: 18, group: 'warship', cues: 'Klein und niedrig, hoher Bug, gedrungener Aufbau mit Mast, Raketenwerfer und Wasserbombenwerfer vorn, kein Hangar' },
   merchant: { length: 130, beam: 20.6, mast: 27, group: 'convoy', cues: 'Brückenhaus mittschiffs bis achtern, Ladebäume an Portalmasten, Luken auf dem Vorschiff' },
   ssn: { length: 102, beam: 15.2, mast: 10, group: 'submarine', cues: 'Großer runder Rumpf, langer niedriger Turm weit vorn, Wulst (Gondel) auf dem Seitenruder' },
   ssk: { length: 74, beam: 13.8, mast: 12, group: 'submarine', cues: 'Gedrungener Rumpf, Flutschlitze im Oberdeck, hoher Turm mittschiffs mit Sehrohren' },
@@ -71,7 +71,7 @@ export const CONFUSION: Record<ClassId, [ClassId, string][]> = {
 export const THREAT_HINT: Record<ClassId, string> = {
   ffg: 'Hat einen Hubschrauber mit Tauchsonar – unter der Schicht bleiben und die Masten unten halten.',
   ffv: 'Der VDS hört unter der Schicht – Tiefe allein schützt nicht. Bei hoher Fahrt ist er eingeholt.',
-  kor: 'Wasserbomben wirken nur direkt über dem Boot – Abstand halten; ihr Schleppsonar ist kurz.',
+  kor: 'Wirft Wasserbomben 400–800 m voraus – Abstand halten; ihr Schleppsonar ist kurz.',
   ffk: 'Laut und schnell, mit VDS und Raketen gegen U-Boote; seine Seezielflugkörper treffen das größte Echo.',
   merchant: 'Unbewaffnet, aber die Sicherung ist nah – nach dem Schuss tief gehen und Fahrt wechseln.',
   ssw: 'Sehr leise mit langem Schleppsonar – nie lange mit hoher Fahrt geradeaus laufen.',

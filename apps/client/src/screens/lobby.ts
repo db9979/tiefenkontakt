@@ -10,6 +10,7 @@ import { seriesPanel } from './series.js';
 import { quickPanel } from './quick-play.js';
 import { CLASS_NAME, esc, h } from '../widgets/format.js';
 import { missionCards, paintMissionCharts } from '../widgets/mission-cards.js';
+import { reserve } from '../widgets/reserve.js';
 import { logout } from './logout.js';
 
 /**
@@ -17,20 +18,29 @@ import { logout } from './logout.js';
  * guided first sorties as the one primary action, above "Gegen KI spielen" and "Mit anderen spielen".
  */
 function heroRow(slot: HTMLElement): void {
+  // Shown at once (it pushed the whole page down when the answer came), except where a finished
+  // match is already known on this device; an old account on a new device sees it go once
+  const known = () => localStorage.getItem(VETERAN) === '1';
+  if (known() && !sessionStorage.getItem('tk_guest')) slot.hidden = true;
   fetch('/api/stats').then(async (r) => {
     const d = r.ok ? (await r.json()) as { summary?: { matches: number } } : undefined;
-    if (d && (d.summary?.matches ?? 0) > 0) return slot.remove();
-    slot.outerHTML = `<div class="panel hero" style="margin-bottom:10px;border-color:var(--amber-line)">
+    const veteran = (d?.summary?.matches ?? 0) > 0;
+    if (d) localStorage.setItem(VETERAN, veteran ? '1' : '0');
+    slot.hidden = veteran;
+  }).catch(() => undefined);
+  slot.innerHTML = `<div class="panel hero" style="margin-bottom:10px;border-color:var(--amber-line)">
       <div class="hd"><span class="amber">Neu hier?</span><span class="dim">GEFÜHRTE ERSTE FAHRT · SCHRITT FÜR SCHRITT</span></div>
       <div class="grid2">
         <button class="primary on" data-hero="feindfahrt" style="text-align:left;text-transform:none;padding:10px"><div>→ U-Boot lernen</div><div class="dim">Tauchen, Horchen, Lösung, Torpedo</div></button>
         <button class="primary on" data-hero="geleitfahrt" style="text-align:left;text-transform:none;padding:10px"><div>→ Fregatte lernen</div><div class="dim">Schleppsonar, Boje, Ping, U-Jagd-Rakete</div></button>
       </div></div>`;
-    document.querySelectorAll<HTMLButtonElement>('[data-hero]').forEach((b) => {
-      b.onclick = () => net.send({ t: 'training', lesson: b.dataset.hero as 'feindfahrt' | 'geleitfahrt' });
-    });
-  }).catch(() => slot.remove());
+  slot.querySelectorAll<HTMLButtonElement>('[data-hero]').forEach((b) => {
+    b.onclick = () => net.send({ t: 'training', lesson: b.dataset.hero as 'feindfahrt' | 'geleitfahrt' });
+  });
 }
+
+/** This device's account has finished a match (heroRow). */
+const VETERAN = 'tk_veteran';
 
 /** One class per side for a first match: the boats and ships the guided sorties teach. */
 const BEGINNER = new Set(['ssk', 'ffg']);
@@ -84,7 +94,7 @@ export function lobbyScreen(root: HTMLElement, me: { playerId: string; callsign:
           </div>
           <div id="mlist"></div>
           <div class="newmatch">
-            <input id="mname" placeholder="Grönland-Lücke" maxlength="40">
+            <input id="mname" placeholder="Grönland-Lücke" maxlength="40" aria-label="${t('Name der Partie')}">
             <label class="dim" title="Nicht in der Liste; nur per Einladungslink"><input type="checkbox" id="mpriv"> PRIVAT</label>
             <button id="create">Eigene Partie erstellen</button>
           </div>
@@ -104,10 +114,14 @@ export function lobbyScreen(root: HTMLElement, me: { playerId: string; callsign:
         </div>`;
       el.querySelector('#vs-ai')!.replaceWith(quickPanel());
       heroRow(el.querySelector<HTMLElement>('#hero')!);
-      el.appendChild(careerPanels());
-      el.appendChild(campaignPanel());
-      el.appendChild(seriesPanel());
-      el.appendChild(accountPanel());
+      const later = (p: HTMLElement, key: string) => {
+        el.appendChild(p);
+        reserve(p, `${sessionStorage.getItem('tk_guest') ? 'g' : 'a'}_${key}`);
+      };
+      later(careerPanels(), 'career');
+      later(campaignPanel(), 'campaign');
+      later(seriesPanel(), 'series');
+      later(accountPanel(), 'account');
       el.appendChild(adminPanel());
       el.appendChild(feedbackAdmin());
       el.querySelectorAll<HTMLButtonElement>('[data-lesson]').forEach((b) => {
@@ -139,7 +153,7 @@ export function lobbyScreen(root: HTMLElement, me: { playerId: string; callsign:
     el.innerHTML = `
       <div class="hd" style="font-size:1.1667rem"><span>PARTIE „${esc(match.name)}“</span><span>${match.slots.length} SPIELER · KONVOI ${match.settings.merchants} FRACHTER</span></div>
       <div class="invite"><span class="dim">${match.settings.private ? 'PRIVATE PARTIE · NUR PER LINK' : 'EINLADEN'}</span>
-        <input id="inv-link" readonly value="${esc(`${location.origin}/#join=${match.id}`)}"><button id="inv-copy">Link kopieren</button></div>
+        <input id="inv-link" readonly aria-label="${t('Einladungslink')}" value="${esc(`${location.origin}/#join=${match.id}`)}"><button id="inv-copy">Link kopieren</button></div>
       <div class="grid2" style="margin-bottom:8px">
         <div class="panel"><div class="hd team-w"><span>Westbund · Geleitschutz</span><button data-switch="west">Wechseln</button></div>${team('west')}</div>
         <div class="panel"><div class="hd team-e"><span>Ostpakt · Wolfsrudel</span><button data-switch="east">Wechseln</button></div>${team('east')}</div>
@@ -188,7 +202,7 @@ export function lobbyScreen(root: HTMLElement, me: { playerId: string; callsign:
       </div>
       <div class="panel" style="margin-top:8px"><div class="hd"><span>Lobby-Funk</span><span class="dim">VOR DEM START</span></div>
         <div class="lchat" id="lchat">${(match.chat ?? []).map((l) => `<div><span class="amber">${esc(l.from)}:</span> ${esc(l.text)}</div>`).join('') || '<div class="dim">Noch keine Nachrichten. Taktik absprechen?</div>'}</div>
-        <div style="display:flex;gap:4px;margin-top:6px"><input id="lc-text" maxlength="200" placeholder="Ich nehme die Nordflanke" style="flex:1;min-width:0"><button id="lc-send">Senden</button></div>
+        <div style="display:flex;gap:4px;margin-top:6px"><input id="lc-text" maxlength="200" aria-label="${t('Nachricht an die Lobby')}" placeholder="Ich nehme die Nordflanke" style="flex:1;min-width:0"><button id="lc-send">Senden</button></div>
       </div>
       <div class="err">${esc(error)}</div>`;
     paintMissionCharts(el, match.settings.custom?.seabed);

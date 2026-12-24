@@ -48,6 +48,7 @@ import { priorFor } from '../../widgets/speed-prior.js';
 import { measuredRangeFor, rangeMarkAge } from '../../widgets/range-mark.js';
 import { keycap } from '../../widgets/keys.js';
 import { tubeBank } from '../../widgets/tube-bank.js';
+import { touchText } from '../../widgets/input-kind.js';
 
 type Method = 'hyp' | 'ekelund' | 'dots';
 type Contact = NonNullable<ReturnType<typeof store.selectedContact>>;
@@ -121,7 +122,7 @@ export function fireControlStation(): Station {
     <div class="st-col">
       <div class="panel grow" style="--stack:1"><div class="hd"><span>Feuerleitung · Lagebild</span><span id="tgt-st" class="dim"></span></div>
         <div class="fill" id="plot-box"><canvas id="plot"></canvas></div>
-        <div class="hint">GELBEN KREIS ZIEHEN = TMA · RECHTSKLICK = AKTIONEN</div>
+        <div class="hint">${touchText('GELBEN KREIS ZIEHEN = TMA · RECHTSKLICK = AKTIONEN')}</div>
       </div>
       <div class="panel fc-wire" style="--stack:3" title="Draht: höchstens ${WIRE_MAX_TURN}°/min Kurswechsel, bis ${WIRE_MAX_OWNER_KN} kn, Torpedo nicht achteraus, sonst reißt er · nach dem Täuschkörper abdrehen und Tiefe wechseln">
         <span class="tl">DRAHT</span><div id="wires"></div>
@@ -314,7 +315,7 @@ export function fireControlStation(): Station {
     // N8: never store a solution that fits the plot worse than the one already there; a range the
     // player measured himself overrides the fit (the bearings alone do not give the range)
     if (rangeAnchor(sol)?.mark || betterSolution(sol, old, c.history, store.ownTrack)) store.solutions.set(c.label, sol);
-    else store.lastError = 'Auto-TMA: keine bessere Lösung als die vorhandene';
+    else store.refuse('Auto-TMA: keine bessere Lösung als die vorhandene');
   };
   q<HTMLButtonElement>('#clear').onclick = () => {
     const c = cur();
@@ -326,7 +327,7 @@ export function fireControlStation(): Station {
     const sol = c ? store.solutions.get(c.label) : undefined;
     if (!s || !sol) return;
     if (store.realism === 'profi' && c && !rangeAnchor(sol) && ownLegChange(c.history, store.ownTrack) < 6) {
-      store.lastError = 'Entfernung nicht beobachtbar: erst einen eigenen Kurswechsel fahren';
+      store.refuse('Entfernung nicht beobachtbar: erst einen eigenen Kurswechsel fahren');
       return;
     }
     const rng = distance(s.own, targetPosAt(sol, s.time));

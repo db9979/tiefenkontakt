@@ -365,7 +365,7 @@ export const EN_UI: [string, string][] = [
   ['SCHNITT', 'AVERAGE'],
   ['Langer Glattdeckrumpf, Geschütz vorn, Raketenstarter vor der Brücke, hoher Gittermast, Hubschrauberhangar und Deck achtern', 'Long flush-deck hull, gun forward, missile launcher before the bridge, tall lattice mast, helicopter hangar and deck aft'],
   ['Kürzer als F-12, ein Schornstein mittschiffs, Gittermast, VDS-Kran und Schleppkörper am Heck, kein Hangar', 'Shorter than the F-12, one funnel amidships, lattice mast, VDS crane and towed body at the stern, no hangar'],
-  ['Klein und niedrig, hoher Bug, gedrungener Aufbau mit Mast, Raketenwerfer vorn, Wasserbombenschienen achtern', 'Small and low, high bow, squat superstructure with mast, rocket launcher forward, depth-charge rails aft'],
+  ['Klein und niedrig, hoher Bug, gedrungener Aufbau mit Mast, Raketenwerfer und Wasserbombenwerfer vorn, kein Hangar', 'Small and low, high bow, squat superstructure with mast, rocket launcher and depth-charge mortar forward, no hangar'],
   ['Brückenhaus mittschiffs bis achtern, Ladebäume an Portalmasten, Luken auf dem Vorschiff', 'Bridge house amidships to aft, derricks on goalpost masts, hatches on the foredeck'],
   ['Großer runder Rumpf, langer niedriger Turm weit vorn, Wulst (Gondel) auf dem Seitenruder', 'Large round hull, long low sail well forward, pod on top of the rudder fin'],
   ['Gedrungener Rumpf, Flutschlitze im Oberdeck, hoher Turm mittschiffs mit Sehrohren', 'Stubby hull, flooding holes in the casing, tall sail amidships with periscopes'],

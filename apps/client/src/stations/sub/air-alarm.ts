@@ -64,6 +64,7 @@ export function collectAirAlarm(s: Snapshot): AirThreat | undefined {
       shownText = `FLIEGERALARM: ${th.text} · ALARMTAUCHEN!`;
       // S3: a log line that stays (alarm level, never folded or cut), not only the 8 s message line
       pushLog(callouts.log, { time: s.time, text: shownText, level: 'alarm', keep: true, whole: true, station: 'zentrale' });
+      store.clearRefusal();
       store.lastError = shownText;
       shownUntil = performance.now() + 8000;
       setTimeout(() => {

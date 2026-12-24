@@ -1,6 +1,7 @@
 import type { ServerMsg } from '@tk/shared';
 import { net } from '../net.js';
 import { store } from '../store.js';
+import { openDialog } from './dialog.js';
 import { h } from './format.js';
 import { qrSvg } from './qr.js';
 
@@ -57,17 +58,19 @@ export function phoneButton(): HTMLButtonElement {
 function openOverlay(): void {
   overlay?.remove();
   overlay = h(`<div class="overlay"><div class="panel plain" style="max-width:340px;text-align:center">
-    <div class="hd"><span>3D-Ansicht aufs Handy</span><button id="ph-x" style="padding:0 8px">✕</button></div>
+    <div class="hd"><span>3D-Ansicht aufs Handy</span><button id="ph-x" title="Schließen" style="padding:0 8px">✕</button></div>
     <div id="ph-qr" style="display:flex;justify-content:center;padding:8px;background:#fff;border-radius:4px;min-height:240px"></div>
     <div id="ph-url" class="dim" style="word-break:break-all;font-size:0.8333rem;margin:6px 0"></div>
     <div id="ph-st" style="margin:6px 0"></div>
     <div class="dim" style="line-height:1.45;text-align:left">Mit der Handy-Kamera scannen. Das Handy zeigt Sehrohr oder Fernglas; umschauen durch Drehen und Neigen, zoomen mit zwei Fingern. Der Code gilt 10 Minuten und nur einmal; die Ansicht hier folgt dem Handy.</div>
   </div></div>`);
   document.body.appendChild(overlay);
-  overlay.querySelector<HTMLButtonElement>('#ph-x')!.onclick = () => {
+  const close = () => {
     overlay?.remove();
     overlay = undefined;
   };
+  overlay.querySelector<HTMLButtonElement>('#ph-x')!.onclick = close;
+  openDialog(overlay, { onClose: close });
   paintStatus();
   net.send({ t: 'phone_link' });
 }

@@ -90,7 +90,7 @@ export const FONT = {
 export const LW = { grid: 1, bearing: 1.25, track: 1.5, own: 2.5, threat: 2 } as const;
 
 export const COL = {
-  bg: '#080c0b', grid: 'rgba(93,202,165,0.12)', g: '#5dcaa5', g2: '#9fe1cb', dim: '#5f7a72',
+  bg: '#080c0b', grid: 'rgba(93,202,165,0.12)', g: '#5dcaa5', g2: '#9fe1cb', dim: '#74928a',
   amber: '#fac775', red: '#f09595', blue: '#85b7eb',
 };
 

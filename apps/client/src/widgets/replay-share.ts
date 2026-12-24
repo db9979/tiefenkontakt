@@ -1,4 +1,5 @@
 import type { Debrief } from '@tk/shared';
+import { t } from '../i18n/index.js';
 import { esc, h } from './format.js';
 
 /**
@@ -18,7 +19,7 @@ export function shareBlock(): string {
   return `<div id="db-share" style="margin-top:10px">
     <button id="db-share-btn" style="width:100%" title="Öffentlicher Link: jeder mit dem Link sieht die Wiederholung, ohne Anmeldung">Wiederholung teilen</button>
     <div id="db-share-out" style="display:none;margin-top:6px;gap:6px">
-      <input id="db-share-url" readonly style="flex:1;min-width:0"><button id="db-share-copy">Link kopieren</button>
+      <input id="db-share-url" readonly aria-label="${t('Link zur Wiederholung')}" style="flex:1;min-width:0"><button id="db-share-copy">Link kopieren</button>
     </div>
     <div class="dim" id="db-share-msg" style="margin-top:4px"></div>
   </div>`;

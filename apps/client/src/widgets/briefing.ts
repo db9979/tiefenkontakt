@@ -7,6 +7,7 @@ export function duration(b: Pick<Briefing, 'timeLimitMin' | 'timeScale' | 'seaMi
   return scale === 1 ? `${sea} MIN · ECHTZEIT` : `${sea} MIN AUF SEE · ZEITRAFFER ${scale}×, ${Math.round(sea / scale)} MIN ECHT`;
 }
 import { store } from '../store.js';
+import { openDialog } from './dialog.js';
 import { esc, h } from './format.js';
 
 const TOD: Record<string, string> = { tag: 'Tag', daemmerung: 'Dämmerung', nacht: 'Nacht' };
@@ -43,7 +44,7 @@ export function showBriefing(b: Briefing, force = false): void {
     window.removeEventListener('keydown', onKey, true);
   };
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' || e.key === 'Enter') {
+    if (e.key === 'Enter') {
       e.stopPropagation();
       close();
     }
@@ -52,4 +53,5 @@ export function showBriefing(b: Briefing, force = false): void {
   ov.querySelector<HTMLButtonElement>('#brief-go')!.onclick = close;
   ov.addEventListener('pointerdown', (e) => e.target === ov && close());
   document.body.appendChild(ov);
+  openDialog(ov, { onClose: close, initial: '#brief-go' });
 }

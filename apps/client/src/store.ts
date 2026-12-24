@@ -1,9 +1,12 @@
-import type { Debrief, Marks, OwnFix, Realism, Snapshot, TmaSolution } from '@tk/shared';
+import type { Debrief, Marks, MissionKey, OwnFix, Realism, Snapshot, TmaSolution } from '@tk/shared';
 import { setNorthRegion } from './north.js';
 import { net } from './net.js';
 
 /** Bearing samples kept per contact on the client (about one per second). */
 const HISTORY_KEEP = 900;
+
+/** A refusal is readable at least this long, even when the player gives the next order at once. */
+const REFUSAL_MIN_MS = 1500;
 
 type Sample = Snapshot['contacts'][number]['history'][number];
 /** Compact form for the tab's session storage: [t, b, alt, r, sensor, ox, oy]. */
@@ -46,7 +49,13 @@ export const store = {
   /** Player's choice of towed-array side for unresolved contacts. */
   tasSide: new Map<string, 'stb' | 'port'>(),
   realism: (localStorage.getItem('tk_realism') as Realism | null) ?? 'einsteiger',
+  /** The line on top of the message log: a refusal, or an air alarm (which clears its own). */
   lastError: '',
+  /** lastError is a refused order: also shown at the station (widgets/refusal.ts). */
+  refused: false,
+  refusedAt: 0,
+  /** Mission of the match being played (the snapshot does not name it). */
+  mission: undefined as MissionKey | undefined,
   briefing: undefined as import('@tk/shared').Briefing | undefined,
   ended: undefined as { winner: string; reason: string } | undefined,
 
@@ -104,8 +113,35 @@ export const store = {
     if (this.selected && !s.contacts.some((c) => c.label === this.selected) && !s.torpedoes.some((t) => t.id === this.selected)) this.selected = undefined;
   },
 
+  /** An order was refused, or could not be given: say why for a few seconds. */
+  refuse(msg: string, ms = 6000): void {
+    this.lastError = msg;
+    this.refused = true;
+    const at = (this.refusedAt = performance.now());
+    setTimeout(() => this.refusedAt === at && this.clearRefusal(), ms);
+  },
+
+  clearRefusal(): void {
+    if (this.refused) this.lastError = '';
+    this.refused = false;
+  },
+
+  /** The next order went out: the old refusal is settled (but it stays long enough to be read). */
+  orderSent(): void {
+    if (this.refused && performance.now() - this.refusedAt > REFUSAL_MIN_MS) this.clearRefusal();
+  },
+
+  /**
+   * This side may not fire in this match (shadowing the convoy, "Fühlung halten"): the server
+   * refuses every shot of the Ostpakt there. The snapshot does not say so; the mission does.
+   */
+  weaponsTight(): boolean {
+    return this.mission === 'fuehlung' && this.snap?.own.team === 'east';
+  },
+
   reset(): void {
     this.snap = undefined;
+    this.clearRefusal();
     this.histories.clear();
     this.evidence.clear();
     this.alerts = [];
@@ -178,3 +214,5 @@ export const store = {
     return this.snap?.contacts.find((c) => c.label === this.selected);
   },
 };
+
+net.onOrder = () => store.orderSent();

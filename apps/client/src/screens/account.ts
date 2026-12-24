@@ -1,4 +1,4 @@
-import { lang } from '../i18n/index.js';
+import { lang, t as tr } from '../i18n/index.js';
 import { esc, h } from '../widgets/format.js';
 
 export async function post(url: string, body: unknown): Promise<{ ok: boolean; data: { error?: string } }> {
@@ -51,8 +51,8 @@ export function accountPanel(): HTMLElement {
       <div class="row"><span>E-Mail</span><span>${me.verified ? 'BESTÄTIGT' : '<span class="amber">NICHT BESTÄTIGT</span> <button id="resend">Link erneut senden</button>'}</span></div>
       <div class="dim" style="margin:4px 0 8px">${me.verified ? '' : 'Erst nach Bestätigung erscheinst du in der Rangliste.'}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <input id="pold" type="password" placeholder="Altes Passwort" autocomplete="current-password" style="flex:1;min-width:120px">
-        <input id="pnew" type="password" placeholder="Neues Passwort" autocomplete="new-password" style="flex:1;min-width:120px">
+        <input id="pold" type="password" placeholder="Altes Passwort" aria-label="${tr('Altes Passwort')}" autocomplete="current-password" style="flex:1;min-width:120px">
+        <input id="pnew" type="password" placeholder="Neues Passwort" aria-label="${tr('Neues Passwort')}" autocomplete="new-password" style="flex:1;min-width:120px">
         <button id="pchg">Passwort ändern</button>
         <button id="del" class="danger" title="Konto, Dienstakte und Kampagne endgültig löschen">Konto löschen</button>
       </div><div class="err" id="aerr"></div>`;

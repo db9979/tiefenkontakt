@@ -15,6 +15,7 @@ import { isFriendlyContact } from '../../widgets/friendly.js';
 import { panelTabs, tabRow } from '../../widgets/panel-tabs.js';
 import { Plot } from '../../widgets/plot.js';
 import { buoyAction, courseAction, escortOrderActions, mpaAction, rocketAction, ssmAction } from '../../widgets/actions.js';
+import { touchText } from '../../widgets/input-kind.js';
 
 /**
  * The ASW strip above the chart: one line of small chips, only what is doing something or needs
@@ -66,7 +67,7 @@ export function opsCenterStation(): Station {
       <div class="panel grow"><div class="hd"><span>Operationszentrale · Lagebild</span><span id="opz-st" class="dim"></span></div>
         <div class="aswstrip" id="asw"></div>
         <div class="fill" id="plot-box"><canvas id="plot"></canvas></div>
-        <div class="hint">KLICK WÄHLT · RECHTSKLICK = KURS / RAKETE / BOJE</div>
+        <div class="hint">${touchText('KLICK WÄHLT · RECHTSKLICK = KURS / RAKETE / BOJE')}</div>
       </div>
     </div>
     <div class="st-col">

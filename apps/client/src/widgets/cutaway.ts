@@ -88,7 +88,7 @@ const PAL = {
   dark: {
     bg: '#06100e', sea: 'rgba(24,70,86,0.45)', shipAlpha: 0.5, shipFilter: 'none', ok: 'rgba(93,202,165,0.2)', sealed: 'rgba(250,199,117,0.32)',
     hurt: 'rgba(240,149,149,0.3)', hatch: '240,149,149', water: 'rgba(70,150,215,0.88)', wall: 'rgba(200,235,225,0.85)', shut: '#fac775',
-    wl: 'rgba(133,183,235,0.85)', tick: 'rgba(159,225,203,0.25)', sel: '#ffffff', party: '#5dcaa5', text: '#5f7a72',
+    wl: 'rgba(133,183,235,0.85)', tick: 'rgba(159,225,203,0.25)', sel: '#ffffff', party: '#5dcaa5', text: '#74928a',
     c: { sealed: '#fac775', fire: '#ff9a5a', flood: '#7fc4ff', bad: '#f09595', warn: '#fac775', ok: '#9fe1cb' },
   },
   light: {
