@@ -308,18 +308,21 @@ export function tonalTarget(t: Ship): boolean {
   return isSnorkeling(t) || dieselSurfaced || crewNoiseDb(t) > 0 || isCavitating(t) || !!t.blowing;
 }
 
-/** Received broadband level of every other loud source at an observer (computed once per sweep). */
+/** Received broadband level of every other loud source at one of the observer's arrays (computed once per sweep). */
 interface Heard { id: string; b: number; rl: number }
 const BEAM_HALF = { hull: 8, towed: 5 } as const;
 const MASK_FLOOR_DB = 25;
 
-function heardSources(obs: Ship, ctx: SensorContext): Heard[] {
+/** The array hears at its own depth: a towed array or a lowered sonar body below the layer has the ships above it muffled. */
+function heardSources(obs: Ship, ctx: SensorContext, depth: number): Heard[] {
   const out: Heard[] = [];
   for (const s of ctx.ships) {
     if (s === obs || !s.alive) continue;
     const r = distance(obs.pos, s.pos);
-    const rl = sourceLevelToward(s, obs.pos) - transmissionLoss(r, s.depth, obs.depth, ctx.env, undefined, pathDepth(ctx.env.seabed, obs.pos, s.pos)) -
-      terrainLossDb(ctx.env.seabed, s.pos, s.depth, obs.pos, obs.depth);
+    const bottom = pathDepth(ctx.env.seabed, obs.pos, s.pos);
+    const at = Math.min(depth, Math.max(obs.depth, bottom - 10));
+    const rl = sourceLevelToward(s, obs.pos) - transmissionLoss(r, s.depth, at, ctx.env, undefined, bottom) -
+      terrainLossDb(ctx.env.seabed, s.pos, s.depth, obs.pos, sonarDepth(obs));
     out.push({ id: s.id, b: bearing(obs.pos, s.pos), rl });
   }
   return out;
@@ -349,7 +352,14 @@ function maskingLoss(obs: Ship, tgtId: string, tgtB: number, heard: Heard[], arr
   return dbSum(n, 10 * Math.log10(sum)) - n;
 }
 
-const heardCache = new WeakMap<Ship, { t: number; heard: Heard[] }>();
+const heardCache = new WeakMap<Ship, { t: number } & Partial<Record<'hull' | 'towed', Heard[]>>>();
+
+/** What this array of the observer hears of the other ships in this sweep. */
+function heardBy(obs: Ship, ctx: SensorContext, array: 'hull' | 'towed'): Heard[] {
+  let c = heardCache.get(obs);
+  if (!c || c.t !== ctx.time) heardCache.set(obs, (c = { t: ctx.time }));
+  return (c[array] ??= heardSources(obs, ctx, array === 'hull' ? sonarDepth(obs) : towedArrayDepth(obs)));
+}
 
 /** Hull arrays look out and down only to about 30°: a target steeper below the hull is in the blind cone. */
 const BLIND_TAN = Math.tan((30 * Math.PI) / 180);
@@ -383,13 +393,10 @@ function passive(obs: Ship, tgt: Ship, ctx: SensorContext, out: Detection[]): vo
   // Land and sills in between: an island is a wall, a sill lets only the sound near its crest over
   const adj = crewSonarDb(obs) - knuckleLoss(obs.pos, tgt.pos, ctx.knuckles) - ICE_MASK_DB * iceCover(ctx.env.met, tgt.pos) -
     terrainLossDb(ctx.env.seabed, tgt.pos, tgt.depth, obs.pos, sonarDepth(obs));
-  let cache = heardCache.get(obs);
-  if (!cache || cache.t !== ctx.time) heardCache.set(obs, (cache = { t: ctx.time, heard: heardSources(obs, ctx) }));
-  const heard = cache.heard;
 
   if (spec.hull.di > 0 && Math.abs(rel) < 180 - spec.hull.baffleHalfAngle && !belowHull(obs, tgt, range)) {
     const se = passiveSignalExcess(tgt, obs, range, 'hull', ctx.env, sonarDepth(obs), bottom) + fading(`${obs.id}|${tgt.id}|h`, ctx.time) +
-      ctx.rng.gauss(0, SE_FLUCTUATION) + adj - maskingLoss(obs, tgt.id, trueB, heard, 'hull', ctx.env) - domeQuenchDb(obs, ctx.env.seaState);
+      ctx.rng.gauss(0, SE_FLUCTUATION) + adj - maskingLoss(obs, tgt.id, trueB, heardBy(obs, ctx, 'hull'), 'hull', ctx.env) - domeQuenchDb(obs, ctx.env.seaState);
     if (se > 0 && !(domeDropoutP(obs, ctx.env.seaState) > 0 && ctx.rng.next() < domeDropoutP(obs, ctx.env.seaState))) {
       out.push({
         observerId: obs.id, targetId: tgt.id, sensor: 'hull', time: ctx.time,
@@ -404,7 +411,7 @@ function passive(obs: Ship, tgt: Ship, ctx: SensorContext, out: Detection[]): vo
       passiveSignalExcess(tgt, obs, range, 'towed', ctx.env, Math.min(towedArrayDepth(obs), bottom - 10), bottom) -
       endfire + (tonalTarget(tgt) ? TOWED_NB_GAIN_DB : 0) +
       fading(`${obs.id}|${tgt.id}|t`, ctx.time) +
-      ctx.rng.gauss(0, SE_FLUCTUATION) + adj - maskingLoss(obs, tgt.id, trueB, heard, 'towed', ctx.env);
+      ctx.rng.gauss(0, SE_FLUCTUATION) + adj - maskingLoss(obs, tgt.id, trueB, heardBy(obs, ctx, 'towed'), 'towed', ctx.env);
     if (se > 0) {
       // A line array measures only the angle to its axis: report starboard side first, port as mirror.
       // Its error (fast and slow) grows toward endfire as 1 / sin θ
