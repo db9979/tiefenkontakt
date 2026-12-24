@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_ENV, TOWED_NB_GAIN_DB, createShip, passiveExcessFrom, sourceLevel, towedArrayDepth } from '../src/index.js';
 import { czBand, predictRanges, predictionSummary, rowRange, type RangePredictInput, type RangePrediction } from '../src/range-predict.js';
 
 const sub: RangePredictInput = { ownCls: 'ssk', ownTeam: 'east', ownDepth: 50, ownSpeedKn: 4, seaState: 3, layerDepth: 120, bottom: 3000 };
@@ -60,5 +61,24 @@ describe('listening-range prediction', () => {
     expect(p.layerKnown).toBe(false);
     expect(predictRanges({ ...sub, layerDepth: undefined, ownDepth: 51 })).toBe(p);
     expect(p.depths[p.depths.length - 1]).toBeLessThanOrEqual(300);
+  });
+
+  it('knows the strength of the layer from the area and the month', () => {
+    // Mediterranean: a sharp summer layer (13 dB), a weak winter one (6 dB)
+    const at = (month: number) => predictRanges({ ...escort, towedLength: 0, region: 'gibraltar', seabedKind: 'tief', month });
+    const summer = at(7), winter = at(1);
+    expect(se(winter, winter.hear[0], 200, 5000) - se(summer, summer.hear[0], 200, 5000)).toBeCloseTo(7, 0);
+    expect(se(winter, winter.hear[0], 50, 5000)).toBeCloseTo(se(summer, summer.hear[0], 50, 5000), 3);
+  });
+
+  it('counts the narrowband gain of the towed array as the sensors do', () => {
+    // A nuclear boat listening for a surface ship with and without her array
+    const ssn: RangePredictInput = { ownCls: 'ssn', ownTeam: 'east', ownDepth: 150, ownSpeedKn: 5, seaState: 3, layerDepth: 100, bottom: 3000, towedLength: 600 };
+    const p = predictRanges(ssn);
+    const rx = Object.assign(createShip({ id: 'n', cls: 'ssn', name: 'N', pos: { x: 0, y: 0 }, heading: 0, speedKn: 5, depth: p.depths[p.ownRow] }), { towedLength: 600 });
+    const tgt = createShip({ id: 'f', cls: 'ffg', name: 'F', pos: { x: 0, y: 0 }, heading: 0, speedKn: 15 });
+    const r = p.ranges[colOf(p, 12_000)]!;
+    const bare = passiveExcessFrom(sourceLevel(tgt), tgt.depth, rx, r, 'towed', { ...DEFAULT_ENV, layerDepth: 100, seabed: { kind: 'tief', seed: 0 } }, towedArrayDepth(rx), 3000);
+    expect(p.hear[0][p.ownRow * p.ranges.length + colOf(p, 12_000)]! - bare).toBeCloseTo(TOWED_NB_GAIN_DB, 1);
   });
 });

@@ -139,3 +139,16 @@ describe('fleet command broadcasts', () => {
     expect(copy(50, 10, true)).toContain('command-missed');
   });
 });
+
+describe('inertial navigation', () => {
+  it('every nuclear boat has it, the battery boats drift about three times as much', () => {
+    const sigma = (cls: 'ssn' | 'ssw' | 'ssk') => {
+      const u = createShip({ id: 'u', cls, name: 'U', pos: { x: 0, y: 0 }, heading: 0, speedKn: 4, depth: 100 });
+      const w = createWorld([u], 1);
+      installBoats(w);
+      return u.navSigma!;
+    };
+    expect(sigma('ssw')).toBe(sigma('ssn'));
+    expect(sigma('ssk')).toBeGreaterThan(sigma('ssn') * 2);
+  });
+});

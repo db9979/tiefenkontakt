@@ -1,6 +1,6 @@
 import { currentAt } from './currents.js';
 import { stepFixes } from './navfix.js';
-import { CLASSES } from './classes.js';
+import { CLASSES, isNuclear } from './classes.js';
 import { BAD_CO2, BAD_O2, airOf, crewOf } from './crew.js';
 import { PERISCOPE_DEPTH, mastRaised, type Ship } from './entities.js';
 import { MAST_MAX_KN, isSnorkeling } from './kinematics.js';
@@ -197,8 +197,8 @@ function stepNav(w: World, s: Ship, dt: number): void {
   })();
   // The boat is set by the current without knowing it: the believed position stays behind
   const cur = currentAt(w.env, s.pos, s.depth, w.time);
-  // An inertial navigator (SSN) drifts only about a third as much
-  const f = s.cls === 'ssn' ? 0.3 : 1;
+  // An inertial navigator (nuclear boats) drifts only about a third as much
+  const f = isNuclear(s.cls) ? 0.3 : 1;
   e.x = Math.max(-DR_MAX, Math.min(DR_MAX, e.x - cur.x * f * dt + w.rng.gauss(0, DR_WALK * f * Math.sqrt(dt))));
   e.y = Math.max(-DR_MAX, Math.min(DR_MAX, e.y - cur.y * f * dt + w.rng.gauss(0, DR_WALK * f * Math.sqrt(dt))));
   // The navigator's estimate grows with the unknown set (about a quarter knot) and the walk
@@ -359,7 +359,7 @@ export function installBoats(w: World): void {
     if (!CLASSES[s.cls].submarine || s.cls === 'merchant') continue;
     // Last fix about half an hour before the action
     s.lastFixAt ??= w.time - 1800;
-    s.navSigma ??= 60 + 1800 * 0.25 * KN * (s.cls === 'ssn' ? 0.3 : 1);
+    s.navSigma ??= 60 + 1800 * 0.25 * KN * (isNuclear(s.cls) ? 0.3 : 1);
     const a = airOf(s);
     // Boats have usually been down for hours before the action starts
     if (a && a.co2 < 0.5) {

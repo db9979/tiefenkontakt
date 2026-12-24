@@ -60,7 +60,7 @@ export function rangePanel(opts: { height?: () => number } = {}): { el: HTMLElem
       pred = predictRanges({
         ownCls: o.cls, ownTeam: o.team === 'east' ? 'east' : 'west', ownDepth: o.depth, ownSpeedKn: o.speedKn,
         towedLength: o.towedLength, vdsDepth: o.vdsDepth, seaState: s.env.seaState, rain: s.env.rain,
-        layerDepth: s.env.layerDepth, bottom: s.env.bottom, seabedKind: s.env.seabed?.kind, region: s.env.seabed?.region,
+        layerDepth: s.env.layerDepth, bottom: s.env.bottom, seabedKind: s.env.seabed?.kind, region: s.env.seabed?.region, month: s.env.month,
       });
       setText(el.querySelector('#rp-cond')!, `· ${Math.round(o.speedKn)} KN · SEEGANG ${s.env.seaState}`);
       // Each part on one line ("~30 KM" never splits from its unit)

@@ -1,17 +1,18 @@
 import { DEFAULT_ENV, deepPaths, passiveExcessFrom, sonarDepth, sourceLevel, type Environment } from './acoustics.js';
+import { seaLayer } from './climate.js';
 import { CLASSES, type ClassId } from './classes.js';
 import { createShip, type Ship } from './entities.js';
 import type { RegionId } from './regions.js';
 import { DEEP_M, SHALLOW_M, type SeabedKind } from './seabed.js';
 import { areaKind } from './sea-acoustics.js';
-import { belowHull, towedArrayDepth } from './sensors.js';
+import { belowHull, towedArrayDepth, towedGainDb } from './sensors.js';
 
 /**
  * Listening-range prediction: a range × depth section of where a typical target can be heard
  * and where an enemy sonar would hear the own ship. It only evaluates the acoustics model the
  * sensors use (passiveExcessFrom, blind cone below the hull, towed-array depth) with what the
  * player legitimately knows: own state, sea state, water depth, and the layer only if measured.
- * No fading, masking, terrain or crew effects: it is a forecast for a typical situation.
+ * The towed array's narrowband gain counts as in the sensors. No fading, masking, terrain or crew effects: it is a forecast for a typical situation.
  */
 
 export interface RangePredictInput {
@@ -32,6 +33,8 @@ export interface RangePredictInput {
   seabedKind?: SeabedKind;
   /** Sea area (regions.ts): where its convergence zones lie and how loud its shipping is. */
   region?: RegionId;
+  /** Month (1–12): with the area it gives the strength of the layer (climate.ts). */
+  month?: number;
 }
 
 export interface RefTarget {
@@ -91,15 +94,16 @@ function makeShip(cls: ClassId, speedKn: number, depth: number, extra: Partial<S
   return Object.assign(s, extra);
 }
 
-/** Best signal excess of a listener (hull and, if streamed, towed array) for a source level at a depth. */
-function listen(sl: number, srcDepth: number, rx: Ship, range: number, env: Environment, bottom: number): number {
+/** Best signal excess of a listener (hull and, if streamed, towed array) for a ship and her source level. */
+function listen(sl: number, src: Ship, rx: Ship, range: number, env: Environment, bottom: number): number {
   const spec = CLASSES[rx.cls];
+  const srcDepth = src.depth;
   let best = -Infinity;
-  if (spec.hull.di > 0 && !belowHull(rx, { depth: srcDepth } as Ship, range)) {
+  if (spec.hull.di > 0 && !belowHull(rx, src, range)) {
     best = passiveExcessFrom(sl, srcDepth, rx, range, 'hull', env, sonarDepth(rx), bottom);
   }
   if (spec.towed && rx.towedLength > 0) {
-    best = Math.max(best, passiveExcessFrom(sl, srcDepth, rx, range, 'towed', env, Math.min(towedArrayDepth(rx), bottom - 10), bottom));
+    best = Math.max(best, passiveExcessFrom(sl, srcDepth, rx, range, 'towed', env, Math.min(towedArrayDepth(rx), bottom - 10), bottom) + towedGainDb(src));
   }
   return best;
 }
@@ -113,7 +117,7 @@ function compute(inp: RangePredictInput): RangePrediction {
   const layerKnown = inp.layerDepth !== undefined;
   // Unknown layer: assume none (a coarse, optimistic estimate; the widget says so)
   const env: Environment = {
-    layerDepth: inp.layerDepth ?? 0, layerLoss: DEFAULT_ENV.layerLoss, seaState: inp.seaState, rain: inp.rain,
+    layerDepth: inp.layerDepth ?? 0, layerLoss: inp.region && inp.month ? seaLayer(inp.region, inp.month, 0.5).loss : DEFAULT_ENV.layerLoss, seaState: inp.seaState, rain: inp.rain,
     seabed: { kind: inp.seabedKind ?? 'tief', seed: 0, region: inp.region },
   };
   const ownSub = CLASSES[inp.ownCls].submarine;
@@ -142,8 +146,8 @@ function compute(inp: RangePredictInput): RangePrediction {
     const foe = makeShip(enemy.cls, enemy.speedKn, ownSub ? 60 : d, { towedLength: enemyTowed });
     for (let i = 0; i < COLS; i++) {
       const r = ranges[i]!;
-      for (let k = 0; k < refs.length; k++) hear[k]![j * COLS + i] = listen(tgtSl[k]!, tgts[k]!.depth, own, r, env, bottom);
-      heard[j * COLS + i] = listen(ownSl, own.depth, foe, r, env, bottom);
+      for (let k = 0; k < refs.length; k++) hear[k]![j * COLS + i] = listen(tgtSl[k]!, tgts[k]!, own, r, env, bottom);
+      heard[j * COLS + i] = listen(ownSl, own, foe, r, env, bottom);
     }
   }
   const ownRow = ownSub ? nearestRow(depths, inp.ownDepth) : -1;
@@ -161,7 +165,7 @@ let cache: { key: string; p: RangePrediction } | undefined;
 /** Prediction for the given inputs; cached (inputs are rounded so small drifts don't recompute). */
 export function predictRanges(inp: RangePredictInput): RangePrediction {
   const key = [inp.ownCls, inp.ownTeam, Math.round(inp.ownDepth / 5), Math.round(inp.ownSpeedKn), inp.towedLength ?? 0, Math.round((inp.vdsDepth ?? 0) / 5),
-    inp.seaState, inp.rain ? 1 : 0, inp.layerDepth ?? 'x', Math.round(waterDepth(inp) / 10), inp.region ?? inp.seabedKind ?? ''].join('|');
+    inp.seaState, inp.rain ? 1 : 0, inp.layerDepth ?? 'x', Math.round(waterDepth(inp) / 10), inp.region ?? inp.seabedKind ?? '', inp.month ?? ''].join('|');
   if (cache?.key === key) return cache.p;
   cache = { key, p: compute(inp) };
   return cache.p;
