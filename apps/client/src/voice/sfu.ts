@@ -70,6 +70,7 @@ export class SfuLink {
 
   async close(): Promise<void> {
     for (const id of [...this.els.keys()]) this.stop(id);
-    await this.room.disconnect();
+    // The microphone track belongs to the voice client (it stays on over a reconnect)
+    await this.room.disconnect(false);
   }
 }

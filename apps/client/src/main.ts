@@ -77,6 +77,12 @@ const toLobby = () => {
   warmUp();
 };
 
+/** From a match that is over for this player back to the lobby: his local analysis of it goes too. */
+const gameOver = () => {
+  toLobby();
+  store.clearLocal();
+};
+
 net.on((m: ServerMsg) => {
   if (m.t === 'welcome') {
     me = { playerId: m.playerId, callsign: m.callsign };
@@ -106,12 +112,14 @@ net.on((m: ServerMsg) => {
       watching = debriefOverlay(m.d, () => {
         watching = undefined;
         net.send({ t: 'leave' });
+        // Watching from the own (sunk) ship: its screen gets no more snapshots
+        if (screen === 'game') gameOver();
       }, true);
     } else watching.update(m.d);
   } else if (m.t === 'removed') {
     removedMsg = m.msg;
     toast(m.msg.toUpperCase());
-    if (screen === 'game') toLobby();
+    if (screen === 'game') gameOver();
   } else if (m.t === 'debrief' && screen !== 'game') {
     // Reconnected after the end: go straight to the debrief
     debriefOverlay(m.d, () => {
@@ -131,6 +139,19 @@ net.onState = (s: LinkState) => {
     ? 'SPIEL IN EINEM ANDEREN FENSTER GEÖFFNET'
     : 'VERBINDUNG UNTERBROCHEN · VERBINDE NEU … DEIN SCHIFF WARTET (PARTIE PAUSIERT, WENN NIEMAND VERBUNDEN IST)';
   if (!banner.isConnected) document.body.appendChild(banner);
+};
+
+/** An order given while offline goes nowhere: say so above the link banner (once for a burst of them). */
+const unsent = document.createElement('div');
+unsent.className = 'linkbanner';
+unsent.style.bottom = '58px';
+unsent.setAttribute('role', 'status');
+let unsentTimer: ReturnType<typeof setTimeout> | undefined;
+net.onUnsent = () => {
+  unsent.textContent = 'KEINE VERBINDUNG · BEFEHL NICHT GESENDET';
+  if (!unsent.isConnected) document.body.appendChild(unsent);
+  clearTimeout(unsentTimer);
+  unsentTimer = setTimeout(() => unsent.remove(), 3000);
 };
 
 // A reloaded tab of a guest reconnects directly with its stored callsign

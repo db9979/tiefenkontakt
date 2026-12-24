@@ -36,11 +36,18 @@ export class VoiceClient {
   private sfu?: SfuLink;
   private listeners = new Set<() => void>();
   private off?: () => void;
+  /** Counts joins, leaves and reconnects: work still under way for an older one is dropped. */
+  private session = 0;
 
   constructor() {
     this.off = net.on((m) => {
       if (m.t === 'voice') void this.onMsg(m);
       if (m.t === 'end' || m.t === 'removed') this.leave();
+      // A dropped link takes us off the team net on the server: join again (same match), or switch off
+      if (m.t === 'welcome' && this.joined) {
+        if (m.resume) this.rejoin();
+        else this.leave();
+      }
     });
   }
 
@@ -67,9 +74,16 @@ export class VoiceClient {
     if (this.joined || this.joining) return;
     this.joining = true;
     this.error = undefined;
+    const mine = ++this.session;
     this.emit();
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      if (mine !== this.session) {
+        // Switched off (or left the match) while the browser was still asking: the microphone goes straight back
+        for (const t of stream.getTracks()) t.stop();
+        return;
+      }
+      this.stream = stream;
       for (const t of this.stream.getAudioTracks()) t.enabled = false;
       this.ctx = new AudioContext();
       this.master = this.ctx.createGain();
@@ -82,6 +96,7 @@ export class VoiceClient {
       net.send({ t: 'voice', op: 'join' });
       this.meter();
     } catch (e) {
+      if (mine !== this.session) return;
       this.error = (e as Error).name === 'NotAllowedError' ? 'Mikrofon nicht freigegeben' : 'Kein Mikrofon gefunden';
       this.stopLocal();
     }
@@ -90,16 +105,40 @@ export class VoiceClient {
   }
 
   leave(): void {
+    if (this.joining) {
+      this.session++;
+      this.joining = false;
+      this.stopLocal();
+      this.emit();
+    }
     if (!this.joined) return;
     net.send({ t: 'voice', op: 'leave' });
+    this.closeLines();
+    this.stopLocal();
+    this.joined = false;
+    this.emit();
+  }
+
+  /** Back after a dropped link: all lines anew, the microphone stays ours. */
+  private rejoin(): void {
+    this.setMic(false);
+    this.closeLines();
+    // Leave first: if the server never noticed the drop, the team mates still hold our old lines
+    net.send({ t: 'voice', op: 'leave' });
+    net.send({ t: 'voice', op: 'join' });
+    this.emit();
+  }
+
+  /** Close every line to the team mates (or the voice server) and forget the server's last word. */
+  private closeLines(): void {
+    this.session++;
     for (const p of this.peers.values()) this.closePeer(p);
     this.peers.clear();
     void this.sfu?.close();
     this.sfu = undefined;
-    this.stopLocal();
-    this.joined = false;
+    this.mode = 'mesh';
     this.state = undefined;
-    this.emit();
+    this.pttHeld = false;
   }
 
   private stopLocal(): void {
@@ -140,11 +179,16 @@ export class VoiceClient {
       this.ice = m.ice;
       if (m.sfu && this.ctx && this.master && this.stream) {
         this.mode = 'sfu';
+        const mine = this.session;
         const { SfuLink } = await import('./sfu.js');
-        this.sfu = new SfuLink(this.ctx, (id) => this.channelFor(id), () => this.emit());
+        if (mine !== this.session) return;
+        const sfu = (this.sfu = new SfuLink(this.ctx, (id) => this.channelFor(id), () => this.emit()));
         try {
-          await this.sfu.connect(m.sfu.url, m.sfu.token, this.stream.getAudioTracks()[0]!);
+          await sfu.connect(m.sfu.url, m.sfu.token, this.stream.getAudioTracks()[0]!);
+          // Left or reconnected while the line was being set up: this one is nobody's any more
+          if (mine !== this.session) return void sfu.close();
         } catch {
+          if (mine !== this.session) return;
           this.error = 'Sprachserver nicht erreichbar';
         }
       }
@@ -205,7 +249,10 @@ export class VoiceClient {
       void (async () => {
         await pc.setLocalDescription(await pc.createOffer());
         net.send({ t: 'voice', op: 'signal', to: p.info.playerId, data: { sdp: { type: 'offer', sdp: pc.localDescription!.sdp } } });
-      })();
+      })().catch((e: unknown) => {
+        // The line was closed meanwhile (left, reconnected): nothing to offer
+        if (p.pc === pc) throw e;
+      });
     }
   }
 
@@ -227,6 +274,8 @@ export class VoiceClient {
         else p.pending.push(data.ice);
       }
     } catch {
+      // The line was closed or replaced meanwhile: not a broken negotiation
+      if (p.pc !== pc) return;
       // A broken negotiation: start over with this peer
       this.closePeer(p);
       this.connectPeer(p);
