@@ -23,6 +23,28 @@ describe('ship kinematics', () => {
     expect(s.pos.x).toBeGreaterThan(500);
   });
 
+  it('a jammed rudder holds the course or the turn she had, whatever is ordered', () => {
+    const steady = createShip({ id: 'f', cls: 'ffg', name: 'F', pos: { x: 0, y: 0 }, heading: 0, speedKn: 15 });
+    steady.rudderJamUntil = 60;
+    steady.order.heading = 170;
+    for (let t = 0; t < 59; t += 0.1) stepShip(steady, 0.1, t);
+    expect(steady.heading).toBeCloseTo(0, 6);
+    // Free again she turns at her rate, she does not jump
+    for (let t = 60; t < 62; t += 0.1) stepShip(steady, 0.1, t);
+    expect(steady.heading).toBeGreaterThan(0);
+    expect(steady.heading).toBeLessThan(5);
+
+    const turning = createShip({ id: 'g', cls: 'ffg', name: 'G', pos: { x: 0, y: 0 }, heading: 0, speedKn: 15 });
+    turning.order.heading = 170;
+    for (let t = 0; t < 10; t += 0.1) stepShip(turning, 0.1, t);
+    const rate = turning.yawRate!, from = turning.heading;
+    turning.rudderJamUntil = 40;
+    turning.order.heading = from;
+    for (let i = 0; i < 300; i++) stepShip(turning, 0.1, 10 + i * 0.1);
+    expect(turning.yawRate).toBeCloseTo(rate, 1);
+    expect(turning.heading - from).toBeGreaterThan(20);
+  });
+
   it('lowers masts when diving below periscope depth', () => {
     const s = createShip({ id: 'u', cls: 'ssk', name: 'U', pos: { x: 0, y: 0 }, heading: 0, depth: PERISCOPE_DEPTH });
     s.mastUp = true;

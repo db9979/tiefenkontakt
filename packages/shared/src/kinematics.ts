@@ -78,12 +78,14 @@ export function stepShip(s: Ship, dt: number, now: number, sea?: SeaWay): void {
   // Going astern the rudder bites badly: half the rate of turn
   const maxRate = speedMs < 0.15 ? 0 : Math.min(spec.turnRateDeg, ((speedMs / spec.turnRadius) * 180) / Math.PI) * (s.sternway ? 0.5 : 1);
   const yawAcc = Math.max(0.05, maxRate / 6); // about 6 s to full rate of turn
-  // A jammed rudder holds whatever turn it had (incident)
-  const diff = (s.rudderJamUntil ?? 0) > now ? Math.sign(s.yawRate ?? 0) * 90 : angleDiff(s.heading, s.order.heading);
-  const want = Math.sign(diff) * Math.min(maxRate, Math.sqrt(2 * yawAcc * Math.abs(diff)));
+  // A jammed rudder holds whatever turn it had, or the steady course, and answers no order (incident)
+  const jammed = (s.rudderJamUntil ?? 0) > now;
+  const diff = angleDiff(s.heading, s.order.heading);
+  const want = jammed ? clamp(s.yawRate ?? 0, -maxRate, maxRate) : Math.sign(diff) * Math.min(maxRate, Math.sqrt(2 * yawAcc * Math.abs(diff)));
   s.yawRate = approach(s.yawRate ?? 0, want, yawAcc * dt);
   const step = s.yawRate * dt;
-  if (Math.abs(diff) < 0.02 || (Math.abs(diff) <= Math.abs(step) && Math.sign(diff) === Math.sign(step))) {
+  if (jammed) s.heading = wrap360(s.heading + step);
+  else if (Math.abs(diff) < 0.02 || (Math.abs(diff) <= Math.abs(step) && Math.sign(diff) === Math.sign(step))) {
     // On the ordered course: meet her (rudder amidships)
     s.heading = wrap360(s.order.heading);
     s.yawRate = 0;
