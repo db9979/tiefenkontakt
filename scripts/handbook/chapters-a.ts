@@ -10,7 +10,7 @@ export const chapterIntro = `
 <p class="lead">Tiefenkontakt ist eine U-Boot-Jagd im Stil des Kalten Kriegs für 2 bis 12 Spieler im Browser. Zwei Teams kämpfen um einen Konvoi:
 Das <b>Ostpakt-Wolfsrudel</b> will Tonnage versenken, der <b>Westbund-Geleitschutz</b> will den Konvoi ins Ziel bringen. Alle Nationen,
 Schiffsklassen und Namen sind erfunden.</p>
-<p>Jeder Spieler führt ein Schiff, allein oder als Besatzung mit Freunden. Fehlende Plätze übernimmt die KI, man kann also auch allein spielen.
+<p>Jeder Spieler führt ein Schiff, allein oder als Besatzung mit Freunden. Eine Seite ganz ohne menschliche Spieler übernimmt die KI, man kann also auch allein spielen.
 Die Simulation ist bewusst nüchtern: Man sieht den Gegner fast nie. Man hört ihn, peilt ihn, schätzt seine Bahn und schießt auf eine Lösung.</p>
 <p><b>Gemischte Teams:</b> Jede Seite darf einen gemischten Platz besetzen. Der Westbund schickt ein Jagd-U-Boot (S-14) vor den
 Konvoi, der Ostpakt ein Wachschiff (Projekt 11) mit Seezielflugkörpern mit dem Rudel. Um eigene U-Boote liegt ein mitwanderndes Sperrgebiet von 4 km, in das
@@ -42,7 +42,7 @@ Tageszeit und <b>Einsatzdauer</b> in echten Minuten; Seegebiet, Jahreszeit, Wett
 <b>„Erweitert“</b>. Der <b>Zeitraffer</b> (Echtzeit, 2× oder 3×, voreingestellt Echtzeit) ändert nur, wie viel Zeit auf See vergeht: 40 Minuten bei 3× sind
 120 Minuten auf See, der Weg des Konvois ist entsprechend länger. Die Uhr zeigt die Seezeit und dahinter die echte Restzeit.</li>
 <li><b>Team und Klasse</b> wählen. Beim Teamkameraden „Mitfahren“ macht euch zur gemeinsamen Besatzung eines Schiffs, jeder an einer Station.</li>
-<li><b>Bereit</b> melden. Leere Plätze besetzt die KI.</li>
+<li><b>Bereit</b> melden. Hat eine Seite keinen einzigen menschlichen Spieler, besetzt sie die KI (Ostpakt: ein Diesel- und ein Atom-U-Boot, Westbund: eine Fregatte F-12, im Duell ein Atom-U-Boot). Sobald ein Mensch auf einer Seite mitspielt, bleiben ihre freien Plätze leer.</li>
 <li>Vor dem Auslaufen erscheint die <b>Einsatzbesprechung</b> mit Auftrag, Lagebild, Aufklärung über den gegnerischen Kommandanten und den ersten Schritten.</li>
 </ol>
 ${shot('ui-lobby.jpg', 'Bild 1 · Lobby: Teams, Klassenwahl und Missionen mit Kartenvorschau.')}
@@ -61,7 +61,8 @@ Sprechfunk mit Verbindungsgüte; ein grüner Punkt heißt: er spricht gerade.</p
 <h2>Lektionen</h2>
 <p>Für den Einstieg führt <b>„Erste Feindfahrt“</b> (Lobby, Ausbildung) durch einen ganzen Angriff auf einen einzelnen Frachter: Tiefe, Schleichfahrt, Horchen, Schenkel für die TMA, Sehrohr, Schuss, Drahtlenkung und Ablaufen – jeder Schritt mit Haken, „Weiter“ überspringt.</p>
 <p>Das Gegenstück für die Fregatte ist <b>„Erste Geleitfahrt“</b>: drei Frachter folgen der Fregatte, voraus läuft ein einzelnes Diesel-U-Boot tief und auf festem Kurs an. Die Lektion führt durch Fahrt verringern, Schleppsonar auf 900 m ausbringen und einschwingen lassen, Bojenlinie vom Hubschrauber vor den Konvoi legen lassen, den leisen Kontakt finden und als U-Boot klassifizieren, den Konvoi umleiten, mit kurzem LFM-Ping die Entfernung holen und die U-Jagd-Rakete schießen. Geschafft ist sie, wenn das U-Boot getroffen ist.</p>
-<p>Die geführten Lektionen bringen jede Station Schritt für Schritt bei: Horchen, Peilen, TMA, Torpedoangriff, Schleppsonar, Hubschrauber und Ausweichen.
+<p>Die geführten Lektionen bringen jede Station Schritt für Schritt bei: Horchen, Peilen, TMA, Torpedoangriff und U-Jagd mit Schleppsonar, Bojen vom Hubschrauber, Aktivsonar und Rakete.
+Das Ablaufen nach dem Schuss gehört zur „Ersten Feindfahrt“; eine eigene Lektion zum Ausweichen gibt es nicht.
 Ein gelber Hinweis zeigt immer den nächsten sinnvollen Schritt. Die Stufe „Einsteiger“ beschriftet Linien und bietet Auto-Marken und Auto-TMA,
 „Profi“ verzichtet darauf.</p>
 <h2>Der Bildschirm</h2>
@@ -78,13 +79,16 @@ und nimmt dann langsam Fahrt achteraus auf; das Ruder wirkt rückwärts nur halb
 tieferes Wasser liegt. Auflaufen mit Fahrt stoppt das Schiff sofort und beschädigt es je nach Fahrt, am Felsufer mehr als auf einer Sandbank.</p>
 <h2>Zeitraffer bis Ereignis</h2>
 <p>Der Knopf <b>„⏩ Zeitraffer“</b> in der oberen Leiste lässt die Zeit sechsfach laufen, bis etwas passiert, das ein Kommandant sehen muss: ein neuer
-Kontakt, ein Alarm (Torpedo, Ping, Treffer, Sichtung, Radarwarnung, Meldung aus dem Boot) oder ein erledigter Ausbildungsschritt. Solange er läuft, steht
+Kontakt, ein Alarm (Torpedo, Ping, Radarwarnung, Treffer, sinkendes Schiff, Sichtung, Geräusch, Aufschlag, Meldung aus dem Boot, FLASH-Befehl) oder ein erledigter Ausbildungsschritt.
+Ein Ping oder Radar aus schon bekannter Richtung hält ihn nicht noch einmal an. Solange er läuft, steht
 dort ein gelbes <b>×6</b>, danach kurz der Grund, warum er gestoppt hat. Im Mehrspieler ist der Knopf eine Abstimmung: Es geht erst los, wenn alle
-Spieler an Bord eines schwimmenden Schiffs zugestimmt haben, und nicht, solange jemand frischen Feindkontakt (aus der letzten Minute) hat.</p>
+Spieler beider Seiten an Bord eines schwimmenden Schiffs, auch die Besatzungen, zugestimmt haben. Hat jemand der eigenen Seite frischen Feindkontakt (aus der letzten Minute),
+ist die Abstimmung für sie gesperrt und ihre Stimmen verfallen; von der anderen Seite sieht man nur, dass Stimmen fehlen. Nach jedem Halt wird neu abgestimmt.</p>
 <h2>Versenkt – und nun?</h2>
 <p>Geht das eigene Schiff unter, bleibt man trotzdem dabei: <b>„Mitfahren bei …“</b> bringt einen als Besatzung an Bord eines Teamkameraden (die eigene
-Wertung bleibt erhalten), <b>„Zuschauen (verzögert)“</b> zeigt die wahre Lage mit einigen Minuten Verzögerung, damit niemand seinem Team helfen kann, und
-<b>„Nachbesprechung jetzt“</b> zeigt die Auswertung bis zu diesem Zeitpunkt und verlässt die Partie.</p>
+Wertung bleibt erhalten), <b>„Zuschauen (verzögert)“</b> zeigt die wahre Lage mit vier Minuten Verzögerung, damit niemand seinem Team helfen kann, und
+<b>„Nachbesprechung jetzt“</b> zeigt die Auswertung bis zu diesem Zeitpunkt (ebenfalls verzögert) und verlässt die Partie.
+Die Reihenfolge zählt: Wer zugeschaut oder die vorzeitige Nachbesprechung gesehen hat, kennt die wahre Lage und kann danach bei niemandem mehr mitfahren.</p>
 <h2>Bedienung mit der Maus</h2>
 <table class="grid">
 <tr><td>Karte</td><td>Ziehen verschiebt, Rad zoomt, Linksklick wählt einen Kontakt. <b>Rechtsklick</b> öffnet Aktionen: Kurs hierher, Torpedo hierher, Rakete, Boje, Hubschrauber, TMA.</td></tr>
@@ -109,7 +113,7 @@ ${fig(figSonarEq(), 'Abb. 2 · Sonargleichung als Pegeltreppe.')}
 </table>
 <h2>Sprungschicht und Oberflächenkanal</h2>
 <p>Unter der warmen Deckschicht fällt die Temperatur plötzlich ab. Diese <b>Sprungschicht</b> knickt Schallstrahlen ab: Wer auf der anderen Seite ist,
-wird 10–15 dB leiser gehört. Über der Schicht bildet sich ein <b>Oberflächenkanal</b>, der Schall weit trägt. Die Schichttiefe ist unbekannt, bis sie gemessen ist:
+wird je nach Seegebiet und Jahreszeit 6–13 dB leiser gehört, über flachem Wasser etwa halb so viel. Über der Schicht bildet sich ein <b>Oberflächenkanal</b>, der Schall weit trägt. Die Schichttiefe ist unbekannt, bis sie gemessen ist:
 Die Fregatte wirft eine BT-Sonde, das U-Boot bemerkt sie beim Durchtauchen. Auf kurze Entfernung (unter 2 km) wirkt die Schicht nur teilweise.</p>
 ${fig(figLayer(), 'Abb. 3 · Schallausbreitung an der Sprungschicht.')}
 <h2>Tiefwasser: Schattenzone, Bodenreflexion, Konvergenzzonen</h2>
@@ -141,17 +145,18 @@ gut für das U-Boot, schlecht für die Eskorte.</p>
 <p>Im Horchraum des Boots (Reiter „Bedrohung“) und am Sonar der Fregatte (Reiter „VDS/BT“) zeigt die <b>Reichweitenvorhersage</b> einen Schnitt durch die See: nach rechts die Entfernung,
 nach unten die Tiefe. <b>Grün</b> ist, wo man ein typisches Ziel hört (Boot: Geleitfahrzeug mit 15 kn, blass ein Frachter mit 9 kn; Fregatte: Diesel-U-Boot mit 5 kn
 auf Batterie), <b>rot schraffiert</b>, wo der Gegner einen selbst hört. Beim Boot ist die Tiefe die eigene: Man sieht, wie es unter der Schicht stiller wird.
-Bei der Fregatte ist es die Tiefe des Boots. Die Vorhersage rechnet mit eigener Fahrt, Seegang, Wassertiefe und der gemessenen Schicht. Ohne Messung steht
+Bei der Fregatte ist es die Tiefe des Boots. Die Vorhersage rechnet mit eigener Fahrt, Seegang, Wassertiefe und der gemessenen Schicht; wie stark die Schicht dämpft, nimmt sie aus Seegebiet und Jahreszeit. Der Schmalbandgewinn des Schleppsonars ist eingerechnet. Ohne Messung steht
 dort <b>SCHICHT UNBEKANNT · NUR GROBE SCHÄTZUNG</b>. Über tiefem Wasser zeichnet sie die Konvergenzzonen als gelb gestrichelte Bänder
 (<b>1. KZ</b>, <b>2. KZ</b>) und davor die <b>SCHATTENZONE</b>; ein grüner Streifen weit draußen ist kein Fehler, sondern die Konvergenzzone.
 Der Schiffslärm des Seegebiets steckt im Störpegel. Schwund, Maskierung und Gelände rechnet sie nicht mit.</p>
 <h2>Flachwasser</h2>
 <p>Im Schelfmeer und im Fjord ist das Wasser 100–300 m tief. Der Boden schluckt Schall mit jeder Reflexion, die Schicht ist schwach und
-<b>Nachhall</b> (Echos von Boden und Oberfläche) überdeckt das Aktivsonar. Ein CW-Puls findet dort langsame Ziele kaum, ein <b>LFM-Puls</b>
-mit Pulskompression schon. Ein schnelles Ziel hebt sich durch seinen Doppler auch beim CW-Puls vom Nachhall ab.</p>
+<b>Nachhall</b> (Echos von Boden und Oberfläche) überdeckt das Aktivsonar. Ein CW-Puls findet dort langsame Ziele nur aus der Nähe (Küsten-U-Boot gut 1 km, Diesel-U-Boot knapp 4 km, Atom-U-Boot etwa 7 km), ein <b>LFM-Puls</b>
+mit Pulskompression bis etwa 10 km. Ein schnelles Ziel hebt sich durch seinen Doppler auch beim CW-Puls vom Nachhall ab.</p>
 <h2>Maskierung</h2>
 <p>Ein lautes Schiff überdeckt leisere Kontakte in fast derselben Peilung (Rumpfsonar etwa ± 8°, Schleppsonar ± 5°).
-U-Boote nutzen das: Wer sich nah unter einen Frachter setzt, verschwindet in dessen Lärm.</p>
+U-Boote nutzen das: Wer sich nah unter einen Frachter setzt, verschwindet in dessen Lärm.
+Jede Antenne wird in ihrer eigenen Tiefe gestört: Ein Schleppsonar oder VDS unter der Sprungschicht hört den Konvoi darüber gedämpft und damit leichter an ihm vorbei.</p>
 <h2>Toter Winkel und blinder Fleck</h2>
 <p>Hinter jedem Schiff liegt ein toter Winkel von etwa ± 30°, in dem das Rumpfsonar die eigene Schraube hört.
 Zusätzlich sieht kein Rumpfsonar steil nach unten: Ein Ziel mehr als 30° unter dem Schiff, also tief und nah, ist unsichtbar.

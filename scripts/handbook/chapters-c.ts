@@ -1,14 +1,14 @@
 /** Handbook chapters 9–12: missions, environment and incidents, tactics, keys and glossary. */
 
 const MISSIONS: [string, string, string][] = [
-  ['Grönland-Lücke', 'Tiefes Wasser, Konvergenzzonen, ausgeprägte Sprungschicht. Quer zur Route liegt eine flache Bank (150–250 m) im Wartegebiet der U-Boote.', 'Schicht nutzen; Schleppsonare hören sehr weit. Minen gehen nur auf der Bank.'],
-  ['Schelfmeer', 'Flach (110–270 m), schwache Schicht, viel Nachhall, wenig Tauchtiefe.', 'Eskorte: LFM-Puls und aktive Bojen. U-Boot: nah am Grund und im Lärm der Frachter.'],
+  ['Grönland-Lücke', 'Färöer-Bank: ein Kanal von 600–950 m Tiefe, ausgeprägte Sprungschicht, für Konvergenzzonen zu flach. Quer zur Route liegt eine flache Bank (100–200 m) im Wartegebiet der U-Boote.', 'Schicht nutzen; Schleppsonare hören sehr weit. Minen gehen nur auf der Bank.'],
+  ['Schelfmeer', 'Flach (120–240 m), schwache Schicht, viel Nachhall, wenig Tauchtiefe.', 'Eskorte: LFM-Puls und aktive Bojen. U-Boot: nah am Grund und im Lärm der Frachter.'],
   ['Fjordausfahrt', 'Enger Kanal zwischen Untiefen; wer ihn verlässt, läuft auf.', 'Der Konvoi ist berechenbar – die U-Boote auch: Die Rinne zwingt beide auf wenige Wege.'],
   ['Hafenangriff', 'Frachter ankern in einer Bucht, die Eskorte bewacht die Einfahrt.', 'Langsam an der Einfahrt horchen; Schüsse auf ankernde Ziele brauchen keine TMA.'],
-  ['U-Boot-Duell', 'U-Boote gegen U-Boote, kein Konvoi.', 'Wer zuerst hört, gewinnt: sehr langsam, Schleppsonar, aktive Torpedos.'],
-  ['Fühlung halten', 'Waffen gesperrt: 25 Minuten Kontakt zum Konvoi aus höchstens 12 km (in einer kurzen Partie höchstens die Hälfte der Seezeit).', 'Die Eskorte muss das Boot abdrängen, nicht versenken.'],
+  ['U-Boot-Duell', 'U-Boote gegen U-Boote, kein Konvoi. Über 3000 m tiefes Wasser mit Konvergenzzonen.', 'Wer zuerst hört, gewinnt: sehr langsam, Schleppsonar, aktive Torpedos.'],
+  ['Fühlung halten', 'Waffen gesperrt: 25 Minuten Kontakt zum Konvoi aus höchstens 12 km (in einer kurzen Partie höchstens die Hälfte der Seezeit). Die Zeit zählt nur, wenn das Boot in den letzten 15 Minuten gefunkt hat.', 'Die Eskorte muss das Boot abdrängen, nicht versenken.'],
   ['Meerengen-Durchbruch', 'Die U-Boote müssen durch eine bewachte Enge (Gibraltar: nach Osten ins Mittelmeer).', 'Tief und langsam durch das tiefste Wasser; die Eskorte legt Bojensperren.'],
-  ['Aufklärung', 'Ein Geleitschiff im Sehrohr erkennen und per Funk melden.', 'Ein kurzer Blick auf unter 4 km, dann senden – und sofort weg.'],
+  ['Aufklärung', 'Ein Geleitschiff im Sehrohr erkennen und per Funk melden.', 'Ein kurzer Blick auf unter 4 km, dann senden – und sofort weg: Das Boot muss die Meldung 20 Minuten überleben (höchstens ein Viertel der Seezeit).'],
   ['Eigene Mission', 'Konvoigröße, Fahrt, Meeresboden und Abstand frei wählbar.', 'Zum Üben einzelner Lagen.'],
 ];
 
@@ -23,7 +23,7 @@ ${MISSIONS.map(([a, b, c]) => `<tr><td><b>${a}</b></td><td>${b}</td><td>${c}</td
 <tr><td>Einsatzdauer</td><td>20, 30, 40 oder 60 echte Minuten (voreingestellt 40). Die Aufstellung richtet sich nach der Seezeit.</td></tr>
 <tr><td>Zeitraffer</td><td>Unter „Erweitert“: Echtzeit, 2× oder 3×. Die echte Dauer bleibt, auf See vergeht mehr Zeit und der Konvoi kommt weiter.</td></tr>
 <tr><td>Tageszeit</td><td>Tag, Dämmerung oder Nacht; die Uhr läuft mit. Nachts sieht man nur beleuchtete Schiffe und Mündungsfeuer weit; wie dunkel die Nacht ist, bestimmt der Mond (Kapitel 10).</td></tr>
-<tr><td>Seegang</td><td>Mehr Seegang heißt mehr Störpegel, mehr Seegangsechos im Radar und schwerere Sicht im Sehrohr; ab Seegang 5 kein Hubschrauberstart (Kapitel 10).</td></tr>
+<tr><td>Seegang</td><td>Mehr Seegang heißt mehr Störpegel, mehr Seegangsechos im Radar und schwerere Sicht im Sehrohr; ab Seegang 6 kein Hubschrauberstart (Kapitel 10).</td></tr>
 <tr><td>Sprungschicht</td><td>Tiefe und Stärke der Schicht; im Flachwasser schwächer.</td></tr>
 <tr><td>KI-Stärke</td><td>Bestimmt, wie schnell und genau KI-Kommandanten lösen, schießen und melden. Jeder KI-Kommandant hat einen Charakter (draufgängerisch, schlauer Fuchs, vorsichtig, verbissener Jäger); die Aufklärung im Briefing deutet ihn manchmal an.</td></tr>
 </table>
@@ -41,7 +41,7 @@ und werden ersetzt, wenn sie das Gebiet verlassen. Sie sind laut, verdecken leis
 <table class="grid">
 <tr><th>Zwischenfall</th><th>Wirkung</th></tr>
 <tr><td>Treibnetz</td><td>Reißt Schleppsonare ab (Ersatz nach 15 Minuten) und verfängt flach fahrende Boote für 20 Sekunden – laut.</td></tr>
-<tr><td>Wetterfront</td><td>Angekündigt 20 Minuten vorher: Seegang steigt um zwei Stufen, Regen.</td></tr>
+<tr><td>Wetterfront</td><td>Angekündigt 20 Minuten vorher: Seegang steigt um zwei Stufen, 30 Minuten Regen; danach beruhigt sich die See wieder.</td></tr>
 <tr><td>Weiteres Schiff</td><td>Ein zusätzliches neutrales Schiff kreuzt das Gebiet.</td></tr>
 <tr><td>Meeresleben</td><td>Wale, Delfine oder eine Knallkrebsbank – je nach Wassertiefe. Siehe Biologische Kontakte.</td></tr>
 <tr><td>Ruderversager</td><td>Das Ruder klemmt eine Minute.</td></tr>
@@ -53,7 +53,8 @@ und werden ersetzt, wenn sie das Gebiet verlassen. Sie sind laut, verdecken leis
 <table class="grid">
 <tr><th>Ab Seegang</th><th>U-Boot</th><th>Geleit</th></tr>
 <tr><td>4</td><td>Wellen überspülen das Sehrohr (Seegang 4: 15 % der Blicke verloren, 6: 45 %); das Kopfventil des Schnorchels kann zuschlagen (Diesel aus, 20–40 s keine Ladung); je Stufe über 3 lädt der Schnorchel 12 % langsamer.</td><td>Das Radar verliert Sehrohre in den Schaumkronen, Schnorchel etwas weniger; in Gegensee verlieren Geleitschiffe je Stufe über 3 Fahrt (Fregatte 8 %, Korvette 12 % der Höchstfahrt).</td></tr>
-<tr><td>5</td><td>Auf Sehrohrtiefe zieht die See das Boot nach oben; ein langsames Boot kann <b>durchbrechen</b> und zeigt den Turm (Radar, Ausguck). Mit 4 kn und mehr greifen die Tiefenruder besser.</td><td>Das Bugsonar leidet (−3 dB, Seegang 6 −8 dB, gelegentliche Aussetzer); Schleppsonar und VDS nicht. Kein Hubschrauberstart, Landung dauert doppelt so lange.</td></tr>
+<tr><td>5</td><td>Auf Sehrohrtiefe zieht die See das Boot nach oben; ein langsames Boot kann <b>durchbrechen</b> und zeigt den Turm (Radar, Ausguck). Mit 4 kn und mehr greifen die Tiefenruder besser.</td><td>Das Bugsonar leidet (−3 dB, Seegang 6 −8 dB, gelegentliche Aussetzer); Schleppsonar und VDS nicht.</td></tr>
+<tr><td>6</td><td>Alles davon stärker: fast jeder zweite Blick durchs Sehrohr geht verloren.</td><td>Kein Hubschrauberstart, die Landung dauert doppelt so lange.</td></tr>
 </table>
 <h2>Nacht, Mond und Meeresleuchten</h2>
 <p>Mond, Phase und Stand werden für Seegebiet, Datum und Bordzeit berechnet; die <b>MOND</b>-Zeile auf Brücke und Sehrohr und die Lagebesprechung
