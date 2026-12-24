@@ -1,5 +1,6 @@
 import {
   CLASSES,
+  aiHelm,
   hasHelicopter,
   KN,
   bearing,
@@ -117,7 +118,7 @@ export function buildBriefing(w: World, ship: Ship, settings: ScenarioSettings, 
   else if (region) intel.push('Keine Sprungschicht: das Wasser ist bis zum Grund durchmischt, unter der Schicht verstecken geht nicht');
   intel.push(...environmentNotes(w, ship, sub, (w.env.light ?? 1) < 0.25));
   // Fleet intelligence sometimes knows the enemy commander's character (AI ships only)
-  const ai = enemies.find((e) => e.id.startsWith('p_bot-'));
+  const ai = enemies.find((e) => e.id.startsWith('p_') && aiHelm(e));
   if (ai && rnd() < 0.6) intel.push(`Feindlagebild: Der gegnerische Kommandant ${ai.name} gilt als ${TRAITS[commanderTrait(ai.id, w.env.seed ?? 0)].de}`);
   if (sub && !duel) intel.push('Funksprüche der Führung alle 20 Minuten: Empfang auf höchstens 25 m oder mit Schleppantenne (bis 60 m, höchstens 6 kn)');
   if ((settings.mission === 'hafen' || settings.mission === 'meerenge') && (!sub || w.weapons?.loadouts.get(ship.id)?.mines)) intel.push(sub ? 'Minen: Wo die Eskorte patrouilliert, sperren ein paar Minen ihr Fahrwasser (Feuerleitung, bis 300 m Wassertiefe)' : 'Minengefahr: Minenmeidesonar (bis 15 kn) findet Minen voraus auf etwa 1,6 km, das Aktivsonar auf etwa 1 km');

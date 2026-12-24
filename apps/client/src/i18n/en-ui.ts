@@ -64,7 +64,7 @@ export const EN_UI: [string, string][] = [
   ['WETTER', 'WEATHER'], ['Zufall', 'Random'], ['ZUFALL', 'RANDOM'], ['VARIATION', 'VARIATION'], ['LAGE', 'SITUATION'],
   ['Wartepositionen, Abstände, Route, Konvoifahrt und Seegang (±1) ändern sich von Partie zu Partie', 'Waiting positions, distances, route, convoy speed and sea state (±1) change from match to match'],
   ['Neue Partie mit denselben Startpositionen, derselben Route und demselben Wetter', 'New match with the same start positions, the same route and the same weather'], ['WECHSELHAFT', 'CHANGEABLE'], ['STABIL', 'STABLE'], ['SEEGANG', 'SEA STATE'], ['ZEITLIMIT', 'TIME LIMIT'],
-  ['KI FÜR LEERES TEAM', 'AI FOR EMPTY TEAM'], ['JA', 'YES'], ['NEIN', 'NO'], ['KI-STÄRKE', 'AI SKILL'], ['LEICHT', 'EASY'], ['NORMAL', 'NORMAL'], ['SCHWER', 'HARD'],
+  ['KI FÜLLT AUF', 'AI FILLS UP'], ['JA', 'YES'], ['NEIN', 'NO'], ['KI-STÄRKE', 'AI SKILL'], ['LEICHT', 'EASY'], ['NORMAL', 'NORMAL'], ['SCHWER', 'HARD'],
   ['SPRUNGSCHICHT', 'LAYER'], ['Die Partie startet, sobald alle bereit sind.', 'The match starts as soon as everyone is ready.'],
   ['Bereit', 'Ready'], ['Nicht bereit', 'Not ready'], ['Verzögert zuschauen', 'Watch delayed'], ['Grönland-Lücke', 'Greenland gap'],
   ['Einer offenen Partie beitreten oder eine neue eröffnen', 'Join an open match or start a new one'],

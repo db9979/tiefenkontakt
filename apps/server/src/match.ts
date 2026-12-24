@@ -47,6 +47,7 @@ import { briefingRng, buildSnapshot, classGroupKey, datalinkMates, type PlayerEx
 import { FF_TICK_BUDGET_MS, FastForward } from './fast-forward.js';
 import { SANDBOX_MAX_SCALE } from './sandbox.js';
 import { boardTeammate, boardable } from './crew-transfer.js';
+import { AWAY_TICKS, fillSlots, freeSeat } from './helm.js';
 
 export const MAX_PER_TEAM = 6;
 const SPECTATE_EVERY = 30; // ticks (3 s)
@@ -102,13 +103,19 @@ export class Match {
   private tickCount = 0;
   /** Players who left the running match on purpose: no vote, no way back in after a restart. */
   readonly left = new Set<string>();
-  /** Sunk players who have looked at the true picture: they can't go aboard a teammate with it. */
+  /** Ticks each player of the running match has been without a link: after AWAY_TICKS the AI steers. */
+  private away = new Map<string, number>();
+  /** The only human of the match has stopped the clock. */
+  paused = false;
+  /** The follow-up match opened from the debrief (lobby.ts): the others join it. */
+  next?: { id: string; swap: boolean };
+  /** Everyone who has looked at the true picture (watching, debrief so far): no way aboard any more. */
   readonly sawTruth = new Set<string>();
   /** Briefing per ship as it was at the start: a reconnect must not bring news about the enemy. */
   private briefings?: Map<string, Briefing>;
   /** "Zeitraffer bis Ereignis" (not in the sandbox: it has its own time controls). */
   readonly ff = new FastForward({
-    voters: () => this.settings.sandbox ? [] : this.slots.filter((s) => !s.bot && !this.left.has(s.playerId) && this.shipOf(s.playerId)?.alive).map((s) => s.playerId),
+    voters: () => this.settings.sandbox ? [] : this.slots.filter((s) => this.atHelm(s) && this.shipOf(s.playerId)?.alive).map((s) => s.playerId),
     shipOf: (id: string) => this.shipOf(id),
     world: () => this.world,
   });
@@ -147,7 +154,7 @@ export class Match {
       world: saveWorld(this.world), eventCursor: this.eventCursor, tickCount: this.tickCount, bots: this.bots.toJSON(),
       recorder: this.recorder.s,
       classes: saveClasses(this.classes),
-      briefings: this.briefings && [...this.briefings], left: [...this.left],
+      briefings: this.briefings && [...this.briefings], left: [...this.left], sawTruth: [...this.sawTruth], paused: this.paused || undefined,
       extras: [...this.extras].map(([k, x]) => [k, { ...x, reports: [...x.reports] }]),
     };
   }
@@ -167,6 +174,8 @@ export class Match {
     m.extras = new Map(d.extras.map(([k, x]) => [k, { ...x, reports: new Map(x.reports) }]));
     if (d.briefings) m.briefings = new Map(d.briefings);
     for (const id of d.left ?? []) m.left.add(id);
+    for (const id of d.sawTruth ?? []) m.sawTruth.add(id);
+    m.paused = d.paused === true;
     m.state = 'running';
     m.emptySince = Date.now();
     m.timer = setInterval(() => m.runTick(), SIM_DT * 1000);
@@ -212,6 +221,7 @@ export class Match {
   /** A returning player gets their connection back; the match resumes. */
   reattach(conn: Conn): void {
     this.conns.set(conn.playerId, conn);
+    this.away.delete(conn.playerId);
     // The sim was stopped when the last connected player left (a detached teammate kept it alive)
     if (this.state === 'running' && !this.timer) {
       this.timer = setInterval(() => this.runTick(), SIM_DT * 1000);
@@ -245,7 +255,8 @@ export class Match {
   }
 
   summary(): MatchSummary {
-    return { id: this.id, name: this.name, state: this.state, players: this.slots.length, maxPlayers: MAX_PER_TEAM * 2 };
+    const seats = this.state === 'running' ? (['west', 'east'] as const).filter((t) => this.seat(t)) : [];
+    return { id: this.id, name: this.name, state: this.state, players: this.slots.filter((s) => !s.bot).length, maxPlayers: MAX_PER_TEAM * 2, seats: seats.length ? seats : undefined };
   }
 
   /** The match as one player sees it: the other side's crew changes at sea are not shown. */
@@ -258,7 +269,7 @@ export class Match {
       // Went aboard a mate after sinking: still listed with the own ship
       return transferred ? { ...rest, crewOf: undefined, cls: (this.world && shipById(this.world, `p_${s.playerId}`)?.cls as PlayableClass) || s.cls } : rest;
     });
-    return { ...this.summary(), slots, settings: { ...settings, lage: this.fixedSeed ? this.seed : undefined }, chat: [...this.chat] };
+    return { ...this.summary(), seats: undefined, slots, settings: { ...settings, lage: this.fixedSeed ? this.seed : undefined }, chat: [...this.chat] };
   }
 
   private chat: { from: string; text: string; at: number }[] = [];
@@ -273,7 +284,8 @@ export class Match {
   }
 
   join(conn: Conn, team: Side): string | undefined {
-    if (this.state !== 'lobby') return 'Partie läuft bereits';
+    if (this.state === 'running') return this.joinRunning(conn, team);
+    if (this.state !== 'lobby') return 'Partie ist beendet';
     const existing = this.slots.find((s) => s.playerId === conn.playerId);
     if (existing?.team !== team && this.slots.filter((s) => s.team === team).length >= MAX_PER_TEAM) return 'Team ist voll';
     // A captain changing sides leaves the crew behind: each of them gets an own ship
@@ -286,12 +298,118 @@ export class Match {
     return undefined;
   }
 
+  /** A ship of this side the AI steers, open to a newcomer (not in lessons, solo set pieces and the sandbox). */
+  private seat(team: Side): PlayerSlot | undefined {
+    const s = this.settings;
+    if (s.lesson || s.sandbox || s.campaign || s.weekly) return undefined;
+    if (this.slots.filter((x) => x.team === team && !x.bot && !this.left.has(x.playerId)).length >= MAX_PER_TEAM) return undefined;
+    return freeSeat(this.slots, team, (id) => this.steered(id));
+  }
+
+  /**
+   * Come aboard a running match: a captain who left gets the own ship back, anyone else takes over
+   * a ship the AI steers. Nobody who has seen the true picture, and no changing sides.
+   */
+  private joinRunning(conn: Conn, team: Side): string | undefined {
+    if (this.sawTruth.has(conn.playerId)) return 'Du hast die wahre Lage schon gesehen: Einsteigen geht nicht mehr';
+    const own = this.slots.find((s) => s.playerId === conn.playerId);
+    if (own) {
+      if (own.team !== team) return 'Du gehörst in dieser Partie zur anderen Seite';
+      this.left.delete(conn.playerId);
+    } else {
+      const cap = this.seat(team);
+      if (!cap) return 'Auf dieser Seite ist kein Schiff frei';
+      this.slots.push({ playerId: conn.playerId, callsign: conn.callsign, team, cls: cap.cls, ready: true, rank: conn.rank, rating: conn.rating, crewOf: cap.playerId, late: true });
+      this.extras.set(conn.playerId, { alerts: [], radio: [], reports: new Map(), timeScale: this.settings.timeScale });
+    }
+    this.paused = false;
+    this.conns.set(conn.playerId, conn);
+    this.away.delete(conn.playerId);
+    this.updateHelms();
+    const ship = this.shipOf(conn.playerId);
+    if (ship) this.tellSide(ship, `${conn.callsign} IST AN BORD VON ${ship.name}`);
+    this.reattach(conn);
+    this.broadcastLobby();
+    return undefined;
+  }
+
+  /** Invite link to a running match: the own side, else the one with fewer humans among those with a ship free. */
+  sideFor(playerId: string): Side {
+    const own = this.slots.find((s) => s.playerId === playerId);
+    if (own) return own.team;
+    const humans = (t: Side) => this.slots.filter((s) => s.team === t && !s.bot && !this.left.has(s.playerId)).length;
+    const [a, b]: Side[] = humans('west') <= humans('east') ? ['west', 'east'] : ['east', 'west'];
+    return this.seat(a!) ? a! : b!;
+  }
+
+  /** Tell the others still at the debrief that a follow-up is open. */
+  offerRematch(byId: string, by: string, swap: boolean): void {
+    for (const c of this.conns.values()) if (c.playerId !== byId) c.send({ t: 'rematch_offer', by, swap });
+  }
+
+  /** The ship of this captain while the AI steers her. */
+  private steered(captainId: string): Ship | undefined {
+    const ship = this.shipOf(captainId);
+    return ship && this.bots.has(ship.id) ? ship : undefined;
+  }
+
+  /** A human who has not left and whose link has not been gone for long. */
+  private atHelm(s: PlayerSlot): boolean {
+    return !s.bot && !this.left.has(s.playerId) && (this.away.get(s.playerId) ?? 0) < AWAY_TICKS;
+  }
+
+  private tellSide(ship: Ship, text: string): void {
+    for (const s of this.slots) if (s.team === ship.team) pushAlert(this.extras.get(s.playerId), { time: this.world!.time, kind: 'command', text });
+  }
+
+  /** The AI steers a ship exactly while no human is aboard (helm.ts). */
+  private updateHelms(): void {
+    const w = this.world;
+    if (!w || this.settings.lesson || this.state !== 'running') return;
+    let changed = false;
+    for (const cap of this.slots) {
+      // A captain who went aboard another ship lost the own one
+      const ship = cap.crewOf ? undefined : shipById(w, `p_${cap.playerId}`);
+      if (!ship?.alive) continue;
+      const manned = this.aboard(ship.id).some((s) => this.atHelm(s));
+      const ai = this.bots.has(ship.id);
+      // Without AI filling an abandoned ship sails on as she was ordered
+      if (manned !== ai || (!manned && !cap.bot && !this.settings.fillBots)) continue;
+      changed = true;
+      ship.ai = ship.autoNav = !manned;
+      if (manned) {
+        this.bots.release(ship.id);
+        delete w.env.hunt?.[cap.team]?.cmds?.[ship.id];
+      } else {
+        this.bots.takeOver(w, ship.id);
+        this.tellSide(ship, `KI FÜHRT JETZT ${ship.name}`);
+      }
+    }
+    if (changed) this.broadcastLobby();
+  }
+
+  /** Stop the clock: only for a player alone against the AI (the sandbox has its own time controls). */
+  pause(playerId: string, on: boolean): string | undefined {
+    if (this.state !== 'running') return 'Keine laufende Partie';
+    if (on && !this.canPause(playerId)) return 'Pause geht nur, wenn du allein spielst';
+    this.paused = on;
+    return undefined;
+  }
+
+  private canPause(playerId: string): boolean {
+    const humans = this.slots.filter((s) => !s.bot && !this.left.has(s.playerId));
+    return !this.settings.sandbox && humans.length === 1 && humans[0]!.playerId === playerId;
+  }
+
   leave(playerId: string): void {
     this.conns.delete(playerId);
     if (this.state === 'lobby') {
       this.slots = this.slots.filter((s) => s.playerId !== playerId);
       for (const s of this.slots) if (s.crewOf === playerId) s.crewOf = undefined;
-    } else this.left.add(playerId);
+    } else {
+      this.left.add(playerId);
+      this.updateHelms();
+    }
     this.broadcastLobby();
     if (this.conns.size === 0) {
       this.stop();
@@ -346,7 +464,7 @@ export class Match {
     // The delayed picture shows both sides: of its own players only for those whose ship is sunk
     const own = this.slots.some((s) => s.playerId === conn.playerId);
     if (own && this.shipOf(conn.playerId)?.alive !== false) return 'Du gehörst zu dieser Partie: Zuschauen geht erst nach dem Ende';
-    if (own) this.sawTruth.add(conn.playerId);
+    this.sawTruth.add(conn.playerId);
     this.spectators.set(conn.playerId, conn);
     conn.send({ t: 'spectate', delayS: SPECTATE_DELAY, d: spectateView(this.recorder, this.world, this.slots, SPECTATE_DELAY) });
     return undefined;
@@ -371,7 +489,7 @@ export class Match {
       slot.crewOf = undefined;
     } else {
       const cap = this.slots.find((s) => s.playerId === captainId);
-      if (!cap || cap.team !== slot.team || cap.crewOf || cap.bot || cap.playerId === playerId) return 'Dieses Schiff kann keine Besatzung aufnehmen';
+      if (!cap || cap.team !== slot.team || cap.crewOf || cap.playerId === playerId) return 'Dieses Schiff kann keine Besatzung aufnehmen';
       if (this.slots.some((s) => s.crewOf === playerId)) return 'Du hast selbst Besatzung an Bord';
       slot.crewOf = captainId;
       slot.cls = cap.cls;
@@ -385,7 +503,10 @@ export class Match {
   private boarded(err: string | undefined, playerId: string): string | undefined {
     const x = this.extras.get(playerId);
     if (!err && x) Object.assign(x, { histSent: undefined, evSent: undefined, briefed: true });
-    if (!err) this.broadcastLobby();
+    if (!err) {
+      this.updateHelms();
+      this.broadcastLobby();
+    }
     return err;
   }
 
@@ -409,20 +530,6 @@ export class Match {
     if (this.slots.length > 0 && this.slots.every((s) => s.ready)) this.start();
   }
 
-  /** AI captains for teams without human players. */
-  private botSlots(): PlayerSlot[] {
-    if (!this.settings.fillBots) return [];
-    const out: PlayerSlot[] = [];
-    if (!this.slots.some((s) => s.team === 'east')) {
-      out.push({ playerId: 'bot-e1', callsign: 'KI-Wolf-1', team: 'east', cls: 'ssk', ready: true, bot: true });
-      out.push({ playerId: 'bot-e2', callsign: 'KI-Wolf-2', team: 'east', cls: 'ssn', ready: true, bot: true });
-    }
-    if (!this.slots.some((s) => s.team === 'west')) {
-      out.push({ playerId: 'bot-w1', callsign: 'KI-Geleit-1', team: 'west', cls: this.settings.mission === 'duell' ? 'ssn' : 'ffg', ready: true, bot: true });
-    }
-    return out;
-  }
-
   start(): void {
     this.bots.setSkill(this.settings.botSkill ?? 'normal');
     // The time at sea is fixed now: a later fast-forward or sandbox speed does not move the end
@@ -432,7 +539,7 @@ export class Match {
       this.world = built.world;
       for (const id of built.passiveBots) this.bots.add(id, true);
     } else {
-      const bots = this.botSlots();
+      const bots = fillSlots(this.slots, this.settings);
       this.slots.push(...bots);
       this.settings = resolveLobby(this.settings, this.seed);
       this.world = buildScenario(this.slots, this.settings, this.seed);
@@ -521,15 +628,24 @@ export class Match {
     }, radio: (id, r) => this.extras.get(id)?.radio.push(r) });
   }
 
+  /** Links gone for a minute hand the helm to the AI; she comes back with the player. */
+  private countAway(): void {
+    for (const s of this.slots) if (!s.bot && !this.conns.has(s.playerId)) this.away.set(s.playerId, (this.away.get(s.playerId) ?? 0) + 1);
+    this.updateHelms();
+  }
+
   tick(): void {
     const w = this.world;
     if (!w || this.state !== 'running') return;
     // Paused while no human is connected (reload, lost link, server restart)
     if (this.conns.size === 0) return;
+    this.paused &&= this.conns.size === 1;
+    if (!this.paused) this.countAway();
     // Steps per tick: the lobby's scale or the 6× fast-forward, capped like the sandbox. Past the
     // first steps a sandbox (and the fast-forward) yields when the tick gets long, so one match
     // can't starve the server (a busy server just runs it slower)
-    const steps = Math.min(SANDBOX_MAX_SCALE, this.ff.scale(this.settings.timeScale));
+    const scale = this.paused ? 0 : this.ff.scale(this.settings.timeScale);
+    const steps = Math.min(SANDBOX_MAX_SCALE, scale);
     const t0 = performance.now();
     if (t0 - Match.fast.at >= SIM_DT * 1000) Match.fast = { at: t0, ms: 0 };
     const before = Match.fast.ms;
@@ -544,7 +660,7 @@ export class Match {
     }
     if (this.settings.sandbox || this.ff.on) Match.fast.ms += performance.now() - t0;
     this.ff.check();
-    for (const x of this.extras.values()) x.timeScale = this.ff.scale(this.settings.timeScale);
+    for (const x of this.extras.values()) x.timeScale = this.paused ? 0 : this.ff.scale(this.settings.timeScale);
     for (const s of this.slots) {
       const x = this.extras.get(s.playerId);
       const ship = this.shipOf(s.playerId);
@@ -583,7 +699,7 @@ export class Match {
     if (!this.briefings && !this.settings.lesson) {
       this.briefings = new Map();
       for (const s of this.slots) {
-        const ship = s.bot ? undefined : this.shipOf(s.playerId);
+        const ship = this.shipOf(s.playerId);
         if (ship && !this.briefings.has(ship.id)) this.briefings.set(ship.id, buildBriefing(w, ship, this.settings, briefingRng(this.seed, ship.id)));
       }
     }
@@ -597,9 +713,10 @@ export class Match {
       const full = !x.histSent;
       const snap = buildSnapshot(w, ship, x, score, this.classes.get(classGroupKey(ship)), s.realism ?? 'einsteiger');
       snap.full = full;
-      snap.crew = this.aboard(ship.id).map((a) => a.callsign);
+      snap.crew = this.aboard(ship.id).filter((a) => this.atHelm(a)).map((a) => a.callsign);
       snap.lesson = this.settings.lesson;
       if (!this.settings.sandbox) snap.ff = this.ff.view(s.playerId);
+      if (this.canPause(s.playerId)) snap.paused = this.paused;
       if (!ship.alive) snap.boardable = boardable(this.slots, s, (id) => this.shipOf(id));
       if (!x.briefed && !this.settings.lesson) {
         snap.briefing = this.briefings?.get(ship.id);

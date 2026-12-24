@@ -63,6 +63,22 @@ export class BotCrew {
     this.bots.push(newMemory(shipId, passive));
   }
 
+  has(shipId: string): boolean {
+    return this.bots.some((b) => b.shipId === shipId);
+  }
+
+  /** The AI takes a ship over at sea: it knows her track book, not what happened before it came aboard. */
+  takeOver(w: World, shipId: string): void {
+    if (this.has(shipId)) return;
+    this.bots.push({ ...newMemory(shipId), eventCursor: w.events.length });
+  }
+
+  /** A human has the helm again. */
+  release(shipId: string): void {
+    this.bots = this.bots.filter((b) => b.shipId !== shipId);
+    this.tasks.delete(shipId);
+  }
+
   get size(): number {
     return this.bots.length;
   }

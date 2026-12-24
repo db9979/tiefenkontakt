@@ -1,4 +1,4 @@
-import { CLASSES, KN, NM, mastExposed, orderResults, type ClassId, type Debrief, type PhotoRecord, type Habits, type PlayerSlot, type PlayerStats, type World } from '@tk/shared';
+import { CLASSES, aiHelm, KN, NM, mastExposed, orderResults, type ClassId, type Debrief, type PhotoRecord, type Habits, type PlayerSlot, type PlayerStats, type World } from '@tk/shared';
 import type { MatchResult } from './rules.js';
 import { classGroupKey } from './snapshot.js';
 import { emptySamples, gradeFigures, sampleContacts, type ContactSamples } from './debrief-grade.js';
@@ -60,7 +60,7 @@ export class Recorder {
       const prev = this.s.lastPos[x.id];
       if (prev) this.s.distance[x.id] = (this.s.distance[x.id] ?? 0) + Math.hypot(x.pos.x - prev[0], x.pos.y - prev[1]);
       this.s.lastPos[x.id] = [x.pos.x, x.pos.y];
-      if (!x.alive || !x.id.startsWith('p_') || x.id.startsWith('p_bot-')) continue;
+      if (!x.alive || !x.id.startsWith('p_') || aiHelm(x)) continue;
       const h = ((this.s.habits ??= {})[x.id] ??= [0, 0, 0, 0, 0]);
       const sub = CLASSES[x.cls].submarine;
       h[0]++;
@@ -101,6 +101,7 @@ export class Recorder {
         team: p.team,
         cls: p.cls,
         survived: !!ship?.alive,
+        late: p.late,
         shots: mine('torpedo'),
         rockets: mine('rocket'),
         buoys: mine('buoy'),

@@ -85,7 +85,7 @@ export const EN_SCREENS_RULES: [RegExp, string][] = [
   [/^(.+) in Metern$/, '@1 in metres'], [/^Taste (.+)$/, 'Key $1'], [/^Rohr (\d+)$/, 'Tube $1'], [/^(\d) von (\d)$/, '$1 of $2'], [/^Schnellmeldung senden: (.+)$/, 'Send quick report: @1'],
   // Top bar
   [/^TORPEDO! PEILUNG (.+)° · AUSWEICHEN · TÄUSCHKÖRPER$/, 'TORPEDO! BEARING $1° · EVADE · DECOY'], [/^(.*) ?\(ECHT (.*)$/, '$1(REAL $2'], [/^Uhrzeit (.+?) · (.+)$/, 'Time $1 · @2'], [/^Seegang (\S+)$/, 'Sea state $1'], [/^SG (.*)$/, 'SS $1'], [/^SG$/, 'SS'],
-  [/^KI-STUFE (.+)$/, 'AI LEVEL @1'], [/^KI ([A-ZÄÖÜ].*)$/, 'AI @1'], [/^WOCHENLAGE KW (.+)$/, 'WEEKLY SITUATION WEEK $1'], [/^(ECHTZEIT) · (\d+) MIN AUF SEE$/, '@1 · $2 MIN AT SEA'], [/^SAISON (.+)$/, 'SEASON $1'],
+  [/^KI-STUFE (.+)$/, 'AI LEVEL @1'], [/^KI FÜHRT JETZT (.+)$/, 'AI NOW STEERS $1'], [/^KI ([A-ZÄÖÜ].*)$/, 'AI @1'], [/^WOCHENLAGE KW (.+)$/, 'WEEKLY SITUATION WEEK $1'], [/^(ECHTZEIT) · (\d+) MIN AUF SEE$/, '@1 · $2 MIN AT SEA'], [/^SAISON (.+)$/, 'SEASON $1'],
   [/^GESTOPPT: TREFFER$/, 'STOPPED: HIT'], [/^GESTOPPT: (.+)$/i, 'STOPPED: @1'], [/^\(ZÄHLT (.+) %\)$/, '(COUNTS $1 %)'], [/^Gleiche Lage #(.+)$/, 'Same situation #$1'],
   [/^Konvoi-Tonnage(.*)\. Rot: versenkt \((.+) %\), blau: sicher im Zielhafen \((.+) %\)\. Mehr als die Hälfte im Ziel = Sieg, die Hälfte versenkt = Niederlage\. Bei Zeitablauf verliert der Geleitschutz ab 30 % Verlust \(Strich\)\.$/,
     'Convoy tonnage@1. Red: sunk ($2 %), blue: safe in port ($3 %). More than half in port = victory, half sunk = defeat. When time runs out, the escort loses from 30 % losses on (mark).'],

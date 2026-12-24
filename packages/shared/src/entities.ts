@@ -15,6 +15,8 @@ export interface Ship {
   id: string;
   /** No player at the helm (convoy, neutrals, AI crews): the auto-pilot keeps her off shoals (navigation.ts). */
   autoNav?: boolean;
+  /** The AI has the helm (no human aboard). Never sent to players. */
+  ai?: boolean;
   cls: ClassId;
   team: Team;
   name: string;
@@ -202,3 +204,6 @@ export function mastRaised(s: Ship): boolean {
 export function mastExposed(s: Ship): boolean {
   return isAtPeriscopeDepth(s) && Math.max(s.mastExt ?? (s.mastUp ? 1 : 0), s.snorkelExt ?? 0) > 0.3;
 }
+
+/** Does the AI steer this captain's ship? (Saves from before the mark: by the AI slots' ids.) */
+export const aiHelm = (s: Ship): boolean => s.ai ?? s.id.startsWith('p_bot-');

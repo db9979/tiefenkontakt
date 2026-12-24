@@ -201,6 +201,7 @@ describe('AI captains', () => {
   lobby.resume(solo);
     lobby.handle(solo, { t: 'create_match', name: 'Solo' });
     const m = lobby.matchOf('w1')!;
+    m.settings.campaign = true; // the player alone, without an AI escort beside him
     lobby.handle(solo, { t: 'ready', ready: true });
     m.stop();
     expect(m.slots.filter((s) => s.bot).map((s) => s.cls).sort()).toEqual(['ssk', 'ssn']);
@@ -227,6 +228,7 @@ describe('crew on one ship', () => {
     lobby.handle(mate, { t: 'join', matchId: m.id, team: 'west' });
     lobby.handle(sub, { t: 'join', matchId: m.id, team: 'east' });
     lobby.handle(mate, { t: 'crew', captainId: 'w1' });
+    m.settings.fillBots = false;
     for (const c of [cap, mate, sub]) lobby.handle(c, { t: 'ready', ready: true });
     m.stop();
     expect(m.world!.ships.filter((s) => s.cls === 'ffg')).toHaveLength(1);
@@ -302,7 +304,7 @@ describe('debrief', () => {
     expect(d && d.t === 'debrief' ? d.d.frames.length : 0).toBeGreaterThan(0);
     if (d?.t !== 'debrief') throw new Error('no debrief');
     expect(d.d.ships.some((s) => s.cls === 'ssn')).toBe(true);
-    expect(d.d.stats.map((s) => s.callsign).sort()).toEqual(['e1', 'w1']);
+    expect(d.d.stats.map((s) => s.callsign).sort()).toEqual(['KI-Geleit-1', 'KI-Wolf-1', 'e1', 'w1']);
     expect(east.inbox.some((x) => x.t === 'debrief')).toBe(true);
   });
 });

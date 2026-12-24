@@ -34,6 +34,8 @@ export const store = {
   matchId: undefined as string | undefined,
   playerId: undefined as string | undefined,
   debrief: undefined as Debrief | undefined,
+  /** Somebody of the finished match has opened a rematch. */
+  rematch: undefined as { by: string; swap: boolean } | undefined,
   /** performance.now() when the latest snapshot arrived (for smooth extrapolation). */
   snapAt: 0,
   ownTrack: [] as OwnFix[],

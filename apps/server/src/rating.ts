@@ -37,7 +37,7 @@ export class Ratings {
     const upsert = this.db.prepare('INSERT INTO ratings (user_id, rating, games) VALUES (?, ?, 1) ON CONFLICT(user_id) DO UPDATE SET rating = excluded.rating, games = games + 1');
     for (const s of d.stats) {
       const uid = userIdOf(s.playerId);
-      if (uid === undefined) continue;
+      if (uid === undefined || s.late) continue;
       const own = avg[s.team];
       const opp = avg[s.team === 'west' ? 'east' : 'west'];
       const expected = 1 / (1 + 10 ** ((opp - own) / 400));

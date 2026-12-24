@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { choiceOfClass, type ClientMsg, type Debrief, type ServerMsg } from '@tk/shared';
+import { choiceOfClass, type ClientMsg, type Debrief, type MatchSetup, type ServerMsg } from '@tk/shared';
 import { LESSONS, lessonSlot, type LessonId } from './lessons.js';
 import { MAX_PER_TEAM, Match, SPECTATE_DELAY, type Conn } from './match.js';
 import { provisionalDebrief } from './crew-transfer.js';
@@ -123,6 +123,37 @@ export class Lobby {
     const east = m.slots.filter((s) => s.team === 'east').length;
     const e = m.join(conn, west <= east ? 'west' : 'east');
     if (!e) this.playerMatch.set(conn.playerId, m.id);
+    return e;
+  }
+
+  /**
+   * One more match with the same situation. The first player of the finished match opens it (and
+   * decides about the sides), the others get an offer and land in it with the same button.
+   */
+  private rematch(conn: Conn, swap: boolean, setup: MatchSetup): string | undefined {
+    const old = this.matchOf(conn.playerId);
+    if (old?.state === 'running') return 'Partie läuft noch';
+    const slot = old?.slots.find((s) => s.playerId === conn.playerId);
+    const open = old?.next && this.matches.get(old.next.id);
+    let m = open && open.state !== 'ended' ? open : undefined;
+    if (!m) {
+      const made = this.create(`Revanche #${setup.seed}`, undefined, conn.ip);
+      if (typeof made === 'string') return made;
+      m = made;
+      m.fixSetup(setup);
+      // The others of the old match find it by the offer; a private match stays private
+      m.settings.private = old?.settings.private;
+      if (old) {
+        old.next = { id: m.id, swap };
+        old.offerRematch(conn.playerId, conn.callsign, swap);
+      }
+    }
+    const before = slot?.team ?? 'west';
+    const team = (old?.next?.swap ?? swap) === (before === 'west') ? 'east' : 'west';
+    this.leaveCurrent(conn.playerId);
+    this.playerMatch.set(conn.playerId, m.id);
+    const e = m.join(conn, team);
+    if (e) this.playerMatch.delete(conn.playerId);
     return e;
   }
 
@@ -287,10 +318,11 @@ export class Lobby {
       case 'join_code': {
         // Invite link: join the team with fewer human players
         const m = this.matches.get(msg.matchId);
-        if (!m || m.state !== 'lobby') return void err('Einladung ungültig oder Partie läuft schon');
+        if (!m || m.state === 'ended') return void err('Einladung ungültig oder Partie schon beendet');
         const humans = (t: string) => m.slots.filter((s) => s.team === t && !s.bot).length;
         if (this.playerMatch.get(conn.playerId) !== m.id) this.leaveCurrent(conn.playerId);
-        const e = m.join(conn, humans('west') <= humans('east') ? 'west' : 'east');
+        const side = m.state === 'running' ? m.sideFor(conn.playerId) : humans('west') <= humans('east') ? 'west' : 'east';
+        const e = m.join(conn, side);
         if (!e) this.playerMatch.set(conn.playerId, m.id);
         return void err(e);
       }
@@ -302,6 +334,8 @@ export class Lobby {
         if (!e) this.playerMatch.set(conn.playerId, m.id);
         return void err(e);
       }
+      case 'rematch':
+        return void err(this.rematch(conn, msg.swap, msg.setup));
       case 'quick':
         this.leaveCurrent(conn.playerId);
         return void err(this.quick(conn));
@@ -407,7 +441,10 @@ export class Lobby {
       case 'phone_link':
         // Answered in index.ts (phone.ts) before the lobby sees it
         return;
+      case 'pause':
+        return void err(m.pause(conn.playerId, msg.on));
       case 'fastforward':
+        if (msg.on) m.paused = false;
         return void err(m.ff.request(conn.playerId, msg.on));
       case 'debrief_now': {
         // Own ship sunk: the debrief so far, cut off like the spectators' view

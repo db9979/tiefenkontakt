@@ -2,6 +2,7 @@ import {
   activeOrders,
   bearing,
   CLASSES,
+  aiHelm,
   depthAt,
   distance,
   executeOrder,
@@ -73,7 +74,7 @@ const CMD_HELO_MAX_S = 900;
 /** A ship with a long towed array (m) stands on the outer screen. */
 const LONG_ARRAY_M = 1000;
 
-const isHuman = (s: Ship) => s.id.startsWith('p_') && !s.id.startsWith('p_bot-');
+const isHuman = (s: Ship) => s.id.startsWith('p_') && !aiHelm(s);
 
 function isSub(t: ContactTrack, m?: BotMemory): boolean {
   const c = m ? votedPeek(m, t) : t.classified ? (CLASSES[t.classified]?.submarine ? 'submarine' : 'other') : classify(t);

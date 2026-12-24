@@ -73,7 +73,9 @@ export function debriefOverlay(d: Debrief, onClose: () => void, live = false, sh
       <div class="hd" style="margin-top:10px"><span>Ereignisse</span><span class="dim">KLICK SPRINGT HIN</span></div>
       <div id="db-events"></div>
       ${canShare ? shareBlock() : ''}
-      ${mine && d.setup ? `<button id="db-again" style="margin-top:10px;width:100%" title="Neue Partie mit denselben Startpositionen, derselben Route und demselben Wetter">Gleiche Lage nochmal · #${d.setup.seed}</button>` : ''}
+      ${mine && d.setup ? `<div class="dim" id="db-offer" role="status" style="margin-top:10px"></div>
+      <div class="steps" style="flex-wrap:wrap"><button id="db-again" style="flex:1" title="Neue Partie mit denselben Startpositionen, derselben Route und demselben Wetter. Die anderen können mit demselben Knopf dazukommen">Revanche · Lage #${d.setup.seed}</button>
+      <button id="db-swap" style="flex:1" title="Dieselbe Lage, aber alle wechseln die Seite">Revanche · Seiten getauscht</button></div>` : ''}
       <button id="db-close" style="margin-top:10px;width:100%">${shared ? 'Selbst spielen' : 'Zur Lobby'}</button>
     </div>
   </div></div>`);
@@ -157,10 +159,31 @@ export function debriefOverlay(d: Debrief, onClose: () => void, live = false, sh
   const again = el.querySelector<HTMLButtonElement>('#db-again');
   if (again && d.setup) {
     const setup = d.setup;
-    again.onclick = () => {
-      q<HTMLButtonElement>('#db-close').click();
-      net.send({ t: 'create_match', name: `Gleiche Lage #${setup.seed}`, setup });
+    const swap = q<HTMLButtonElement>('#db-swap');
+    // Somebody was faster: his choice of sides stands, both buttons become one
+    const showOffer = () => {
+      const o = store.rematch;
+      if (!o) return;
+      q('#db-offer').textContent = `${o.by} bietet Revanche an · ${o.swap ? 'Seiten getauscht' : 'gleiche Seiten'}`;
+      q('#db-offer').className = 'amber';
+      again.textContent = 'Revanche annehmen';
+      again.classList.add('on');
+      swap.style.display = 'none';
     };
+    showOffer();
+    again.onclick = () => net.send({ t: 'rematch', swap: false, setup });
+    swap.onclick = () => net.send({ t: 'rematch', swap: true, setup });
+    const off = net.on((m) => {
+      if (!el.isConnected) return off();
+      if (m.t === 'rematch_offer') showOffer();
+      // The server has put this player into the follow-up: the lobby takes over
+      else if (m.t === 'match' && m.match.state !== 'ended') {
+        cancelAnimationFrame(raf);
+        el.remove();
+        current = undefined;
+        off();
+      }
+    });
   }
 
   /** Interpolated frame at time t. */

@@ -76,6 +76,8 @@ const matchSetup = z.object({
 export const clientMsgSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('create_match'), name: z.string().trim().min(1).max(40), private: z.boolean().optional(), setup: matchSetup.optional() }),
   z.object({ t: z.literal('join_code'), matchId: z.string().regex(/^[a-f0-9]{8}$/) }),
+  z.object({ t: z.literal('rematch'), swap: z.boolean(), setup: matchSetup }),
+  z.object({ t: z.literal('pause'), on: z.boolean() }),
   z.object({ t: z.literal('join'), matchId: z.string().max(40), team }),
   z.object({ t: z.literal('leave') }),
   z.object({ t: z.literal('pick_class'), cls: z.enum(['ssn', 'ssk', 'ssc', 'ssa', 'ssw', 'ffg', 'kor', 'ffv', 'ffk']) }),

@@ -337,7 +337,7 @@ export function buildScenario(slots: PlayerSlot[], settings: ScenarioSettings, s
   const clim = seaClimate(region, month);
   w.env.met = initMet(ships, seed, { dynamic: settings.weather !== 'stabil', ice: clim.ice, fogBanks: mission === 'groenland' ? 3 : Math.max(clim.fogBanks, seed % 2) });
   // AI crews steer clear of shoals on their own (players get the navigator's warnings)
-  for (const p of [...west, ...east]) if (p.bot) { const sh = ships.find((x) => x.playerId === p.playerId); if (sh) sh.autoNav = true; }
+  for (const p of [...west, ...east]) if (p.bot) { const sh = ships.find((x) => x.playerId === p.playerId); if (sh) sh.autoNav = sh.ai = true; }
   // On the real coasts a start position may fall on land or in the shallows: move it to the nearest water deep enough
   for (const s of ships) s.pos = toWater(w.env.seabed, s.pos, CLASSES[s.cls].submarine ? 45 : s.cls === 'merchant' ? 14 : 10);
   // Subs start safely above the bottom in shallow missions

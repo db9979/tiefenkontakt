@@ -101,6 +101,7 @@ net.on((m: ServerMsg) => {
     if (!m.resume && screen !== 'lobby') toLobby();
   } else if (m.t === 'match') {
     // A new match keeps the player's mode on his slot (and old saves learn it)
+    if (store.matchId !== m.match.id) store.rematch = undefined;
     if (store.matchId !== m.match.id) net.send({ t: 'realism', realism: store.realism });
     store.matchId = m.match.id;
     store.mission = m.match.settings.mission;
@@ -109,7 +110,8 @@ net.on((m: ServerMsg) => {
         net.send({ t: 'leave' });
         toLobby();
       })));
-    } else if (m.match.state === 'lobby' && screen !== 'lobby') toLobby();
+    } else if (m.match.state === 'lobby' && screen === 'game') gameOver(); // a rematch opened from the debrief
+    else if (m.match.state === 'lobby' && screen !== 'lobby') toLobby();
   } else if (m.t === 'spectate') {
     if (!watching) {
       watching = debriefOverlay(m.d, () => {
@@ -119,6 +121,9 @@ net.on((m: ServerMsg) => {
         if (screen === 'game') gameOver();
       }, true);
     } else watching.update(m.d);
+  } else if (m.t === 'rematch_offer') {
+    store.rematch = { by: m.by, swap: m.swap };
+    toast(`${m.by} BIETET REVANCHE AN`);
   } else if (m.t === 'removed') {
     removedMsg = m.msg;
     toast(m.msg.toUpperCase());

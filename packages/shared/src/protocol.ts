@@ -68,6 +68,10 @@ export type ClientMsg =
   | { t: 'create_match'; name: string; private?: boolean; setup?: MatchSetup }
   /** Join through an invite link: the server picks the team with fewer players. */
   | { t: 'join_code'; matchId: string }
+  /** After the end: one more match with the same situation, sides swapped or not; the first one opens it, the others join it. */
+  | { t: 'rematch'; swap: boolean; setup: MatchSetup }
+  /** Alone against the AI: stop the clock and go on. */
+  | { t: 'pause'; on: boolean }
   | { t: 'join'; matchId: string; team: Exclude<Team, 'neutral'> }
   | { t: 'leave' }
   | { t: 'pick_class'; cls: Exclude<ClassId, 'merchant' | NeutralClass> }
@@ -224,6 +228,8 @@ export interface PlayerSlot {
   crewOf?: string;
   /** Went aboard a teammate's ship after the own one sank: the statistics stay with the own ship. */
   transferred?: boolean;
+  /** Came aboard after the start: the result doesn't change the rating. */
+  late?: boolean;
   /** Station the player mans. */
   station?: StationId;
   /** Naval rank from the service record (accounts only). */
@@ -246,6 +252,8 @@ export interface MatchSummary {
   state: 'lobby' | 'running' | 'ended';
   players: number;
   maxPlayers: number;
+  /** Running match: sides with a ship the AI steers, open to a newcomer. */
+  seats?: Exclude<Team, 'neutral'>[];
 }
 
 export interface MatchLobby extends MatchSummary {
@@ -466,6 +474,8 @@ export interface Snapshot {
   stations?: { callsign: string; station: StationId }[];
   /** "Zeitraffer bis Ereignis" state (absent in the sandbox, which has its own time controls). */
   ff?: FastForwardView;
+  /** Alone against the AI: the clock can be stopped, and whether it is. */
+  paused?: boolean;
   /** Own ship sunk: living teammates' ships with a human captain the player may go aboard. */
   boardable?: { captainId: string; callsign: string; ship: string }[];
   /** Training lesson id when this is a lesson. */
@@ -605,6 +615,8 @@ export interface PlayerStats {
   team: Exclude<Team, 'neutral'>;
   cls: ClassId;
   survived: boolean;
+  /** Came aboard after the start (no rating change). */
+  late?: boolean;
   shots: number;
   rockets: number;
   buoys: number;
@@ -652,6 +664,8 @@ export type ServerMsg =
   | { t: 'phone_photo' }
   | { t: 'end'; winner: Exclude<Team, 'neutral'>; reason: string; band?: 'klar' | 'knapp' | 'remis' }
   | { t: 'debrief'; d: Debrief }
+  /** Somebody of the finished match opened a follow-up. */
+  | { t: 'rematch_offer'; by: string; swap: boolean }
   /** Spectators get the truth picture, delayed so it can't be used to help a team. */
   | { t: 'spectate'; d: Debrief; delayS: number }
   | { t: 'error'; msg: string }

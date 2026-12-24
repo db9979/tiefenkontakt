@@ -1,5 +1,6 @@
 import {
   CLASSES,
+  aiHelm,
   bearing,
   convoySpeedKn,
   distance,
@@ -29,8 +30,8 @@ import {
  * convoy (emergency turn, zigzag, speed).
  */
 
-const isHuman = (s: Ship) => s.id.startsWith('p_') && !s.id.startsWith('p_bot-');
-const isAi = (s: Ship) => s.id.startsWith('p_bot-');
+const isHuman = (s: Ship) => s.id.startsWith('p_') && !aiHelm(s);
+const isAi = (s: Ship) => s.id.startsWith('p_') && aiHelm(s);
 /** Furthest a tasked point may lie from the convoy (or the commander without one) (m). */
 const TASK_REACH_M = 40_000;
 

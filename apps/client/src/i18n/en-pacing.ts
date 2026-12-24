@@ -24,13 +24,28 @@ export const EN_PACING: [string, string][] = [
   ['Zeitraffer ×6 bis zum nächsten Ereignis: neuer Kontakt, Alarm, Ausbildungsschritt', 'Fast-forward ×6 until the next event: new contact, alarm, training step'],
   ['Abstimmen: ×6 bis zum nächsten Ereignis, sobald alle an Bord eines Schiffes zugestimmt haben und niemand frischen Feindkontakt hat', 'Vote: ×6 until the next event, once everyone aboard a ship has agreed and nobody has a fresh hostile contact'],
   ['Zeitraffer nur mit eigenem Schiff', 'Fast-forward only with a ship of your own'],
+  // Pause, coming aboard later, AI at the helm, rematch
+  ['Pause', 'Pause'], ['Weiter', 'Go on'], ['PAUSE', 'PAUSED'],
+  ['Die Uhr läuft weiter', 'The clock runs again'], ['Die Uhr anhalten: Karte und Befehle gehen weiter', 'Stop the clock: chart and orders still work'],
+  ['Pause geht nur, wenn du allein spielst', 'You can only pause while you play alone'],
+  ['Einsteigen · West', 'Go aboard · West'], ['Einsteigen · Ost', 'Go aboard · East'],
+  ['Ein Schiff übernehmen, das gerade die KI führt', 'Take over a ship the AI is steering'],
+  ['Verzögert zuschauen. Wer zugeschaut hat, kann in diese Partie nicht mehr einsteigen', 'Watch with a delay. Once you have watched you can no longer go aboard in this match'],
+  ['Die KI füllt beide Seiten auf gleich viele Schiffe auf, mindestens zwei (im Duell eins), und führt Schiffe weiter, deren Kapitän geht', 'The AI fills both sides up to the same number of ships, at least two (one in the duel), and takes over ships whose captain leaves'],
+  ['Beide Seiten werden mit KI-Schiffen gleich stark. Der Einladungslink gilt auch nach dem Start.', 'AI ships make both sides equally strong. The invite link still works after the start.'],
+  ['Partie ist beendet', 'The match is over'], ['Auf dieser Seite ist kein Schiff frei', 'No ship is free on this side'],
+  ['Du hast die wahre Lage schon gesehen: Einsteigen geht nicht mehr', 'You have already seen the true picture: you can no longer go aboard'],
+  ['Du gehörst in dieser Partie zur anderen Seite', 'You belong to the other side in this match'],
+  ['Revanche · Seiten getauscht', 'Rematch · sides swapped'], ['Revanche annehmen', 'Accept the rematch'],
+  ['Neue Partie mit denselben Startpositionen, derselben Route und demselben Wetter. Die anderen können mit demselben Knopf dazukommen', 'New match with the same starting positions, route and weather. The others can join with the same button'],
+  ['Dieselbe Lage, aber alle wechseln die Seite', 'The same situation, but everyone changes sides'],
   // Sunk
   ['Eigenes Schiff gesunken', 'Own ship sunk'], ['WIE WEITER?', 'WHAT NEXT?'], ['Zuschauen (verzögert)', 'Watch (delayed)'],
   ['Nachbesprechung jetzt', 'Debrief now'], ['Hier bleiben', 'Stay here'],
   ['Die wahre Lage mit einigen Minuten Verzögerung, damit niemand seinem Team helfen kann', 'The true picture a few minutes late, so nobody can help their team'],
   ['Nachbesprechung bis jetzt (verzögert) und die Partie verlassen', 'Debrief up to now (delayed) and leave the match'],
   ['ALS BESATZUNG MITFAHREN · JEDE STATION BEDIENBAR', 'GO ALONG AS CREW · EVERY STATION CAN BE MANNED'],
-  ['KEIN SCHIFF EINES MITSPIELERS MEHR IN FAHRT', 'NO TEAMMATE’S SHIP LEFT AFLOAT'],
+  ['KEIN SCHIFF DER EIGENEN SEITE MEHR IN FAHRT', 'NO SHIP OF YOUR SIDE LEFT AFLOAT'],
   ['Nur nach dem Untergang des eigenen Schiffs', 'Only after your own ship has sunk'], ['Dieses Schiff kann niemanden aufnehmen', 'This ship cannot take anyone aboard'],
   // Debrief
   ['Zwischenstand', 'Interim'], ['PARTIE LÄUFT NOCH', 'MATCH STILL RUNNING'], ['Partie läuft noch', 'Match still running'],
@@ -50,6 +65,9 @@ export const EN_PACING: [string, string][] = [
 ];
 
 export const EN_PACING_PHRASES: [RegExp, string][] = [
+  [/^Revanche · Lage #(\d+)$/, 'Rematch · situation #$1'], [/^Revanche #(\d+)$/, 'Rematch #$1'], [/^PARTIE „Revanche #(\d+)“$/, 'MATCH “Rematch #$1”'],
+  [/^(.+) bietet Revanche an · Seiten getauscht$/, '$1 offers a rematch · sides swapped'], [/^(.+) bietet Revanche an · gleiche Seiten$/, '$1 offers a rematch · same sides'],
+  [/^(.+) BIETET REVANCHE AN$/, '$1 OFFERS A REMATCH'], [/^(.+) IST AN BORD VON (.+)$/, '$1 IS ABOARD $2'],
   [/^NOCH (\d+) T (\d+) H$/, '$1 D $2 H LEFT'], [/^NOCH (\d+) H$/, '$1 H LEFT'], [/^Schnellmeldung senden: (.+)$/, 'Send quick report: $1'],
   [/ECHTZEIT · (\d+) MIN AUF SEE/, 'REAL TIME · $1 MIN AT SEA'], [/(\d)× · (\d+) MIN AUF SEE/, '$1× · $2 MIN AT SEA'],
   [/(\d+) MIN · ECHTZEIT/, '$1 MIN · REAL TIME'], [/(\d+) MIN AUF SEE · ZEITRAFFER (\d)×, (\d+) MIN ECHT/, '$1 MIN AT SEA · COMPRESSION $2×, $3 MIN REAL'],

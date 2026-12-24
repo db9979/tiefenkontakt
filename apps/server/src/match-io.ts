@@ -38,6 +38,9 @@ export interface SavedMatch {
   briefings?: [string, Briefing][];
   /** Players who left on purpose: a restart doesn't bring them back. */
   left?: string[];
+  /** Who has seen the true picture: no way aboard (missing in older saves). */
+  sawTruth?: string[];
+  paused?: boolean;
   extras: [string, Omit<PlayerExtras, 'reports'> & { reports: [string, FriendlyView][] }][];
 }
 

@@ -91,7 +91,7 @@ export const EN_UX: [string, string][] = [
   ['Torpedo-Fahrt', 'Torpedo speed'], ['Abstrahlung', 'Radiated noise'],
   ['PRIVAT', 'PRIVATE'], ['Nicht in der Liste; nur per Einladungslink', 'Not listed; invite link only'], ['EINLADEN', 'INVITE'],
   ['PRIVATE PARTIE · NUR PER LINK', 'PRIVATE MATCH · LINK ONLY'], ['Link kopieren', 'Copy link'], ['Kopiert ✓', 'Copied ✓'], ['Wertung', 'Rating'],
-  ['Einladung ungültig oder Partie läuft schon', 'Invite invalid or the match has already started'], ['BACKUP_DIR ist nicht gesetzt', 'BACKUP_DIR is not set'],
+  ['Einladung ungültig oder Partie schon beendet', 'Invite invalid or the match is already over'], ['BACKUP_DIR ist nicht gesetzt', 'BACKUP_DIR is not set'],
   // Mine countermeasures
   ['Minenmeiden', 'Mine avoidance'], ['Hochfrequentes Minenmeidesonar: findet verankerte Minen voraus bis etwa 1,6 km (±70°), nur bis 15 kn, kaum weit zu hören', 'High-frequency mine-avoidance sonar: finds moored mines ahead out to about 1.6 km (±70°), only up to 15 kn, hardly heard far away'],
   ['Heller Modus', 'Light mode'], ['Dunkler Modus', 'Dark mode'], ['Wie System', 'Follow system'], ['Darstellung', 'Appearance'],
