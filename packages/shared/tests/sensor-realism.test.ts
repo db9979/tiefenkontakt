@@ -10,6 +10,7 @@ import {
   NM,
   Rng,
   TOWED_NB_GAIN_DB,
+  TOWED_NB_NUCLEAR_DB,
   aircraftRadarSweep,
   antennaTurned,
   buoySensors,
@@ -27,6 +28,7 @@ import {
   setTowedDecoy,
   stepShip,
   tonalTarget,
+  towedGainDb,
   towedArrayReady,
   towedSelfNoise,
   type Buoy,
@@ -253,7 +255,8 @@ describe('C6 sonobuoys and towed array processing', () => {
       const d = runSensors(ctx([ffg, sub], 1000, 3)).find((x) => x.observerId === 'f' && x.sensor === 'towed');
       return d?.se ?? -Infinity;
     };
-    // Same boat, trim pumps on and off: +3 dB radiated and +8 dB processing. 155° off the bow:
+    // Same boat, trim pumps on and off: +3 dB radiated, and the processing gain goes from the weak
+    // lines of a quiet nuclear boat to the full one. 155° off the bow:
     // in the hull sonar's baffles (so the random draws match), not yet in the array's endfire
     const at = { x: 3000 * Math.sin((155 * Math.PI) / 180), y: 3000 * Math.cos((155 * Math.PI) / 180) };
     // A nuclear boat at 8 kn (loud enough to hold at 3 km without the gain)
@@ -263,7 +266,10 @@ describe('C6 sonobuoys and towed array processing', () => {
     pump.trim = 1;
     const a = se(quiet), b = se(pump);
     expect(Number.isFinite(a)).toBe(true);
-    expect(b - a).toBeCloseTo(3 + TOWED_NB_GAIN_DB, 1);
+    expect(b - a).toBeCloseTo(3 + TOWED_NB_GAIN_DB - TOWED_NB_NUCLEAR_DB, 1);
+    expect(towedGainDb(quiet)).toBe(TOWED_NB_NUCLEAR_DB);
+    expect(towedGainDb(pump)).toBe(TOWED_NB_GAIN_DB);
+    expect(towedGainDb(boat(at, 'deep', 4))).toBe(0); // a battery boat creeping offers no lines
   });
 });
 

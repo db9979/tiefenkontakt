@@ -25,7 +25,7 @@ import { SHALLOW_M } from './seabed.js';
 import { bottomFeatures } from './bottom-echo.js';
 import { lineOfSight, soundPathDepth as pathDepth, terrainLossDb } from './terrain.js';
 import { metVisibility } from './weather.js';
-import { CLASSES, type ClassId } from './classes.js';
+import { CLASSES, isNuclear, type ClassId } from './classes.js';
 import { RECOG } from './recognition.js';
 import type { Ship } from './entities.js';
 import { isAtPeriscopeDepth, mastExposed, mastRaised } from './entities.js';
@@ -295,6 +295,8 @@ export function towedArrayReady(s: Ship, now: number): boolean {
 
 /** Narrowband processing gain of a towed array on a target with strong tonals (dB). */
 export const TOWED_NB_GAIN_DB = 8;
+/** The same on a nuclear boat running quietly: her turbo-generators and pumps give weak, steady lines (dB). */
+export const TOWED_NB_NUCLEAR_DB = 3;
 
 /**
  * Does the target give the towed array's narrowband processing strong tonals to lock on? Surface
@@ -304,6 +306,12 @@ export const TOWED_NB_GAIN_DB = 8;
 export function tonalTarget(t: Ship): boolean {
   if (!CLASSES[t.cls].submarine) return true;
   return dieselsRunning(t) || crewNoiseDb(t) > 0 || isCavitating(t) || !!t.blowing;
+}
+
+/** Narrowband gain (dB) on this target: full on strong tonals, partial on a nuclear boat, none on a battery boat creeping quietly. */
+export function towedGainDb(t: Ship): number {
+  if (tonalTarget(t)) return TOWED_NB_GAIN_DB;
+  return isNuclear(t.cls) ? TOWED_NB_NUCLEAR_DB : 0;
 }
 
 /** Received broadband level of every other loud source at one of the observer's arrays (computed once per sweep). */
@@ -407,7 +415,7 @@ function passive(obs: Ship, tgt: Ship, ctx: SensorContext, out: Detection[]): vo
     const endfire = Math.abs(rel) < 20 || Math.abs(rel) > 160 ? 10 : 0;
     const se =
       passiveSignalExcess(tgt, obs, range, 'towed', ctx.env, Math.min(towedArrayDepth(obs), bottom - 10), bottom) -
-      endfire + (tonalTarget(tgt) ? TOWED_NB_GAIN_DB : 0) +
+      endfire + towedGainDb(tgt) +
       fading(`${obs.id}|${tgt.id}|t`, ctx.time) +
       ctx.rng.gauss(0, SE_FLUCTUATION) + adj - maskingLoss(obs, tgt.id, trueB, heardBy(obs, ctx, 'towed'), 'towed', ctx.env);
     if (se > 0) {
