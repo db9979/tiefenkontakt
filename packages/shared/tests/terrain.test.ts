@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { depthAt, lineOfSight, profile, terrainLossDb, type SeabedSpec } from '../src/index.js';
 
 const spec: SeabedSpec = { kind: 'fjord', seed: 3 };
@@ -32,5 +32,19 @@ describe('terrain between two points', () => {
   it('without a chart nothing is in the way', () => {
     expect(terrainLossDb(undefined, { x: 0, y: 0 }, 50, { x: 50_000, y: 0 }, 50)).toBe(0);
     expect(lineOfSight(undefined, { x: 0, y: 0 }, 20, { x: 50_000, y: 0 }, 25)).toBe(true);
+  });
+
+  it('the profile depends on the grid cell only, not on who asked first', async () => {
+    // Ends up to half a cell (75 m) apart fall into the same cache cell: fresh module (empty cache) per order
+    const at = (k: number) => ({ a: { x: 900 + 37 * k, y: 12_000 }, b: { x: 9000, y: 14_100 - 41 * k } });
+    const fresh = async (order: number[]) => {
+      vi.resetModules();
+      const m = await import('../src/terrain.js');
+      const out: Record<number, unknown> = {};
+      for (const k of order) out[k] = m.profile(spec, at(k).a, at(k).b);
+      return out;
+    };
+    expect(await fresh([1, 0])).toEqual(await fresh([0, 1]));
+    expect((await fresh([0]))[0]).toEqual((await fresh([1]))[1]);
   });
 });
