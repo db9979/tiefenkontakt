@@ -12,7 +12,7 @@ import { applyDisplayPrefs, mountThemeButton } from './widgets/settings-menu.js'
 import { installA11y } from './a11y.js';
 import { installGamepad } from './gamepad.js';
 import { installButtonAck } from './widgets/btn-state.js';
-import type { ServerMsg } from '@tk/shared';
+import type { MatchLobby, ServerMsg } from '@tk/shared';
 import { net, type LinkState } from './net.js';
 import { handleMailLink, toast } from './screens/account.js';
 import { authScreen } from './screens/auth.js';
@@ -73,8 +73,10 @@ function go(name: typeof screen, open: () => Close | Promise<Close>): void {
   });
 }
 
+/** The match being set up that this player is in: the lobby screen may load after its message. */
+let waiting: MatchLobby | undefined;
 const toLobby = () => {
-  go('lobby', () => loadLobby().then((m) => m.lobbyScreen(root, me!)));
+  go('lobby', () => loadLobby().then((m) => m.lobbyScreen(root, me!, waiting)));
   // Fetch the game screen, 3D view, models and voice client and warm the shaders while the player is in the lobby
   warmUp();
 };
@@ -86,6 +88,8 @@ const gameOver = () => {
 };
 
 net.on((m: ServerMsg) => {
+  if (m.t === 'match') waiting = m.match.state === 'lobby' ? m.match : undefined;
+  else if (m.t === 'lobby' || m.t === 'removed' || m.t === 'welcome') waiting = undefined;
   if (m.t === 'welcome') {
     me = { playerId: m.playerId, callsign: m.callsign };
     // Invite link: #join=<match id> joins that match right after connecting

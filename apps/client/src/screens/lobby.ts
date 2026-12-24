@@ -47,10 +47,10 @@ const BEGINNER = new Set(['ssk', 'ffg']);
 
 const rankShort = (r: string) => ({ 'Kapitän zur See': 'KptzS', Fregattenkapitän: 'FKpt', Korvettenkapitän: 'KKpt', Kapitänleutnant: 'KptLt', 'Oberleutnant zur See': 'OLzS', 'Leutnant zur See': 'LzS' })[r] ?? r;
 
-/** Match browser plus the lobby of the joined match. */
-export function lobbyScreen(root: HTMLElement, me: { playerId: string; callsign: string }): () => void {
+/** Match browser plus the lobby of the joined match (`joined`: its message came before this screen was up). */
+export function lobbyScreen(root: HTMLElement, me: { playerId: string; callsign: string }, joined?: MatchLobby): () => void {
   let matches: MatchSummary[] = [];
-  let match: MatchLobby | undefined;
+  let match = joined;
   let error = '';
   /** "Erweitert" stays open across lobby re-renders. */
   let advOpen = false;
