@@ -83,7 +83,6 @@ const ALPHA_ACTIVE = 1.8;
 /** Steep paths get through the layer close in; its full shadow builds up by this range. */
 const LAYER_FULL_M = 2000;
 const CAVITATION_DB = 15;
-const SNORKEL_DB = 28;
 
 /** The propeller's upper blade tip rides this far above the boat's depth (keel) reading (m). */
 export const PROP_TIP_ABOVE_KEEL_M = 7;
@@ -110,18 +109,25 @@ export function isCavitating(s: Ship): boolean {
   return s.speed / KN > cavitationSpeedKn(s);
 }
 
-/** Broadband radiated source level dB re 1 uPa @ 1 m. */
+/** Are this battery boat's diesels running: on the snorkel, or on the surface (where she always charges)? */
+export function dieselsRunning(s: Ship): boolean {
+  return CLASSES[s.cls].slDiesel !== undefined && (isSnorkeling(s) || s.depth <= 0.5);
+}
+
+/**
+ * Broadband radiated source level dB re 1 uPa @ 1 m: the power sum of the propeller and flow noise
+ * (grows with speed, plus cavitation), the machinery that runs at any speed, and the diesels.
+ * Creeping makes a boat no quieter than her machinery: a nuclear boat stays louder than a battery
+ * boat, and a snorkelling boat is loud at 2 kn too (Urick ch. 10; Ross ch. 9).
+ */
 export function sourceLevel(s: Ship): number {
   const spec = CLASSES[s.cls];
   if (!s.alive) return spec.slBase - 30;
   const kn = Math.max(s.speed / KN, 1);
-  let sl = spec.slBase + spec.slSlope * Math.log10(kn / spec.slRefKn);
-  if (isCavitating(s)) sl += CAVITATION_DB;
-  if (isSnorkeling(s)) sl += SNORKEL_DB;
-  sl += crewNoiseDb(s);
-  // Ships at anchor still run generators and pumps
-  if (s.cls === 'merchant') sl = Math.max(sl, 132);
-  return sl;
+  const way = spec.slBase + spec.slSlope * Math.log10(kn / spec.slRefKn) + (isCavitating(s) ? CAVITATION_DB : 0);
+  // What the crew does (silent running, pumps, a blow) changes the boat's own noise, not the diesels'
+  const sl = dbSum(way, spec.slMachinery) + crewNoiseDb(s);
+  return dieselsRunning(s) ? dbSum(sl, spec.slDiesel!) : sl;
 }
 
 /**

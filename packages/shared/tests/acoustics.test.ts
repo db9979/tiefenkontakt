@@ -90,3 +90,26 @@ describe('detection ranges', () => {
     expect(deep).toBeLessThan(shallow * 0.6);
   });
 });
+
+describe('machinery and diesel noise', () => {
+  const boat = (cls: ClassId, kn: number, depth: number, extra: Partial<Ship> = {}) =>
+    Object.assign(createShip({ id: cls, cls, name: cls, pos: { x: 0, y: 0 }, heading: 0, speedKn: kn, depth }), extra);
+  const snorting = (cls: ClassId, kn: number) => boat(cls, kn, 14, { snorkel: true, snorkelExt: 1 });
+
+  it('a creeping nuclear boat is louder than any battery boat at the same speed', () => {
+    for (const kn of [1, 2, 3]) for (const n of ['ssn', 'ssw'] as const) for (const b of ['ssk', 'ssa', 'ssc'] as const) {
+      expect(sourceLevel(boat(n, kn, 100))).toBeGreaterThan(sourceLevel(boat(b, kn, 100)) + 3);
+    }
+  });
+
+  it('running diesels are loud at any speed, on the snorkel and on the surface', () => {
+    for (const cls of ['ssk', 'ssa', 'ssc'] as const) {
+      expect(sourceLevel(snorting(cls, 2))).toBeGreaterThan(sourceLevel(boat(cls, 2, 60)) + 40);
+      expect(Math.abs(sourceLevel(snorting(cls, 2)) - sourceLevel(snorting(cls, 5)))).toBeLessThan(1);
+      expect(sourceLevel(boat(cls, 2, 0))).toBeGreaterThan(sourceLevel(boat(cls, 2, 60)) + 40);
+    }
+    // Silent running quiets the boat, not her diesels
+    const crew = { fatigue: 0, morale: 0.7, wounded: 0, battle: false, silent: true };
+    expect(sourceLevel(Object.assign(snorting('ssk', 4), { crew }))).toBeCloseTo(sourceLevel(snorting('ssk', 4)), 1);
+  });
+});

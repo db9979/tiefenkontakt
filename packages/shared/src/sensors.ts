@@ -2,6 +2,7 @@ import { towedGeometryDepth } from './towed-geometry.js';
 import {
   activeSignalExcess,
   bearingSigma,
+  dieselsRunning,
   isCavitating,
   passiveExcessFrom,
   passiveSignalExcess,
@@ -296,16 +297,13 @@ export function towedArrayReady(s: Ship, now: number): boolean {
 export const TOWED_NB_GAIN_DB = 8;
 
 /**
- * Does the target give the towed array's narrowband processing tonals to lock on? Surface ships
- * (diesels, turbines, generators) always; a submarine only while it snorkels, runs its diesels
- * surfaced, pumps or works noisily (crewNoiseDb > 0), cavitates or blows tanks. A battery boat
- * creeping quietly offers none.
+ * Does the target give the towed array's narrowband processing strong tonals to lock on? Surface
+ * ships (diesels, turbines, generators) always; a submarine only while her diesels run, she pumps
+ * or works noisily (crewNoiseDb > 0), cavitates or blows tanks.
  */
 export function tonalTarget(t: Ship): boolean {
-  const spec = CLASSES[t.cls];
-  if (!spec.submarine) return true;
-  const dieselSurfaced = !!spec.battery && t.depth <= 0.5;
-  return isSnorkeling(t) || dieselSurfaced || crewNoiseDb(t) > 0 || isCavitating(t) || !!t.blowing;
+  if (!CLASSES[t.cls].submarine) return true;
+  return dieselsRunning(t) || crewNoiseDb(t) > 0 || isCavitating(t) || !!t.blowing;
 }
 
 /** Received broadband level of every other loud source at one of the observer's arrays (computed once per sweep). */
