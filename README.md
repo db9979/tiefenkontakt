@@ -116,7 +116,9 @@ Optional gibt es einen nächtlichen Balance-Test der KI mit Bericht per Mail:
 |---|---|
 | `PUBLIC_URL` | Öffentliche Adresse, wird in Konto-Mails verwendet |
 | `COOKIE_SECURE` | `1` hinter HTTPS, `0` nur für HTTP im LAN |
-| `ADMIN` | Rufzeichen der Moderatoren, durch Kommas getrennt |
+| `ADMIN` | Rufzeichen der Moderatoren, durch Kommas getrennt. Erst das Konto anlegen, dann hier eintragen: Eingetragene Namen kann niemand mehr registrieren |
+| `HOST_BIND` | `127.0.0.1`, wenn der HTTPS-Proxy auf demselben Rechner läuft (Port von außen nicht erreichbar) |
+| `TRUST_PROXY` | Zahl der Reverse-Proxys davor (Standard 1); `0`, wenn Spieler den Port direkt erreichen |
 | `SMTP_*`, `MAIL_FROM` | Ausgehende Mail; Beispiele für Gmail und iCloud stehen in `.env.example` |
 | `MAX_MATCHES` | Höchstzahl gleichzeitiger Partien (Standard 30, auf einem Pi 5 gemessen) |
 | `MAX_LOAD` | Neue Partien werden abgelehnt, solange die laufenden den Server-Thread stärker auslasten (Standard 0,6) |
@@ -238,7 +240,9 @@ Monitoring: the server itself mails on failed backups, low disk, high memory or 
 |---|---|
 | `PUBLIC_URL` | Public address, used in account mails |
 | `COOKIE_SECURE` | `1` behind HTTPS, `0` only for plain HTTP in the LAN |
-| `ADMIN` | Callsigns of the moderators, comma-separated |
+| `ADMIN` | Callsigns of the moderators, comma-separated. Create the account first, then enter it here: listed names can no longer be registered |
+| `HOST_BIND` | `127.0.0.1` when the HTTPS proxy runs on the same machine (port not reachable from outside) |
+| `TRUST_PROXY` | Number of reverse proxies in front (default 1); `0` when players reach the port directly |
 | `SMTP_*`, `MAIL_FROM` | Outgoing mail; examples for Gmail and iCloud are in `.env.example` |
 | `MAX_MATCHES` | Maximum number of simultaneous matches (default 30, measured on a Pi 5) |
 | `MAX_LOAD` | New matches are refused while the running ones keep the server thread busier than this (default 0.6) |

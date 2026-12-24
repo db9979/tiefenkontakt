@@ -16,7 +16,11 @@ permissions:
 jobs:
   image:
     # On main only when CI succeeded; release tags always
-    if: github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
+    # On main only for a push to this repository: a fork's branch may be called main too
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

@@ -43,10 +43,21 @@ export class MatchStore {
   /** Synchronous save of every running match (shutdown, tests). */
   saveAll(lobby: Lobby): void {
     for (const m of lobby.allMatches()) {
-      const d = this.due(m, true);
+      let d: ReturnType<MatchStore['due']>;
+      try {
+        d = this.due(m, true);
+      } catch (e) {
+        log('warn', 'Spielstand nicht gespeichert', { match: m.id, error: (e as Error).message });
+        continue;
+      }
       if (!d) continue;
-      writeFileSync(`${d.f}.tmp`, d.text);
-      renameSync(`${d.f}.tmp`, d.f);
+      // Its own temporary name: a periodic save may be writing the other one right now
+      try {
+        writeFileSync(`${d.f}.exit.tmp`, d.text);
+        renameSync(`${d.f}.exit.tmp`, d.f);
+      } catch (e) {
+        log('warn', 'Spielstand nicht gespeichert', { match: m.id, error: (e as Error).message });
+      }
     }
   }
 
@@ -98,8 +109,9 @@ export class MatchStore {
         lobby.adopt(Match.restore(data));
         n++;
       } catch (e) {
-        log('warn', 'Spielstand nicht lesbar, wird verworfen', { file: name, error: (e as Error).message });
-        rmSync(f, { force: true });
+        log('warn', 'Spielstand nicht lesbar, beiseitegelegt (.bad)', { file: name, error: (e as Error).message });
+        // Kept, not deleted: after a rollback of a faulty release the match can be put back
+        renameSync(f, `${f}.bad`);
       }
     }
     return n;

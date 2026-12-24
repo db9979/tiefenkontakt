@@ -34,6 +34,11 @@ export class PhoneHub {
     if (this.phones.get(conn.playerId)?.size) conn.send({ t: 'phone', ev: 'on' });
   }
 
+  /** The player's connection closed: forget it (unless a newer one took its place). */
+  closed(conn: Conn): void {
+    if (this.mains.get(conn.playerId) === conn) this.mains.delete(conn.playerId);
+  }
+
   /** A fresh one-time code for this player. */
   link(conn: Conn, now = Date.now()): string {
     for (const [c, v] of this.codes) if (v.until < now) this.codes.delete(c);
@@ -79,6 +84,7 @@ export class PhoneHub {
     });
     ws.on('close', () => {
       set.delete(ws);
+      if (!set.size && this.phones.get(playerId) === set) this.phones.delete(playerId);
       if (!set.size) this.mains.get(playerId)?.send({ t: 'phone', ev: 'off' });
     });
     return true;

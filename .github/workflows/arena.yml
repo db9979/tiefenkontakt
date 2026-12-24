@@ -8,6 +8,8 @@ on:
       games:
         description: Anzahl Partien
         default: '90'
+permissions:
+  contents: read
 jobs:
   arena:
     runs-on: ubuntu-latest

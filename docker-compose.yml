@@ -6,11 +6,23 @@ services:
     image: ${TK_IMAGE:-ghcr.io/db9979/tiefenkontakt:latest}
     restart: unless-stopped
     ports:
-      - "${HOST_PORT:-8787}:8787"
+      # HOST_BIND=127.0.0.1 when the HTTPS proxy runs on this machine: nobody gets past it to the server
+      - "${HOST_BIND:-0.0.0.0}:${HOST_PORT:-8787}:8787"
     environment:
       # Public address used in account mails (verify / reset links)
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8787}
-      # Comma-separated callsigns of moderator accounts
+      # Proxies in front that append X-Forwarded-For; 0 when players reach this port directly
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      MAX_MATCHES: ${MAX_MATCHES:-30}
+      MAX_LOAD: ${MAX_LOAD:-0.6}
+      # Mails to the admin about feedback, reports and browser errors (0 = off)
+      ADMIN_MAIL: ${ADMIN_MAIL:-1}
+      ADMIN_MAIL_TO: ${ADMIN_MAIL_TO:-}
+      ADMIN_MAIL_SKIP: ${ADMIN_MAIL_SKIP:-}
+      ADMIN_MAIL_FEEDBACK_MIN: ${ADMIN_MAIL_FEEDBACK_MIN:-15}
+      ADMIN_MAIL_MELDUNG_MIN: ${ADMIN_MAIL_MELDUNG_MIN:-5}
+      ADMIN_MAIL_FEHLER_MIN: ${ADMIN_MAIL_FEHLER_MIN:-60}
+      # Comma-separated callsigns of moderator accounts (register first, then enter the name here)
       ADMIN: ${ADMIN:-}
       # Outgoing mail (see .env.example for Gmail / iCloud); empty SMTP_HOST = links go to the log
       SMTP_HOST: ${SMTP_HOST:-}

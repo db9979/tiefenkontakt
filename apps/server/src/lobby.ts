@@ -8,6 +8,7 @@ import { SandboxHub } from './sandbox.js';
 import type { CampaignPlan } from './campaign-match.js';
 import { takePhoto } from './photos.js';
 import { metrics } from './metrics.js';
+import { log } from './log.js';
 import { allowedClasses } from './scenario.js';
 import { soloSetup, weeklySetup } from './weekly.js';
 import type { DropoutTracker } from './dropouts.js';
@@ -27,6 +28,17 @@ const MAX_MATCHES = Math.max(1, Number(process.env.MAX_MATCHES) || 30);
 const MAX_LOAD = Math.min(0.95, Math.max(0.1, Number(process.env.MAX_LOAD) || 0.6));
 /** A running match with nobody connected stays (paused) this long before it is dropped. */
 export const ABANDON_MS = 15 * 60_000;
+
+/** When the server is full, an abandoned match against the AI (or a lesson) makes room after this long. */
+const FULL_ABANDON_MS = 60_000;
+/** One public address may hold this share of all matches once half of them are taken. */
+const IP_SHARE = 1 / 3;
+
+/** Home, LAN and proxy addresses: many players may share one, so they get no per-address limit. */
+export function privateAddress(ip: string | undefined): boolean {
+  const a = (ip ?? '').replace(/^::ffff:/, '');
+  return !a || a === '?' || a === '::1' || /^(10|127)\./.test(a) || /^192\.168\./.test(a) || /^172\.(1[6-9]|2\d|3[01])\./.test(a) || /^f[cd][0-9a-f]{2}:/i.test(a) || /^fe80:/i.test(a);
+}
 
 /** Registry of matches and which match each player is in. */
 export class Lobby {
@@ -100,7 +112,7 @@ export class Lobby {
     open.sort((a, b) => score(a) - score(b));
     const m = open[0];
     if (!m) {
-      const created = this.create('Schnelles Spiel');
+      const created = this.create('Schnelles Spiel', undefined, conn.ip);
       if (typeof created === 'string') return created;
       this.playerMatch.set(conn.playerId, created.id);
       return created.join(conn, Math.random() < 0.5 ? 'west' : 'east');
@@ -149,18 +161,31 @@ export class Lobby {
     this.broadcastList();
   }
 
-  create(name: string, lesson?: LessonId): Match | string {
+  create(name: string, lesson?: LessonId, ip?: string): Match | string {
     this.prune();
+    if (this.matches.size >= MAX_MATCHES) this.makeRoom();
+    if (!privateAddress(ip) && this.matches.size >= MAX_MATCHES / 2 && [...this.matches.values()].filter((m) => m.createdFrom === ip).length >= MAX_MATCHES * IP_SHARE) {
+      return 'Zu viele Partien von deinem Anschluss';
+    }
     if (this.matches.size >= MAX_MATCHES) return 'Zu viele Partien';
     if (metrics.simLoad() > MAX_LOAD) return 'Der Server ist gerade ausgelastet, versuch es gleich noch einmal';
     const m = new Match(randomUUID().slice(0, 8), name);
     // 50 real minutes at 1× (the old 30 lobby minutes ran 90 at sea): the attack lesson's target
     // passes at about minute 32; "Zeitraffer bis Ereignis" shortens the waiting
     if (lesson) Object.assign(m.settings, { lesson, fillBots: false, timeLimitMin: 50 });
+    m.createdFrom = ip;
     this.hook(m);
     this.matches.set(m.id, m);
     this.broadcastList();
     return m;
+  }
+
+  /** Full: drop matches against the AI that everyone has left hanging for a minute. */
+  private makeRoom(now = Date.now()): void {
+    for (const m of [...this.matches.values()]) {
+      const solo = m.slots.filter((s) => !s.bot).length <= 1 && !m.settings.campaign;
+      if (solo && m.connected === 0 && now - m.emptySince > FULL_ABANDON_MS) this.drop(m);
+    }
   }
 
   onDrop?: (m: Match) => void;
@@ -207,9 +232,18 @@ export class Lobby {
 
   private hook(m: Match): void {
     m.onChange = () => this.broadcastList();
+    m.onCrash = () => {
+      this.drop(m);
+      this.broadcastList();
+    };
     m.onFinish = (d) => {
-      this.dropouts?.finished(m);
-      this.onFinish?.(m, d);
+      // The match is over and the players have their debrief: a failed write must not undo that
+      try {
+        this.dropouts?.finished(m);
+        this.onFinish?.(m, d);
+      } catch (e) {
+        log('error', 'Ergebnis nicht gespeichert', { match: m.id, error: (e as Error).message, stack: (e as Error).stack });
+      }
     };
   }
 
@@ -239,7 +273,7 @@ export class Lobby {
     if (msg.t === 'scope') return void this.matchOf(conn.playerId)?.command(conn.playerId, msg);
     switch (msg.t) {
       case 'create_match': {
-        const m = this.create(msg.name);
+        const m = this.create(msg.name, undefined, conn.ip);
         if (typeof m === 'string') return void err(m);
         if (msg.private) m.settings.private = true;
         if (msg.setup) m.fixSetup(msg.setup);
@@ -275,7 +309,7 @@ export class Lobby {
         const setup = wk ?? soloSetup((Math.random() * 0xffffffff) >>> 0 || 1);
         // KI-STUFE from quick play; the weekly situation is the same for everyone (NORMAL)
         if (!wk && msg.botSkill) setup.settings.botSkill = msg.botSkill;
-        const m = this.create(wk ? `Wochenlage ${wk.week}` : 'Gegen die KI');
+        const m = this.create(wk ? `Wochenlage ${wk.week}` : 'Gegen die KI', undefined, conn.ip);
         if (typeof m === 'string') return void err(m);
         m.fixSetup(setup);
         Object.assign(m.settings, { private: true, fillBots: true, weekly: wk?.week });
@@ -296,7 +330,7 @@ export class Lobby {
       }
       case 'training': {
         this.leaveCurrent(conn.playerId);
-        const m = this.create(`Ausbildung: ${LESSONS[msg.lesson].title}`, msg.lesson);
+        const m = this.create(`Ausbildung: ${LESSONS[msg.lesson].title}`, msg.lesson, conn.ip);
         if (typeof m === 'string') return void err(m);
         this.playerMatch.set(conn.playerId, m.id);
         m.slots.push(lessonSlot(msg.lesson, conn.playerId, conn.callsign));
@@ -308,7 +342,7 @@ export class Lobby {
         const plan = this.onCampaignStart?.(conn) ?? 'Die Kampagne gibt es nur mit Konto';
         if (typeof plan === 'string') return void err(plan);
         this.leaveCurrent(conn.playerId);
-        const m = this.create(plan.name);
+        const m = this.create(plan.name, undefined, conn.ip);
         if (typeof m === 'string') return void err(m);
         Object.assign(m.settings, plan.settings);
         this.playerMatch.set(conn.playerId, m.id);

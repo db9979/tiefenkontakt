@@ -36,6 +36,7 @@ import { DEFAULT_SETTINGS, allowedClasses, buildScenario, fixSeaTime, isMixedCla
 import { resolveLobby } from './variation.js';
 import { buildBriefing } from './briefing.js';
 import { metrics } from './metrics.js';
+import { log } from './log.js';
 import { radioToTeam, spectateView, type Conn, type SavedMatch } from './match-io.js';
 
 export type { Conn, SavedMatch } from './match-io.js';
@@ -49,6 +50,8 @@ export const MAX_PER_TEAM = 6;
 const SPECTATE_EVERY = 30; // ticks (3 s)
 /** Spectators see the truth this many sim seconds late, so it can't be relayed to a team. */
 export const SPECTATE_DELAY = 240;
+/** This many ticks failing in a row (1 s) end a match. */
+const MAX_FAILED_TICKS = 10;
 /** Sandbox sim steps always run per tick; more (up to the time scale) only within the budget. */
 const SANDBOX_SURE_STEPS = 4;
 
@@ -75,6 +78,8 @@ export class Match {
   static sandboxBudgetMs = 40;
   /** Same for the 6× fast-forward. */
   static ffBudgetMs = FF_TICK_BUDGET_MS;
+  /** Time spent on speeded-up matches in the current 100 ms, all together: many sandboxes can't slow the others down. */
+  private static fast = { at: 0, ms: 0 };
   readonly id: string;
   readonly name: string;
   state: 'lobby' | 'running' | 'ended' = 'lobby';
@@ -103,6 +108,28 @@ export class Match {
   /** The seed came from a rematch and is shown in the lobby. */
   private fixedSeed = false;
   onChange?: () => void;
+  /** The match can't go on (its tick keeps throwing): the lobby drops it. */
+  onCrash?: () => void;
+  private failedTicks = 0;
+
+  /**
+   * One timer tick. An exception stays in this match: the others (and the server) run on. A match
+   * whose ticks keep failing is ended, or it would come back with the same error after a restart.
+   */
+  private runTick(): void {
+    metrics.timeTick(() => {
+      try {
+        this.tick();
+        this.failedTicks = 0;
+      } catch (e) {
+        if (this.failedTicks++ === 0) log('error', 'Fehler im Partietakt', { match: this.id, error: (e as Error).message, stack: (e as Error).stack });
+        if (this.failedTicks < MAX_FAILED_TICKS) return;
+        log('error', 'Partie nach wiederholten Fehlern beendet', { match: this.id });
+        this.abort('Die Partie musste wegen eines Serverfehlers beendet werden');
+        this.onCrash?.();
+      }
+    });
+  }
 
   /** Everything needed to continue this match after a server restart. */
   save(): SavedMatch | undefined {
@@ -131,7 +158,7 @@ export class Match {
     m.extras = new Map(d.extras.map(([k, x]) => [k, { ...x, reports: new Map(x.reports) }]));
     m.state = 'running';
     m.emptySince = Date.now();
-    m.timer = setInterval(() => metrics.timeTick(() => m.tick()), SIM_DT * 1000);
+    m.timer = setInterval(() => m.runTick(), SIM_DT * 1000);
     return m;
   }
 
@@ -165,13 +192,15 @@ export class Match {
 
   /** Date.now() when the last player disconnected (paused since then). */
   emptySince = Date.now();
+  /** Address of the player who opened it (per-address limit, lobby.ts). */
+  createdFrom?: string;
 
   /** A returning player gets their connection back; the match resumes. */
   reattach(conn: Conn): void {
     this.conns.set(conn.playerId, conn);
     // The sim was stopped when the last connected player left (a detached teammate kept it alive)
     if (this.state === 'running' && !this.timer) {
-      this.timer = setInterval(() => metrics.timeTick(() => this.tick()), SIM_DT * 1000);
+      this.timer = setInterval(() => this.runTick(), SIM_DT * 1000);
     }
     const x = this.extras.get(conn.playerId);
     if (x) {
@@ -385,7 +414,7 @@ export class Match {
     for (const s of this.slots) this.extras.set(s.playerId, { alerts: [], radio: [], reports: new Map(), timeScale: this.settings.timeScale });
     this.state = 'running';
     this.broadcastLobby();
-    this.timer = setInterval(() => metrics.timeTick(() => this.tick()), SIM_DT * 1000);
+    this.timer = setInterval(() => this.runTick(), SIM_DT * 1000);
   }
 
   stop(): void {
@@ -470,8 +499,10 @@ export class Match {
     // can't starve the server (a busy server just runs it slower)
     const steps = Math.min(SANDBOX_MAX_SCALE, this.ff.scale(this.settings.timeScale));
     const t0 = performance.now();
+    if (t0 - Match.fast.at >= SIM_DT * 1000) Match.fast = { at: t0, ms: 0 };
+    const before = Match.fast.ms;
     for (let i = 0; i < steps; i++) {
-      const spent = performance.now() - t0;
+      const spent = before + performance.now() - t0;
       if (this.settings.sandbox && i >= SANDBOX_SURE_STEPS && spent > Match.sandboxBudgetMs) break;
       if (this.ff.on && i > 0 && spent > Match.ffBudgetMs) break;
       stepWorld(w);
@@ -479,6 +510,7 @@ export class Match {
       this.bots.step(w);
       this.processEvents(w);
     }
+    if (this.settings.sandbox || this.ff.on) Match.fast.ms += performance.now() - t0;
     this.ff.check();
     for (const x of this.extras.values()) x.timeScale = this.ff.scale(this.settings.timeScale);
     for (const s of this.slots) {

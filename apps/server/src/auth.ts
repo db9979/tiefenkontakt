@@ -69,11 +69,25 @@ export class AuthStore {
         expires_at INTEGER NOT NULL
       );`);
     this.migrate();
+    this.purgeExpired();
   }
 
   private migrate(): void {
+    // Sessions used to be stored in the clear (43 characters); a database copy must not hold usable logins
+    const plain = this.db.prepare('SELECT token FROM sessions WHERE length(token) = 43').all() as { token: string }[];
+    for (const { token } of plain) this.db.prepare('UPDATE sessions SET token = ? WHERE token = ?').run(sha(token), token);
     const cols = (this.db.prepare('PRAGMA table_info(users)').all() as { name: string }[]).map((c) => c.name);
     if (!cols.includes('verified')) this.db.exec('ALTER TABLE users ADD COLUMN verified INTEGER NOT NULL DEFAULT 0');
+  }
+
+  /** Drop expired sessions and one-time tokens (they would pile up for ever). */
+  purgeExpired(now = Date.now()): void {
+    this.db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now);
+    this.db.prepare('DELETE FROM tokens WHERE expires_at <= ?').run(now);
+  }
+
+  exists(userId: number): boolean {
+    return !!this.db.prepare('SELECT 1 FROM users WHERE id = ?').get(userId);
   }
 
   /** One-time token (password reset, e-mail verification); only its hash is stored. */
@@ -106,12 +120,19 @@ export class AuthStore {
     this.db.prepare('UPDATE users SET verified = 1 WHERE id = ?').run(userId);
   }
 
-  /** New password; all sessions end (the reset link may have been the only way in). */
+  /** Error text when a new password is not acceptable. */
+  passwordError(password: unknown): string | undefined {
+    const r = registerSchema.shape.password.safeParse(password);
+    return r.success ? undefined : r.error.issues[0]?.message ?? 'Ungültiges Passwort';
+  }
+
+  /** New password; all sessions and open reset links end (the reset link may have been the only way in). */
   async setPassword(userId: number, password: unknown): Promise<string | undefined> {
     const r = registerSchema.shape.password.safeParse(password);
-    if (!r.success) return r.error.issues[0]?.message ?? 'Ungültiges Passwort';
+    if (!r.success) return this.passwordError(password);
     this.db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(await hashPassword(r.data), userId);
     this.db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+    this.db.prepare("DELETE FROM tokens WHERE user_id = ? AND kind = 'reset'").run(userId);
     return undefined;
   }
 
@@ -123,25 +144,30 @@ export class AuthStore {
 
   /** Delete an account with everything that belongs to it. */
   deleteUser(userId: number): void {
-    for (const table of ['sessions', 'tokens', 'results', 'campaign', 'campaign_runs', 'badges', 'season_podium', 'weekly']) {
-      try {
-        this.db.prepare(`DELETE FROM ${table} WHERE user_id = ?`).run(userId);
-      } catch {
-        /* table may not exist (stats not initialised) */
-      }
+    // Every table with a user_id column, whichever stores are in use: a new one can't be forgotten
+    const tables = (this.db.prepare("SELECT m.name FROM sqlite_master m JOIN pragma_table_info(m.name) c WHERE m.type = 'table' AND c.name = 'user_id'").all() as { name: string }[]).map((t) => t.name);
+    // All or nothing: a half-deleted account must not stay behind
+    this.db.exec('BEGIN');
+    try {
+      for (const table of tables) this.db.prepare(`DELETE FROM "${table}" WHERE user_id = ?`).run(userId);
+      this.db.prepare('DELETE FROM users WHERE id = ?').run(userId);
+      this.db.exec('COMMIT');
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
     }
-    this.db.prepare('DELETE FROM users WHERE id = ?').run(userId);
   }
 
   newSession(userId: number): string {
     return this.createSession(userId);
   }
 
-  async register(input: unknown): Promise<{ user: User; token: string } | { error: string }> {
+  /** `reserved`: callsigns nobody may register (moderators named in ADMIN whose account does not exist yet). */
+  async register(input: unknown, reserved: (callsign: string) => boolean = () => false): Promise<{ user: User; token: string } | { error: string }> {
     const r = registerSchema.safeParse(input);
     if (!r.success) return { error: r.error.issues[0]?.message ?? 'Ungültige Eingabe' };
     const { callsign, email, password, faction } = r.data;
-    if (this.db.prepare('SELECT 1 FROM users WHERE callsign = ?').get(callsign)) return { error: 'Rufzeichen ist schon vergeben' };
+    if (reserved(callsign) || this.db.prepare('SELECT 1 FROM users WHERE callsign = ?').get(callsign)) return { error: 'Rufzeichen ist schon vergeben' };
     if (this.db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) return { error: 'E-Mail ist schon registriert' };
     const hash = await hashPassword(password);
     const res = this.db
@@ -166,7 +192,7 @@ export class AuthStore {
   private createSession(userId: number): string {
     const token = randomBytes(32).toString('base64url');
     this.db.prepare('INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)')
-      .run(token, userId, Date.now() + SESSION_DAYS * 86_400_000);
+      .run(sha(token), userId, Date.now() + SESSION_DAYS * 86_400_000);
     return token;
   }
 
@@ -174,12 +200,12 @@ export class AuthStore {
     if (!token) return undefined;
     const row = this.db
       .prepare('SELECT u.id, u.callsign, u.email, u.faction FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ?')
-      .get(token, Date.now()) as User | undefined;
+      .get(sha(token), Date.now()) as User | undefined;
     return row ? { ...row } : undefined;
   }
 
   logout(token: string | undefined): void {
-    if (token) this.db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+    if (token) this.db.prepare('DELETE FROM sessions WHERE token = ?').run(sha(token));
   }
 
   rawPasswordHash(email: string): string | undefined {
@@ -193,8 +219,23 @@ export class RateLimiter {
   private hits = new Map<string, { n: number; since: number }>();
   constructor(private max: number, private windowMs: number) {}
 
+  /** Forget keys whose window has passed (addresses would pile up over weeks). */
+  private sweep(now: number): void {
+    if (now - this.sweptAt < this.windowMs) return;
+    this.sweptAt = now;
+    for (const [k, h] of this.hits) if (now - h.since > this.windowMs) this.hits.delete(k);
+  }
+  private sweptAt = 0;
+
+  /** Used up? (without counting a try) */
+  blocked(key: string): boolean {
+    const h = this.hits.get(key);
+    return !!h && Date.now() - h.since <= this.windowMs && h.n >= this.max;
+  }
+
   allow(key: string): boolean {
     const now = Date.now();
+    this.sweep(now);
     const h = this.hits.get(key);
     if (!h || now - h.since > this.windowMs) {
       this.hits.set(key, { n: 1, since: now });
@@ -209,7 +250,15 @@ export function parseCookies(header: string | undefined): Record<string, string>
   const out: Record<string, string> = {};
   for (const part of (header ?? '').split(';')) {
     const i = part.indexOf('=');
-    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+    if (i <= 0) continue;
+    const raw = part.slice(i + 1).trim();
+    let v = raw;
+    try {
+      v = decodeURIComponent(raw);
+    } catch {
+      /* not URL-encoded (some other site's cookie): take it as it is */
+    }
+    out[part.slice(0, i).trim()] = v;
   }
   return out;
 }

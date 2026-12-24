@@ -22,6 +22,16 @@ Abschnitt dieser Datei und das Docker-Image `ghcr.io/db9979/tiefenkontakt:X.Y.Z`
 - **Grafikstufe „Niedrig“** spart mehr: ohne Kantenglättung, 0,8-fache Auflösung, einfachere See- und Himmelsshader;
   „Auto“ wirkt sofort.
 
+### Sicherheit
+- Eine fehlerhafte Anfrage, ein defektes Cookie oder ein kaputtes WebSocket-Paket beendete den Server für alle. Fehler
+  bleiben jetzt bei der Anfrage, der Verbindung oder der einen Partie, in der sie auftreten.
+- Ein Anschluss kann nicht mehr alle Partieplätze belegen; viele Sandkasten-Partien bremsen die anderen nicht mehr.
+- Namen aus `ADMIN` kann niemand registrieren. Anmeldungen liegen nur noch als Prüfsumme in der Datenbank. Grenze für
+  Fehlversuche je Konto und für Mails je Konto. Ein neues Passwort macht alte Reset-Links ungültig.
+- Konto löschen entfernt wirklich alles (auch Spielgewohnheiten und Wertung); vorher konnte es auf halbem Weg abbrechen.
+- Neue Einstellungen `HOST_BIND` und `TRUST_PROXY`; `MAX_MATCHES`, `MAX_LOAD` und `ADMIN_MAIL…` wirken jetzt auch in Docker.
+- Das Deploy-Skript kehrt zur vorherigen Version zurück, wenn die neue nicht startet; unlesbare Spielstände bleiben erhalten.
+
 ### Behoben
 - 3D-Küste wurde mit jedem Lagebild neu gebaut (bis zu 70 % Rechenzeit in Sehrohr und Brücke): jetzt volle
   Bildrate in allen Grafikstufen.

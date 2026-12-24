@@ -8,7 +8,7 @@ import { lkHttp, lkUpgrade } from './lk-proxy.js';
 import { AuthStore, GUEST_TOKEN, RateLimiter, guestPlayerId, parseCookies, type User } from './auth.js';
 import { parseClientMsg } from './input.js';
 import { MsgGate } from './msg-gate.js';
-import { Lobby } from './lobby.js';
+import { Lobby, privateAddress } from './lobby.js';
 import { MatchStore } from './match-store.js';
 import { createMailer, SmtpMailer } from './mailer.js';
 import { resetMail, verifyMail } from './mail-templates.js';
@@ -43,6 +43,10 @@ import { realBalance } from './real-balance.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const MAX_MSG_BYTES = 4096;
+/** Only the voice radio's connection offers may be longer (input.ts allows an SDP of 20,000 characters). */
+const MAX_VOICE_BYTES = 32_768;
+/** Open sockets per public address. */
+const MAX_SOCKETS_PER_IP = 60;
 const MAX_MSGS_PER_SEC = 30;
 /** A player whose link can't keep up gets no new snapshot until the backlog drains. */
 const SEND_BACKLOG_BYTES = 256 * 1024;
@@ -73,7 +77,10 @@ lobby.dropouts = new DropoutTracker(dropouts);
 const recentFinished = new RecentFinished();
 const replayApi = new ReplayApi(replays, recentFinished);
 replays.cleanup();
-setInterval(() => replays.cleanup(), 3_600_000).unref();
+setInterval(() => {
+  replays.cleanup();
+  auth.purgeExpired();
+}, 3_600_000).unref();
 lobby.onCampaignStart = (conn) => campaign.plan(conn);
 lobby.onReport = (conn, m, from, reason) => {
   const s = m.senderOf(from);
@@ -87,7 +94,10 @@ lobby.onReport = (conn, m, from, reason) => {
 };
 const LESSON_STEP: Record<string, string> = { klassifizieren: 'l1', tma: 'l2', angriff: 'l3', ujagd: 'l4' };
 Match.recentHabits = (uid, team) => stats.recentHabits(uid, team);
-lobby.onFinish = (m, d) => {
+lobby.onFinish = (m, full) => {
+  // An account deleted while its match ran has no rows any more: it counts like a guest
+  const gone = (id: string) => { const uid = userIdOf(id); return uid !== undefined && !auth.exists(uid); };
+  const d = full.stats.some((s) => gone(s.playerId)) ? { ...full, stats: full.stats.map((s) => gone(s.playerId) ? { ...s, playerId: `g-${s.playerId}` } : s) } : full;
   recentFinished.remember(m.id, d); // its players may share the replay by link
   if (m.settings.lesson) {
     if (!d.reason.includes('geschafft')) return;
@@ -126,7 +136,17 @@ for (const sig of ['SIGINT', 'SIGTERM'] as const) {
     process.exit(0);
   });
 }
+// Last resort: an error nobody caught. The state may be broken, so save the matches and let Docker restart
+process.on('uncaughtException', (e) => {
+  log('error', 'Unerwarteter Fehler, Server startet neu', { error: e.message, stack: e.stack });
+  store.saveAll(lobby);
+  process.exit(1);
+});
 const authLimiter = new RateLimiter(10, 60_000);
+/** Failed logins per account, whatever address they come from. */
+const loginFails = new RateLimiter(30, 10 * 60_000);
+/** One reset / verification mail per account in two minutes. */
+const mailLimiter = new RateLimiter(1, 2 * 60_000);
 const errorLimiter = new RateLimiter(5, 60_000);
 const feedbackLimiter = new RateLimiter(3, 60_000);
 const perfLimiter = new RateLimiter(6, 60_000);
@@ -307,15 +327,21 @@ async function handleApi(req: IncomingMessage, res: ServerResponse): Promise<voi
   switch (req.url) {
     case '/api/register':
     case '/api/login': {
-      const r = req.url === '/api/register' ? await auth.register(body) : await auth.login(body);
-      if ('error' in r) return json(res, 400, r);
+      const register = req.url === '/api/register';
+      const who = String(body.email ?? '').trim().toLowerCase().slice(0, 200);
+      if (!register && loginFails.blocked(who)) return json(res, 429, { error: 'Zu viele Fehlversuche für dieses Konto, warte zehn Minuten' });
+      const r = register ? await auth.register(body, (c) => mod.isAdmin(c)) : await auth.login(body);
+      if ('error' in r) {
+        if (!register) loginFails.allow(who);
+        return json(res, 400, r);
+      }
       if (req.url === '/api/register') await sendVerify(r.user.id, r.user.email, r.user.callsign).catch((e) => log('warn', 'Mailversand fehlgeschlagen', { error: (e as Error).message }));
       return json(res, 200, publicUser(r.user), sessionCookie(r.token, 30 * 86_400));
     }
     case '/api/password/forgot': {
       // Same answer whether or not the address exists (no account enumeration)
       const u = auth.findByEmail(body.email);
-      if (u) {
+      if (u && mailLimiter.allow(`reset:${u.id}`)) {
         const t = auth.createToken(u.id, 'reset', HOUR);
         await mailer.send(resetMail(u.email, u.callsign, `${PUBLIC_URL}/#reset=${t}`))
           .then(() => log('info', 'Reset-Mail gesendet', { userId: u.id }))
@@ -324,6 +350,9 @@ async function handleApi(req: IncomingMessage, res: ServerResponse): Promise<voi
       return json(res, 200, { ok: true });
     }
     case '/api/password/reset': {
+      // Before the link is used up
+      const bad = auth.passwordError(body.password);
+      if (bad) return json(res, 400, { error: bad });
       const uid = auth.consumeToken(body.token, 'reset');
       if (uid === undefined) return json(res, 400, { error: 'Link ungültig oder abgelaufen' });
       const e = await auth.setPassword(uid, body.password);
@@ -346,7 +375,7 @@ async function handleApi(req: IncomingMessage, res: ServerResponse): Promise<voi
     }
     case '/api/verify/resend': {
       if (!me) return json(res, 401, { error: 'Nicht angemeldet' });
-      if (!auth.isVerified(me.id)) await sendVerify(me.id, me.email, me.callsign).catch((e) => log('warn', 'Mailversand fehlgeschlagen', { error: (e as Error).message }));
+      if (!auth.isVerified(me.id) && mailLimiter.allow(`verify:${me.id}`)) await sendVerify(me.id, me.email, me.callsign).catch((e) => log('warn', 'Mailversand fehlgeschlagen', { error: (e as Error).message }));
       return json(res, 200, { ok: true });
     }
     case '/api/account/delete': {
@@ -373,9 +402,17 @@ const TYPES: Record<string, string> = {
 /** Serve the built client (production): static files, index.html for everything else. */
 function serveStatic(req: IncomingMessage, res: ServerResponse): void {
   const root = resolve(CLIENT_DIST);
-  const urlPath = decodeURIComponent((req.url ?? '/').split('?')[0]!);
+  let urlPath: string;
+  try {
+    urlPath = decodeURIComponent((req.url ?? '/').split('?')[0]!);
+  } catch {
+    return void res.writeHead(400).end();
+  }
+  if (urlPath.includes('\0')) return void res.writeHead(400).end();
   let file = resolve(join(root, urlPath));
   if (!file.startsWith(root + sep) && file !== root) return void res.writeHead(403).end();
+  // A missing build file is a 404, not the start page (the service worker would keep that as the script)
+  if (urlPath.startsWith('/assets/') && !existsSync(file)) return void res.writeHead(404, { 'cache-control': 'no-store' }).end();
   if (!existsSync(file) || statSync(file).isDirectory()) file = join(root, 'index.html');
   // Shared replay page: index.html with link-preview tags
   const rid = replayPageId(urlPath);
@@ -398,18 +435,36 @@ function serveStatic(req: IncomingMessage, res: ServerResponse): void {
 }
 
 const server = createServer((req, res) => {
+  res.setHeader('x-content-type-options', 'nosniff');
+  res.setHeader('referrer-policy', 'strict-origin-when-cross-origin');
+  // The game is never shown inside another site's frame (clickjacking)
+  res.setHeader('content-security-policy', "frame-ancestors 'self'");
+  try {
+    route(req, res);
+  } catch (e) {
+    log('error', 'Anfrage nicht verarbeitet', { error: (e as Error).message, stack: (e as Error).stack });
+    if (res.headersSent) res.destroy();
+    else res.writeHead(500).end();
+  }
+});
+
+function route(req: IncomingMessage, res: ServerResponse): void {
   if (req.url?.startsWith('/api/')) {
-    handleApi(req, res).catch(() => json(res, 500, { error: 'Serverfehler' }));
+    handleApi(req, res).catch((e) => {
+      log('error', 'API-Fehler', { path: (req.url ?? '').split('?')[0], error: (e as Error).message });
+      if (res.headersSent) res.destroy();
+      else json(res, 500, { error: 'Serverfehler' });
+    });
     return;
   }
   if (req.url?.startsWith('/lk/')) return lkHttp(req, res);
   if (CLIENT_DIST && (req.method === 'GET' || req.method === 'HEAD')) return serveStatic(req, res);
   res.writeHead(404).end();
-});
+}
 
 // permessage-deflate: snapshots are repetitive JSON and shrink several-fold on the wire
 const wss = new WebSocketServer({
-  noServer: true, path: '/ws', maxPayload: MAX_MSG_BYTES,
+  noServer: true, path: '/ws', maxPayload: MAX_VOICE_BYTES,
   perMessageDeflate: { threshold: 512, zlibDeflateOptions: { level: 3 }, serverNoContextTakeover: false },
 });
 wss.on('error', () => undefined);
@@ -437,7 +492,32 @@ function identity(user: User | undefined, guestName: string | null, guestToken: 
   return { playerId, callsign: `${name.length >= 3 ? name : 'Gast'}-${parseInt(id.slice(0, 4), 16) % 900 + 100}` };
 }
 
+const socketsPerIp = new Map<string, number>();
+/** Count a socket for its address; false when that public address already has too many. */
+function countSocket(ws: WebSocket, ip: string): boolean {
+  const n = (socketsPerIp.get(ip) ?? 0) + 1;
+  socketsPerIp.set(ip, n);
+  ws.once('close', () => {
+    const left = (socketsPerIp.get(ip) ?? 1) - 1;
+    if (left > 0) socketsPerIp.set(ip, left);
+    else socketsPerIp.delete(ip);
+  });
+  return n <= MAX_SOCKETS_PER_IP || privateAddress(ip);
+}
+
 wss.on('connection', (ws: WebSocket, req) => {
+  // First of all: a broken or oversized frame is an 'error' event, and without a listener it ends the process
+  ws.on('error', () => ws.terminate());
+  try {
+    if (!countSocket(ws, clientIp(req))) return ws.close(1013, 'busy');
+    attachSocket(ws, req);
+  } catch (e) {
+    log('error', 'Verbindung nicht angenommen', { error: (e as Error).message, stack: (e as Error).stack });
+    ws.terminate();
+  }
+});
+
+function attachSocket(ws: WebSocket, req: IncomingMessage): void {
   const url = new URL(req.url ?? '/', 'http://localhost');
   // A paired phone (3D view only): its own small protocol, phone.ts
   const phoneCode = url.searchParams.get('phone');
@@ -486,7 +566,8 @@ wss.on('connection', (ws: WebSocket, req) => {
     if (gate.flooding()) return;
     // One bad message (or a bug in its handler) must not take the server down
     try {
-      const msg = parseClientMsg(data.toString());
+      const text = data.toString();
+      const msg = text.length > MAX_MSG_BYTES && !text.startsWith('{"t":"voice"') ? undefined : parseClientMsg(text);
       if (!msg) {
         if (gate.invalid()) conn.send({ t: 'error', msg: 'Ungültige Nachricht' });
         return;
@@ -498,9 +579,10 @@ wss.on('connection', (ws: WebSocket, req) => {
   });
   ws.on('close', () => {
     gate.close();
+    phones.closed(conn);
     lobby.disconnect(conn);
   });
-});
+}
 
 /**
  * Heartbeat: a link that died without a close (phone in a tunnel, NAT timeout) would keep its
