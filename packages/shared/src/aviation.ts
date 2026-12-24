@@ -1,3 +1,4 @@
+import { sideId } from './ids.js';
 import { currentAt } from './currents.js';
 import { ambientNoise, reverbLevel, transmissionLoss, DT_ACTIVE, DT_PASSIVE, sourceLevelToward, targetStrengthToward } from './acoustics.js';
 import { dbSum } from './math.js';
@@ -69,6 +70,7 @@ export interface AirState {
   sorties: Sortie[];
   /** Ship's magazine of sonobuoys (not yet loaded into the helicopter). */
   stock: Map<string, number>;
+  /** Shared id counter of old saves (ids.ts counts per side now). */
   nextId: number;
   /** Ship's magazine of helicopter lightweight torpedoes (not yet loaded). */
   heloTorps?: Map<string, number>;
@@ -221,7 +223,7 @@ function buoyDepthAt(w: World, p: Vec2, deep: boolean): number {
 /** A sonobuoy into the water at p (passive 30 min, active 15 min); the splash can be heard. */
 export function layBuoy(w: World, ownerId: string, p: Vec2, depth: number, active = false): Buoy {
   const air = w.air!;
-  const b: Buoy = { id: `B${air.nextId++}`, ownerId, pos: { ...p }, depth, expiresAt: w.time + (active ? BUOY_LIFE / 2 : BUOY_LIFE), active: active || undefined };
+  const b: Buoy = { id: sideId(w, 'B', w.ships.find((s) => s.id === ownerId)?.team, air.nextId), ownerId, pos: { ...p }, depth, expiresAt: w.time + (active ? BUOY_LIFE / 2 : BUOY_LIFE), active: active || undefined };
   air.buoys.push(b);
   w.events.push({ kind: 'transient', time: w.time, sourceId: ownerId, x: p.x, y: p.y, what: 'splash' });
   return b;
@@ -238,7 +240,7 @@ export function airSystem(w: World, dt = 0.1): void {
     for (let i = 0; i < MPA_PATTERN; i++) {
       const off = (i - (MPA_PATTERN - 1) / 2) * MPA_SPACING;
       const p = { x: s.target.x + across.x * off, y: s.target.y + across.y * off };
-      air.buoys.push({ id: `B${air.nextId++}`, ownerId: s.shipId, pos: p, depth: buoyDepthAt(w, p, s.deep), expiresAt: w.time + BUOY_LIFE * 1.5 });
+      air.buoys.push({ id: sideId(w, 'B', w.ships.find((x) => x.id === s.shipId)?.team, air.nextId), ownerId: s.shipId, pos: p, depth: buoyDepthAt(w, p, s.deep), expiresAt: w.time + BUOY_LIFE * 1.5 });
     }
   }
   if (Math.floor(w.time) !== Math.floor(w.time - dt)) {

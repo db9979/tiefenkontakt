@@ -1,3 +1,4 @@
+import { sideId } from './ids.js';
 import { CLASSES, isEscort, type Team } from './classes.js';
 import type { Ship } from './entities.js';
 import { KN, angleDiff, bearing, clamp, distance, headingVec, wrap360, type Vec2 } from './math.js';
@@ -29,6 +30,7 @@ export interface Mine {
 
 export interface MineState {
   mines: Mine[];
+  /** Shared id counter of old saves (ids.ts counts per side now). */
   nextId: number;
   lastLay: Record<string, number>;
   detectAccum: number;
@@ -91,7 +93,7 @@ export function layMine(w: World, s: Ship): true | string {
   st.lastLay[s.id] = w.time;
   const bottom = water <= MINE_BOTTOM_MAX;
   st.mines.push({
-    id: `M${st.nextId++}`, ownerId: s.id, team: s.team, pos: { ...s.pos }, bottom, depth: bottom ? water : MOORED_DEPTH,
+    id: sideId(w, 'M', s.team, st.nextId), ownerId: s.id, team: s.team, pos: { ...s.pos }, bottom, depth: bottom ? water : MOORED_DEPTH,
     laidAt: w.time, armedAt: w.time + MINE_ARM_S, known: [s.team],
   });
   w.events.push({ kind: 'transient', time: w.time, sourceId: s.id, x: s.pos.x, y: s.pos.y, what: 'flood' });

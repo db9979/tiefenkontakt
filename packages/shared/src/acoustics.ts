@@ -44,6 +44,8 @@ export interface Environment {
   mines?: import('./mines.js').MineState;
   /** Anti-ship missiles in flight (antiship.ts). */
   ssm?: import('./antiship.js').SsmState;
+  /** Next number per kind and side of torpedoes, decoys, buoys, mines, orders (ids.ts). */
+  ids?: Record<string, number>;
   /** Match seed (AI commanders' traits are drawn from it). */
   seed?: number;
   /** Mission id and its running state (shadowing time, exit line, weapons tight). */

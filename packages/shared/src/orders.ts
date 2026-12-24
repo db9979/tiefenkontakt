@@ -1,3 +1,4 @@
+import { sideId, startIds } from './ids.js';
 import { CLASSES } from './classes.js';
 import { BROADCAST_EVERY_S, BROADCAST_FIRST_S, broadcastAt } from './command-radio.js';
 import { isConvoyShip, type Ship } from './entities.js';
@@ -154,6 +155,7 @@ export function installOrders(w: World, limitS: number): OrdersState {
       plan.push({ at, team, kind, dur });
     }
   }
+  startIds(w, 'F');
   w.env.orders = { plan, orders: [], nextId: 1, seed, cursor: w.events.length };
   return w.env.orders;
 }
@@ -176,7 +178,7 @@ function issue(w: World, st: OrdersState, p: OrdersState['plan'][number]): Flash
   if (!own.length) return undefined;
   const deadline = w.time + p.dur;
   const until = clockAt(w, deadline);
-  const o: FlashOrder = { id: `F${st.nextId++}`, team: p.team, kind: p.kind, text: '', issuedAt: w.time, deadline, status: 'active', readAt: {} };
+  const o: FlashOrder = { id: sideId(w, 'F', p.team, st.nextId++), team: p.team, kind: p.kind, text: '', issuedAt: w.time, deadline, status: 'active', readAt: {} };
   // Boats read it with the broadcast window it goes out in, or the next one (in a mixed side the surface ships read it at once)
   if (own.some(isBoat)) o.k = Math.max(0, Math.ceil((w.time - 1 - BROADCAST_FIRST_S) / BROADCAST_EVERY_S));
   const center = convoyCenter(w);

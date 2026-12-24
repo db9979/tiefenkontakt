@@ -5,6 +5,7 @@ import { BAD_CO2, BAD_O2, airOf, crewOf } from './crew.js';
 import { PERISCOPE_DEPTH, mastRaised, type Ship } from './entities.js';
 import { MAST_MAX_KN, isSnorkeling } from './kinematics.js';
 import type { ClassId } from './classes.js';
+import { sideId } from './ids.js';
 import { compsOf } from './compartments.js';
 import { KN, NM, headingVec } from './math.js';
 import type { World } from './world.js';
@@ -324,7 +325,7 @@ function stepKnuckles(w: World, s: Ship): void {
   lastKnuckle.set(s, w.time);
   const back = headingVec(s.heading);
   w.weapons.decoys.push({
-    id: `K${w.weapons.nextId++}`, pos: { x: s.pos.x - back.x * 40, y: s.pos.y - back.y * 40 }, depth: spec.submarine ? s.depth : 4,
+    id: sideId(w, 'K', s.team, w.weapons.nextId), pos: { x: s.pos.x - back.x * 40, y: s.pos.y - back.y * 40 }, depth: spec.submarine ? s.depth : 4,
     sl: 0, ts: 12, knuckle: true, expiresAt: w.time + KNUCKLE_LIFE_S,
   });
 }

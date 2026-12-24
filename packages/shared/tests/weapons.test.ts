@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createLoadout,
   bearing,
   createShip,
   createWorld,
@@ -19,6 +20,25 @@ function duel(merchantAt = { x: 0, y: 5000 }) {
   installWeapons(w);
   return { w, sub, m };
 }
+
+describe('ids', () => {
+  it('own torpedo and decoy numbers show no gap when the enemy launches, and stay unique', () => {
+    const { w, sub } = duel();
+    sub.team = 'west';
+    const foe = createShip({ id: 'u2', cls: 'ssk', name: 'U2', team: 'east', pos: { x: 9000, y: 0 }, heading: 0, speedKn: 3, depth: 60 });
+    w.ships.push(foe);
+    w.weapons!.loadouts.set('u2', createLoadout('ssk'));
+    const fire = (s: typeof sub) => (fireTorpedo(w, s, { heading: 180 }) as Torpedo).id;
+    const seq = [fire(sub), fire(foe), fire(foe)];
+    launchNoisemaker(w, foe);
+    launchNoisemaker(w, sub);
+    seq.push(fire(sub));
+    expect([seq[0], seq[3]]).toEqual(['T1', 'T2']);
+    expect(new Set(seq).size).toBe(4);
+    expect(w.weapons!.decoys[1]!.id).toBe('D1');
+    expect(w.weapons!.decoys[0]!.id).not.toBe('D1');
+  });
+});
 
 describe('torpedoes', () => {
   it('one heavyweight cripples a merchant, a second one sinks it', () => {

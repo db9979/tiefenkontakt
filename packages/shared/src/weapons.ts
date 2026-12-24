@@ -5,6 +5,7 @@ import { crossesLayer, passiveExcessFrom, shipVelocity, sonarDepth, torpedoSourc
 import { CLASSES, isEscort } from './classes.js';
 import type { Ship } from './entities.js';
 import { applyHitDamage, crippleIfMerchant, reloadFactor, weaponsBroken } from './damage.js';
+import { sideId } from './ids.js';
 import { createLoadout, stepReload, type Loadout } from './loadout.js';
 import { KN, angleDiff, approach, bearing, clamp, distance, headingVec, wrap360, type Vec2 } from './math.js';
 import { depthAt } from './seabed.js';
@@ -76,6 +77,7 @@ export interface WeaponsState {
   decoys: Decoy[];
   pending: DelayedEffect[];
   loadouts: Map<string, Loadout>;
+  /** Shared id counter of old saves (ids.ts counts per side now). */
   nextId: number;
   /** Surface ships' recent tracks, for wake-homing torpedoes. */
   wakes?: Map<string, WakePt[]>;
@@ -245,7 +247,7 @@ export function fireTorpedo(w: World, shooter: Ship, o: FireOptions): Torpedo | 
   // The wake homer runs one speed (no wire to order the sprint); lightweights always one
   const transitKn = kind === 'heavy' && !wake ? clamp(o.transitKn ?? attackKn, HEAVY_MIN_KN, sp.speedKn) : attackKn;
   const t: Torpedo = {
-    id: `T${st.nextId++}`, kind, ownerId: shooter.id, pos: { ...shooter.pos },
+    id: sideId(w, 'T', shooter.team, st.nextId), kind, ownerId: shooter.id, pos: { ...shooter.pos },
     depth: Math.max(shooter.depth, 10), heading: wrap360(o.heading),
     speedKn: transitKn,
     searchDepth: o.searchDepth ?? (kind === 'heavy' ? shooter.depth : 100),
@@ -404,7 +406,7 @@ export function launchNoisemaker(w: World, ship: Ship): true | string {
   if (busy) return busy;
   l.noisemakers -= 1;
   fired(w, l, 'decoy');
-  st.decoys.push({ id: `D${st.nextId++}`, pos: { ...ship.pos }, depth: ship.depth, sl: 150, expiresAt: w.time + 240 });
+  st.decoys.push({ id: sideId(w, 'D', ship.team, st.nextId), pos: { ...ship.pos }, depth: ship.depth, sl: 150, expiresAt: w.time + 240 });
   return true;
 }
 
@@ -417,7 +419,7 @@ export function setTowedDecoy(w: World, ship: Ship, on: boolean): void {
   // Mirrored on the ship: its noise in the own sonars and the 25 kn tow limit (acoustics, kinematics)
   ship.nixie = on || undefined;
   st.decoys = st.decoys.filter((d) => d.towedBy !== ship.id);
-  if (on) st.decoys.push({ id: `D${st.nextId++}`, pos: { ...ship.pos }, depth: 5, sl: 155, expiresAt: Number.MAX_SAFE_INTEGER, towedBy: ship.id });
+  if (on) st.decoys.push({ id: sideId(w, 'D', ship.team, st.nextId), pos: { ...ship.pos }, depth: 5, sl: 155, expiresAt: Number.MAX_SAFE_INTEGER, towedBy: ship.id });
 }
 
 interface Candidate {
@@ -659,7 +661,7 @@ export function dropLightweight(w: World, ownerId: string, pos: Vec2): void {
   const owner = w.ships.find((s) => s.id === ownerId);
   const depths = lightSearchDepths(owner?.btLayer);
   st.torpedoes.push({
-    id: `T${st.nextId++}`, kind: 'light', ownerId, pos: { ...pos }, depth: 10,
+    id: sideId(w, 'T', owner?.team, st.nextId), kind: 'light', ownerId, pos: { ...pos }, depth: 10,
     heading: w.rng.range(0, 360), speedKn: SPEC.light.speedKn, searchDepth: depths[0], searchDepths: depths, enableAfter: 0,
     mode: 'active', run: 0, maxRun: SPEC.light.maxRun, wire: false, launchedAt: w.time, alerted: [ownerId],
   });
