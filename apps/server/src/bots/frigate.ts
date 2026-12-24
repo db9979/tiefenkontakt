@@ -26,6 +26,8 @@ import {
   MORTAR_MIN,
   ROCKET_MIN_RANGE,
   drillSoftKill,
+  escortRescue,
+  steerToRescue,
 } from '@tk/shared';
 import { STRAIT_GUARD_Y } from '../scenario.js';
 import { SKILL, isFriendly, isNeutral, solveFor, traceShot, vary, voted, type BotMemory, type BotSkill } from './common.js';
@@ -39,8 +41,12 @@ import { PACE, activeFixes, captainPace, escortMayFire } from './pacing.js';
 import { isVeteran, radarLook } from './veteran-escort.js';
 
 const ROCKET_COOLDOWN = 90;
+/** Nobody is detached for castaways within this long of the last datum on a boat (s). */
+const RESCUE_QUIET_S = 600;
 /** Run to a far datum ordered by the escort commander (kn): deaf, but it has to be reached while it is worth something. */
 const DATUM_DASH_KN = 25;
+/** The bubble screen goes off for a dash faster than this (kn). */
+const MASKER_MAX_ORDER_KN = 20;
 const PROSECUTE_MAX = 16_000; // m from the convoy: beyond that, return to the screen
 
 /** Escorts alternate between the starboard (+1) and port (-1) flank of the convoy. */
@@ -133,6 +139,9 @@ export function thinkFrigate(w: World, m: BotMemory, s: Ship, skill: BotSkill, t
   // Chaff and jammer against rounds coming at this ship (a weak crew only has its guns and missiles)
   if (skill !== 'leicht') drillSoftKill(w, s);
 
+  // Bubble screen: on while she listens or steams with the convoy; a dash wants all the steam, a ship that pings hides nothing
+  if (CLASSES[s.cls].masker) s.masker = (skill !== 'leicht' && !s.activeSonar && s.order.speedKn <= MASKER_MAX_ORDER_KN) || undefined;
+
   // The hunt's clock: unbroken prosecution (a lapse of five minutes starts it again)
   if (prosecuting) {
     if (m.huntSince === undefined || now - (m.huntSeen ?? -1e9) > 300) m.huntSince = now;
@@ -215,6 +224,11 @@ export function thinkFrigate(w: World, m: BotMemory, s: Ship, skill: BotSkill, t
     s.order.heading = distance(s.pos, station) > 3000 ? bearing(s.pos, station) : m.legSign > 0 ? 80 : 260;
     s.order.speedKn = 8;
   }
+
+  // No boat about: one ship of the screen goes back for the people in the water
+  const quiet = !prosecuting && now >= m.alertUntil && (!plan?.datum || now - plan.datum.t > RESCUE_QUIET_S);
+  const rescue = quiet && !task?.ordered && (!task || role === 'screen') ? escortRescue(w, s) : undefined;
+  if (rescue) steerToRescue(s, rescue, 20);
 
   // Missile-armed patrol ship: the strike on the convoy overrides the sweep (stand-off and fire)
   if (!merchants.length && s.team === 'east') thinkStrike(w, s, tracks, convoyEstimate(w, m, s, tracks));

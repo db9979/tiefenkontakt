@@ -1,4 +1,4 @@
-import { CLASSES, isConvoyShip, type ClassId, type PlayerStats, type World } from '@tk/shared';
+import { CLASSES, isConvoyShip, rescuedBy, type ClassId, type PlayerStats, type World } from '@tk/shared';
 
 /**
  * Figures for the per-player grade in the debrief, sampled with the recorder's frames: which
@@ -40,7 +40,7 @@ export function sampleContacts(w: World, c: ContactSamples, dt: number): void {
 }
 
 /** The grade figures of one player's ship. */
-export function gradeFigures(w: World, c: ContactSamples | undefined, shipId: string, idents: Record<string, ClassId> | undefined): Pick<PlayerStats, 'hits' | 'classified' | 'held' | 'undetectedS' | 'merchantsSafe'> {
+export function gradeFigures(w: World, c: ContactSamples | undefined, shipId: string, idents: Record<string, ClassId> | undefined): Pick<PlayerStats, 'hits' | 'classified' | 'held' | 'undetectedS' | 'merchantsSafe' | 'rescued'> {
   const ship = w.ships.find((s) => s.id === shipId);
   const hits = new Set(w.events.filter((e) => e.kind === 'hit' && e.byId === shipId).map((e) => `${(e as { shipId: string }).shipId}@${Math.round(e.time)}`)).size;
   // Classified right from the recognition book (the datalink group's shared picture)
@@ -54,5 +54,6 @@ export function gradeFigures(w: World, c: ContactSamples | undefined, shipId: st
     // Until the first enemy contact (the whole match when never found)
     undetectedS: Math.round(c?.firstSeen[shipId] ?? w.time),
     merchantsSafe: escort && merchants.length ? Math.round((merchants.filter((m) => m.alive).length / merchants.length) * 100) / 100 : undefined,
+    rescued: rescuedBy(w, shipId) || undefined,
   };
 }

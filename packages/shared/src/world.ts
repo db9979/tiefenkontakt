@@ -12,6 +12,8 @@ import { stepMet } from './met-step.js';
 import { stepConvoy, type ConvoyState } from './convoy-ai.js';
 import type { Ship } from './entities.js';
 import { stepShip } from './kinematics.js';
+import { squatM } from './shallow.js';
+import { abandon, stepCastaways, type Castaways } from './castaways.js';
 import { currentAt } from './currents.js';
 import { Rng } from './rng.js';
 import { interceptTransmission, runSensors, type Detection, type Emitter } from './sensors.js';
@@ -73,6 +75,8 @@ export interface World {
   convoy?: ConvoyState;
   weapons?: WeaponsState;
   air?: AirState;
+  /** People in boats and rafts after sinkings (castaways.ts). */
+  castaways?: Castaways[];
   books: Map<string, ContactBook>;
   /** Detections of the latest sensor cycle (server-side truth, filter before sending). */
   lastDetections: Detection[];
@@ -131,7 +135,7 @@ function checkGround(w: World, s: Ship): void {
   if (!s.alive || !w.env.seabed) return;
   const bottom = depthAt(w.env.seabed, s.pos.x, s.pos.y);
   const sub = CLASSES[s.cls].submarine;
-  const limit = sub ? bottom - 8 : bottom - CLASSES[s.cls].draft - 1;
+  const limit = sub ? bottom - 8 : bottom - CLASSES[s.cls].draft - squatM(s.cls, s.speed, bottom) - 1;
   // A submarine in water too shallow to float her runs aground like a ship, she does not sail over land
   const stranded = sub && bottom < CLASSES[s.cls].draft + 1;
   if (!stranded && (sub ? s.depth <= limit : limit > 0)) return;
@@ -207,7 +211,7 @@ export function stepWorld(w: World, dt = SIM_DT): void {
     if (s.route?.active) followRoute(s);
   }
   for (const s of w.ships) {
-    stepShip(s, dt, w.time, { seaState: w.env.seaState, wind: w.env.met?.wind });
+    stepShip(s, dt, w.time, { seaState: w.env.seaState, wind: w.env.met?.wind, ...(w.env.seabed && s.alive && !CLASSES[s.cls].submarine ? { bottom: depthAt(w.env.seabed, s.pos.x, s.pos.y) } : {}) });
     // Everything afloat drifts with the current at its depth (tide, two-layer straits)
     if (s.alive) {
       const c = currentAt(w.env, s.pos, s.depth, w.time);
@@ -223,8 +227,10 @@ export function stepWorld(w: World, dt = SIM_DT): void {
       s.alive = false;
       s.order.speedKn = 0;
       w.events.push({ kind: 'sunk', time: w.time, shipId: s.id, byId: s.lastHitBy });
+      abandon(w, s);
     }
   }
+  stepCastaways(w, dt);
   for (const sys of w.systems) sys(w, dt);
 
   w.sensorAccum += dt;

@@ -119,7 +119,7 @@ export const clientMsgSchema = z.discriminatedUnion('t', [
   }),
   z.object({ t: z.literal('blow') }),
   z.object({ t: z.literal('mad'), bearing: deg, range: z.number().finite().min(200).max(30_000) }),
-  z.object({ t: z.literal('toggle'), what: z.enum(['mast', 'snorkel', 'radar', 'active', 'decoy', 'silent', 'battle', 'buoyant', 'vds', 'mineavoid', 'jammer', 'sounding']), on: z.boolean() }),
+  z.object({ t: z.literal('toggle'), what: z.enum(['mast', 'snorkel', 'radar', 'active', 'decoy', 'silent', 'battle', 'buoyant', 'vds', 'mineavoid', 'jammer', 'masker', 'sounding']), on: z.boolean() }),
   z.object({ t: z.literal('convoy_detour'), offset: z.number().finite().min(-4000).max(4000) }),
   z.object({
     t: z.literal('escort_task'), shipId: z.string().min(1).max(40), task: z.enum(['station', 'sector', 'datum', 'helo', 'cancel']),
@@ -282,6 +282,9 @@ export function applyCommand(w: World, s: Ship, m: GameCommand): string | undefi
       } else if (m.what === 'jammer') {
         if (!CHAFF_ROUNDS[s.cls]) return 'Kein Störsender an Bord';
         s.jamOn = m.on || undefined;
+      } else if (m.what === 'masker') {
+        if (!spec.masker) return 'Kein Blasenschleier an Bord';
+        s.masker = m.on || undefined;
       } else if (m.what === 'sounding') {
         if (!spec.submarine) return 'Nur für U-Boote';
         w.events.push({ kind: 'boat', time: w.time, shipId: s.id, what: 'navfix', text: sounding(w, s) });

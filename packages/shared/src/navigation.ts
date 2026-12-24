@@ -2,6 +2,7 @@ import { CLASSES } from './classes.js';
 import type { Ship } from './entities.js';
 import { KN, angleDiff, headingVec, wrap360, type Vec2 } from './math.js';
 import { depthAt } from './seabed.js';
+import { squatM } from './shallow.js';
 import type { World } from './world.js';
 
 /**
@@ -11,10 +12,10 @@ import type { World } from './world.js';
  * Running aground itself is in world.ts (checkGround).
  */
 
-/** Water a ship needs under her keel to pass (m): a submarine also wants room below her depth. */
+/** Water a ship needs under her keel to pass (m), with the squat at her speed: a submarine also wants room below her depth. */
 export function waterNeeded(s: Ship): number {
   const c = CLASSES[s.cls];
-  return c.submarine ? Math.max(25, s.depth + 15) : c.draft + 6;
+  return c.submarine ? Math.max(25, s.depth + 15) : c.draft + 6 + squatM(s.cls, Math.max(s.speed, 0), c.draft * 1.5);
 }
 
 /** Distance (m) along `heading` to the first water shallower than `need`, up to `look`; Infinity if clear. */

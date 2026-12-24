@@ -1,6 +1,6 @@
 import { wheelSteps } from '../../widgets/fine-entry.js';
 import { trueDeg } from '../../north.js';
-import { REGIONS, angleDiff, fogAt, lookoutRanges, type AlertView, type Sighting } from '@tk/shared';
+import { REGIONS, angleDiff, bearing, distance, fogAt, lookoutRanges, type AlertView, type Sighting, type Snapshot } from '@tk/shared';
 import type { Periscope3D, PeriscopeTarget } from '../../widgets/periscope3d.js';
 import { store } from '../../store.js';
 import type { Station } from '../../screens/game.js';
@@ -28,6 +28,13 @@ const MAGS = [6, 8, 10, 12];
 const WHAT: Record<Sighting, string> = { mast: 'SEHROHR', snorkel: 'SCHNORCHEL', surfaced: 'AUFGETAUCHT', glow: 'LEUCHTSPUR' };
 
 /** What a report shows in the sightings list (undefined: not something the lookouts see). */
+/** People adrift the bridge knows of: the nearest first, with what picks them up. */
+function castawayRows(s: Snapshot): string {
+  const me = ownNow();
+  return (s.castaways ?? []).map((c) => ({ c, r: distance(me, c) })).sort((a, b) => a.r - b.r).slice(0, 2).map(({ c, r }) =>
+    `<div class="row" title="Zum Bergen bis auf 500 m heranfahren und stoppen (höchstens 2 kn). Etwa 10 Menschen je Minute kommen an Bord. Ein gestopptes Schiff ist ein leichtes Ziel"><span class="amber">SCHIFFBRÜCHIGE · ${c.n}</span><span>${c.by ? `${esc(c.by.toUpperCase())} BIRGT` : `${tdeg3(bearing(me, c))}° · ${sm(r)}`}</span></div>`).join('');
+}
+
 export function sightWhat(a: Pick<AlertView, 'kind' | 'what' | 'sink' | 'text'>): string | undefined {
   if (a.kind === 'sighting') return WHAT[a.what ?? 'mast'];
   if (a.kind === 'hit') return a.sink ? 'SINKT' : 'EXPLOSION';
@@ -278,6 +285,7 @@ export function bridgeStation(): Station {
         <div class="row"><span class="dim">SCHNORCHEL BIS</span><span>${sm(r.snorkel)}</span></div>
         <div class="row"><span class="dim">AUFGETAUCHT BIS</span><span>${sm(r.surfaced)}</span></div>${r.glow >= 150 ? `
         <div class="row" title="Meeresleuchten (erwartet für Jahreszeit und Seegebiet): in dunkler Nacht leuchtet das Wasser, wo ein Boot es aufwühlt (Sehrohrfahne, Kielwasser, Torpedolaufbahn)"><span class="dim">MEERESLEUCHTEN · BOOT (6 KN)</span><span>${sm(r.glow)}</span></div>` : ''}${moonRow(s)}`,
+        castawayRows(s),
         airLine(s),
         selLine(),
       ]);
@@ -345,7 +353,7 @@ export function bridgeStation(): Station {
           bearing: look, fovDeg: f, t, sea: s!.env.seaState, light: s!.env.light ?? 1, targets: tg,
           rain: s!.env.rain, hour: s!.env.clock, pitchDeg: pitch, ownHeading: heading, ownKn: s!.own.speedKn, met: s!.env.met, stabilize: stab, shake: glass ? 0.012 * mag : 0.05,
           effects: blasts(s!, tg.filter((x) => !x.sunk && !x.plane && !x.sighting), nowMs), own: ownNow(), seabed: s!.env.seabed, ownWreck: s!.own.wreck,
-          missiles: { list: s!.airdef?.missiles ?? [], me: ownNow() }, glowTracks: s!.glowTracks,
+          missiles: { list: s!.airdef?.missiles ?? [], me: ownNow() }, glowTracks: s!.glowTracks, castaways: s!.castaways,
         });
       }
       ctx.clearRect(0, 0, w, H);

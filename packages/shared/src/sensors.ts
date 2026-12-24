@@ -10,6 +10,7 @@ import {
   pingInterceptExcess,
   type Environment,
   beamNoise,
+  MASKER_LINES_DB,
   sourceLevelToward,
   transmissionLoss,
   closingSpeedMps,
@@ -319,6 +320,8 @@ export function tonalTarget(t: Ship): boolean {
 
 /** Narrowband gain (dB) on this target: full on strong tonals, partial on a nuclear boat, none on a battery boat creeping quietly. */
 export function towedGainDb(t: Ship): number {
+  // Behind a bubble screen most of the lines are gone
+  if (t.masker) return TOWED_NB_NUCLEAR_DB;
   if (tonalTarget(t)) return TOWED_NB_GAIN_DB;
   return isNuclear(t.cls) ? TOWED_NB_NUCLEAR_DB : 0;
 }
@@ -438,7 +441,7 @@ function passive(obs: Ship, tgt: Ship, ctx: SensorContext, out: Detection[]): vo
 function shipEvidence(tgt: Ship, se: number, ctx: SensorContext, obs?: Ship): Evidence {
   // Radial motion Doppler-shifts the tonals (acoustics.ts closingSpeedMps)
   const closingMps = obs ? closingSpeedMps(tgt, obs) : undefined;
-  return measureEvidence(sigKeyOf(tgt.cls), tgt.speed / KN, se, { cavitating: isCavitating(tgt), snorkel: isSnorkeling(tgt), closingMps }, ctx.rng);
+  return measureEvidence(sigKeyOf(tgt.cls), tgt.speed / KN, se - (tgt.masker ? MASKER_LINES_DB : 0), { cavitating: isCavitating(tgt), snorkel: isSnorkeling(tgt), closingMps }, ctx.rng);
 }
 
 /** What a line array reports for a true bearing: the angle to its axis only, starboard first and port as the mirror; its error grows toward endfire as 1 / sin θ. */

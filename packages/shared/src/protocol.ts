@@ -79,7 +79,7 @@ export type ClientMsg =
   | { t: 'ready'; ready: boolean }
   | { t: 'order'; heading?: number; speedKn?: number; depth?: number } | { t: 'route'; wps?: import('./route.js').Waypoint[]; idx?: number; active?: boolean }
   /** silent = "Ruhe im Boot", battle = Gefechtsstationen, buoyant = Schleppantenne (receive-only). */
-  | { t: 'toggle'; what: 'mast' | 'snorkel' | 'radar' | 'active' | 'decoy' | 'silent' | 'battle' | 'buoyant' | 'vds' | 'mineavoid' | 'jammer' | 'sounding'; on: boolean }
+  | { t: 'toggle'; what: 'mast' | 'snorkel' | 'radar' | 'active' | 'decoy' | 'silent' | 'battle' | 'buoyant' | 'vds' | 'mineavoid' | 'jammer' | 'masker' | 'sounding'; on: boolean }
   | { t: 'blow' }
   | { t: 'mad'; bearing: number; range: number }
   | { t: 'towed'; length: number }
@@ -333,6 +333,10 @@ export interface OwnShipView {
   /** High-frequency mine-avoidance sonar on, and the range it reaches now (m). */
   mineAvoid?: boolean;
   mineAvoidRange?: number;
+  /** Bubble screen on (ships that have one). */
+  masker?: boolean;
+  /** Surface ships in shallow water: how much deeper she sits at this speed (m). */
+  squat?: number;
   /** Escorts: the convoy's ordered detour (m, + = starboard of the leg). */
   convoyOffset?: number;
   towedReady: boolean;
@@ -511,6 +515,8 @@ export interface Snapshot {
   torpedoes: TorpedoView[];
   /** F16: own torpedoes whose wire broke recently (or that left without one), with the reason. */
   wireLost?: { id: string; why: string; wake?: boolean }[];
+  /** People adrift after sinkings, as far as this ship knows of them. */
+  castaways?: import('./castaways.js').CastawayView[];
   /** Torpedo tracks the lookouts see glowing on a dark night (bioluminescence), for the 3D bridge. */
   glowTracks?: GlowTrackView[];
   radio: RadioMsg[];
@@ -649,6 +655,8 @@ export interface PlayerStats {
   held?: number;
   undetectedS?: number;
   merchantsSafe?: number;
+  /** Castaways taken aboard. */
+  rescued?: number;
 }
 
 export interface Habits {

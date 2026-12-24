@@ -18,6 +18,7 @@ export interface SavedWorld {
   env: World['env'];
   rng: number;
   convoy?: World['convoy'];
+  castaways?: World['castaways'];
   books: [string, ReturnType<ContactBook['toJSON']>][];
   events: World['events'];
   sensorAccum: number;
@@ -35,6 +36,7 @@ export function saveWorld(w: World): SavedWorld {
     env: w.env,
     rng: w.rng.state,
     convoy: w.convoy,
+    castaways: w.castaways,
     books: [...w.books].map(([id, b]) => [id, b.toJSON()] as [string, ReturnType<ContactBook['toJSON']>]),
     events: w.events,
     sensorAccum: w.sensorAccum,
@@ -53,6 +55,7 @@ export function restoreWorld(d: SavedWorld): World {
     env: d.env,
     rng,
     convoy: d.convoy,
+    castaways: d.castaways,
     books: new Map(d.books.map(([id, b]) => [id, ContactBook.fromJSON(b)])),
     lastDetections: [],
     events: d.events,

@@ -2,6 +2,7 @@ import { CLASSES, type NeutralClass } from './classes.js';
 import { createShip, isConvoyShip, type Ship } from './entities.js';
 import { bearing, distance, headingVec, wrap360, type Vec2 } from './math.js';
 import { groundsOf, lanesOf } from './lanes.js';
+import { neutralToRescue } from './castaways.js';
 import { depthAt } from './seabed.js';
 import type { BioKind } from './signatures.js';
 import type { World } from './world.js';
@@ -223,6 +224,8 @@ export function stepTraffic(w: World): void {
     const prof = PROFILE[kind];
     if (!prof) continue;
     present++;
+    // People in the water nearby go before every timetable
+    if (neutralToRescue(w, s, prof.kn)) continue;
     s.order.speedKn = prof.kn;
     if (!look) continue;
     // Left the area for good: drop it (a new one comes in elsewhere)

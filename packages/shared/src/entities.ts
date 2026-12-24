@@ -110,6 +110,8 @@ export interface Ship {
   activeSonar: boolean; // pings periodically when true
   /** High-frequency mine-avoidance sonar (escorts): finds mines further ahead; too high in pitch to be heard far away. */
   mineAvoid?: boolean;
+  /** Bubble screen blown along the hull and from the propeller blades (escorts that have one, acoustics.ts). */
+  masker?: boolean;
   /** Radar jammer against missile seekers (escorts, softkill.ts): on the air like a radar. */
   jamOn?: boolean;
   lastPingAt: number;

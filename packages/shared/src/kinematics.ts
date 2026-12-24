@@ -5,12 +5,15 @@ import { PERISCOPE_DEPTH, isAtPeriscopeDepth } from './entities.js';
 
 /** Rise rate during an emergency blow (m/s). */
 const BLOW_RISE_MS = 3.5;
+import { shallowSpeedShare } from './shallow.js';
 import { DEG, KN, angleDiff, approach, clamp, headingVec, wrap360, type Vec2 } from './math.js';
 
 /** The sea around a ship for her motion: sea state and the surface wind (m/s, blowing toward). */
 export interface SeaWay {
   seaState: number;
   wind?: Vec2;
+  /** Water depth under the ship (m), if charted. */
+  bottom?: number;
 }
 
 /**
@@ -37,6 +40,8 @@ export function asternMaxKn(cls: ClassId): number {
 
 /** Most a ship makes with the Nixie towed decoy streamed (the tow cable and body). */
 export const NIXIE_MAX_KN = 25;
+/** Top speed a ship gives up while she blows her bubble screen: the air is bled from the turbines (kn). */
+export const MASKER_KN_LOSS = 2;
 /** Above this speed the mast (periscope, ESM, radar) can't be raised: the water would bend or tear it (boat.ts lowers it). */
 export const MAST_MAX_KN = 10;
 
@@ -58,7 +63,9 @@ export function stepShip(s: Ship, dt: number, now: number, sea?: SeaWay): void {
   }
   if (isSnorkeling(s)) maxKn = Math.min(maxKn, SNORKEL_MAX_KN);
   if (s.nixie) maxKn = Math.min(maxKn, NIXIE_MAX_KN);
+  if (s.masker) maxKn = Math.min(maxKn, spec.maxSpeedKn - MASKER_KN_LOSS);
   maxKn *= headSeaFactor(s.cls, s.heading, sea);
+  if (sea?.bottom !== undefined) maxKn = Math.min(maxKn, spec.maxSpeedKn * shallowSpeedShare(s.cls, sea.bottom));
 
   // Speed: engines push up slowly, drag and astern power bring it down a bit quicker;
   // a hard turn bleeds speed (rudder and hull drag)

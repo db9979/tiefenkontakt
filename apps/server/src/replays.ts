@@ -64,7 +64,7 @@ export function publicDebrief(d: Debrief): Debrief {
     stats: d.stats.map((s, i) => ({
       playerId: `p${i}`, callsign: s.callsign, team: s.team, cls: s.cls, survived: s.survived, shots: s.shots, rockets: s.rockets,
       buoys: s.buoys, kills: s.kills, tonnageSunk: s.tonnageSunk, firstContactS: s.firstContactS, distanceNm: s.distanceNm, won: s.won,
-      orderPoints: s.orderPoints, mineKills: s.mineKills, attacksSurvived: s.attacksSurvived,
+      orderPoints: s.orderPoints, mineKills: s.mineKills, attacksSurvived: s.attacksSurvived, rescued: s.rescued,
     })),
     winner: d.winner,
     reason: d.reason,

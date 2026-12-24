@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { REGIONS, type ClassId, type GlowTrackView, type MetCells, type PlaneKind, type SamView, type SeabedSpec, type Sighting, type Vec2, type WreckView } from '@tk/shared';
+import { REGIONS, type CastawayView, type ClassId, type GlowTrackView, type MetCells, type PlaneKind, type SamView, type SeabedSpec, type Sighting, type Vec2, type WreckView } from '@tk/shared';
 import type { SkyPlace } from './sea3d/astro.js';
 import { Terrain } from './sea3d/terrain.js';
 import { WeatherFx } from './sea3d/weather3d.js';
@@ -22,6 +22,7 @@ import { showNavLights } from './sea3d/nav-lights.js';
 import { apparentWind, type Feather, type Plume } from './sea3d/puffs.js';
 import { createAftermath, updateAftermath } from './sea3d/aftermath.js';
 import { GlowTracks, styleGlowSighting } from './sea3d/glow-trails.js';
+import { Rafts } from './sea3d/rafts.js';
 import { addSlick, applyWreck, startSinking, stepSinking, updateSlicks, type Sinking, type Slick } from './sea3d/wreck.js';
 import { dprGl, oceanSegments, quality } from './perf.js';
 import { store } from '../store.js';
@@ -125,6 +126,7 @@ export class Periscope3D {
   private missiles = new MissileTrails(this.scene);
   /** Sighted torpedoes' glowing tracks at night; screen pixels per radian of the view this frame. */
   private glowTracks = new GlowTracks(this.scene);
+  private rafts = new Rafts(this.scene);
   private pxPerRad = 1000;
   /** True wind over the sea and apparent wind of the ship being drawn (m/s, world axes). */
   private wind = new THREE.Vector3();
@@ -297,6 +299,8 @@ export class Periscope3D {
     place?: SkyPlace;
     /** Torpedo tracks the lookouts see glowing (snapshot glowTracks). */
     glowTracks?: GlowTrackView[];
+    /** People adrift (snapshot castaways): rafts and boats of those in sight. */
+    castaways?: CastawayView[];
   }): void {
     if (o.own) this.ownPos = o.own;
     this.terrain.update(o.seabed, this.ownPos);
@@ -406,6 +410,7 @@ export class Periscope3D {
     apparentWind(sw.wind, o.sea, 0, 0, this.wind);
     this.updateEffects(o.effects ?? [], o.light);
     this.place(o.targets, o.t, o.sea, amp, o.light);
+    this.rafts.update(o.castaways, { own: this.ownPos, waves: sw, t: o.t, light: o.light });
     this.glowTracks.update(o.glowTracks, { own: this.ownPos, cam: this.camera.position, waves: sw, eye: this.eye, pxPerRad: this.pxPerRad, light: o.light, t: o.t });
     this.slicks = updateSlicks(this.slicks, this.scene, o.t, this.ownPos.x, this.ownPos.y, o.light, this.wind);
     this.fire.intensity = this.glow * 4;

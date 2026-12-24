@@ -1,5 +1,5 @@
 import { bearing, type PlaneView, type Snapshot } from '@tk/shared';
-import { drawMines, drawMissiles, drawSsm } from './airdef-symbols.js';
+import { drawCastaways, drawMines, drawMissiles, drawSsm } from './airdef-symbols.js';
 import { northOff, trueDeg } from '../north.js';
 import { FONT, LW } from './format.js';
 import { chartLabel } from './canvas-text.js';
@@ -113,7 +113,10 @@ export function drawAir(
   // Missiles in flight everywhere; mines only on the plot (not the radar scope)
   drawMissiles(ctx, s, toScreen);
   drawSsm(ctx, s, toScreen);
-  if (!only) drawMines(ctx, s, toScreen);
+  if (!only) {
+    drawMines(ctx, s, toScreen);
+    drawCastaways(ctx, s, toScreen);
+  }
 }
 
 /**

@@ -61,6 +61,8 @@ export interface ClassSpec {
   aipKn?: number;
   /** Variable-depth sonar: the hull set lowered on a cable down to maxDepth, usable up to maxSpeedKn. */
   vds?: { maxDepth: number; maxSpeedKn: number };
+  /** Bubble screen (Prairie/Masker type): what it takes off the propeller's and off the machinery's noise (dB). */
+  masker?: { way: number; machinery: number };
   hp: number;
 }
 
@@ -90,6 +92,7 @@ export const CLASSES: Record<ClassId, ClassSpec> = {
     targetStrength: 25,
     hull: { di: 15, baffleHalfAngle: 30, selfNoiseBase: 72, selfNoiseRefKn: 15, activeSl: 225 },
     towed: { di: 24, selfNoise: 48, maxSpeedKn: 14, maxLength: 1200, settleTime: 60 },
+    masker: { way: 6, machinery: 9 },
     hp: 100,
   },
   ssc: {
@@ -128,6 +131,7 @@ export const CLASSES: Record<ClassId, ClassSpec> = {
     hull: { di: 16, baffleHalfAngle: 30, selfNoiseBase: 70, selfNoiseRefKn: 15, activeSl: 226 },
     towed: { di: 24, selfNoise: 48, maxSpeedKn: 14, maxLength: 1200, settleTime: 60 },
     vds: { maxDepth: 250, maxSpeedKn: 18 },
+    masker: { way: 6, machinery: 9 },
     hp: 100,
   },
   // Mixed teams: the Westbund's hunter-killer boat in direct support of the convoy

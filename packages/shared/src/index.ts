@@ -3,6 +3,8 @@ export * from './rng.js';
 export * from './classes.js';
 export * from './entities.js';
 export * from './kinematics.js';
+export * from './shallow.js';
+export * from './castaways.js';
 export * from './acoustics.js';
 export * from './sensors.js';
 export * from './lookout.js';

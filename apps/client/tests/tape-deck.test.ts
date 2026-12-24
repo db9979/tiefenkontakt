@@ -1,6 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { SonarHearing } from '../src/audio-sonar.js';
-import { frameAt, linesOf, sameLines, type Reel } from '../src/widgets/tape-deck.js';
+import type { Reel } from '../src/widgets/tape-deck.js';
+
+const storage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+vi.stubGlobal('localStorage', storage);
+vi.stubGlobal('sessionStorage', storage);
+vi.stubGlobal('location', { port: '' });
+const { frameAt, linesOf, sameLines } = await import('../src/widgets/tape-deck.js');
 
 const hear = (hz: number[], se = 10) => ({ mode: 'breitband', band: [0, 300], se, tonals: hz.map((x) => ({ hz: x, snr: 12 })), sea: 2, rain: false, ice: 0, ownKn: 5 }) as SonarHearing;
 const reel = (frames: number[][]): Reel => ({ id: 1, label: 'S1', clock: 0, frames: frames.map((x, i) => ({ at: i * 0.5, h: hear(x, i) })) });

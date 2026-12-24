@@ -129,6 +129,25 @@ export function drawMines(ctx: CanvasRenderingContext2D, s: Snapshot, toScreen: 
   ctx.restore();
 }
 
+/** People adrift: a life ring with the number of them; a ship alongside is named. */
+export function drawCastaways(ctx: CanvasRenderingContext2D, s: Snapshot, toScreen: ToScreen): void {
+  if (!s.castaways?.length) return;
+  ctx.save();
+  ctx.font = FONT.label;
+  for (const c of s.castaways) {
+    const p = toScreen(c.x, c.y);
+    if (!p) continue;
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 8; i++) {
+      ctx.strokeStyle = i % 2 ? '#f2efe6' : '#e8862c';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 5, (i * Math.PI) / 4, ((i + 1) * Math.PI) / 4); ctx.stroke();
+    }
+    ctx.fillStyle = '#f0a868';
+    ctx.fillText(`SCHIFFBRÜCHIGE ${c.n}${c.by ? ` · ${c.by.toUpperCase()} BIRGT` : ''}`, p.x + 10, p.y + 12);
+  }
+  ctx.restore();
+}
+
 /** Search sector of the mine-avoidance sonar ahead of the own ship (±70°, its current range). */
 export function drawMineSector(ctx: CanvasRenderingContext2D, s: Snapshot, me: { x: number; y: number }, scale: number): void {
   const r = s.own.mineAvoidRange;

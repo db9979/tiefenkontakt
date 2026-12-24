@@ -121,14 +121,16 @@ export function dieselsRunning(s: Ship): boolean {
  * (grows with speed, plus cavitation), the machinery that runs at any speed, and the diesels.
  * Creeping makes a boat no quieter than her machinery: a nuclear boat stays louder than a battery
  * boat, and a snorkelling boat is loud at 2 kn too (Urick ch. 10; Ross ch. 9).
+ * A bubble screen (air blown along the hull and out of the propeller blades) cushions both.
  */
 export function sourceLevel(s: Ship): number {
   const spec = CLASSES[s.cls];
   if (!s.alive) return spec.slBase - 30;
   const kn = Math.max(s.speed / KN, 1);
-  const way = spec.slBase + spec.slSlope * Math.log10(kn / spec.slRefKn) + (isCavitating(s) ? CAVITATION_DB : 0);
+  const veil = s.masker ? spec.masker : undefined;
+  const way = spec.slBase + spec.slSlope * Math.log10(kn / spec.slRefKn) + (isCavitating(s) ? CAVITATION_DB : 0) - (veil?.way ?? 0);
   // What the crew does (silent running, pumps, a blow) changes the boat's own noise, not the diesels'
-  const sl = dbSum(way, spec.slMachinery) + crewNoiseDb(s);
+  const sl = dbSum(way, spec.slMachinery - (veil?.machinery ?? 0)) + crewNoiseDb(s);
   return dieselsRunning(s) ? dbSum(sl, spec.slDiesel!) : sl;
 }
 
@@ -319,12 +321,18 @@ export function sonarDepth(s: Ship): number {
 export const NIXIE_TOWED_DB = 12;
 export const NIXIE_HULL_DB = 5;
 
+/** The bubble screen hisses past the own hull sonar: it hears a little worse. */
+export const MASKER_HULL_DB = 2;
+/** Lines and screw beat drown in the hiss of the bubbles: so much less of them reaches a listener's analyser (dB). */
+export const MASKER_LINES_DB = 8;
+
 export function hullSelfNoise(s: Ship): number {
   const h = CLASSES[s.cls].hull;
   const kn = Math.max(s.speed / KN, 1);
   let n = h.selfNoiseBase + 40 * Math.log10(kn / h.selfNoiseRefKn) + sonarPenaltyDb(s);
   if (isSnorkeling(s)) n += 15;
   if (s.nixie) n += NIXIE_HULL_DB;
+  if (s.masker) n += MASKER_HULL_DB;
   return n;
 }
 

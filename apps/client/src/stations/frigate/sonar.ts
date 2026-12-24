@@ -59,6 +59,7 @@ export function frigateSonarStation(): Station {
             <button id="xbt" title="Bathythermograph werfen: misst die Sprungschicht">BT messen</button>
             <button id="vds" title="Tiefensonar unter die Sprungschicht absenken (nur bis 18 kn)">VDS absenken</button>
             <button id="mav" title="Hochfrequentes Minenmeidesonar: findet verankerte Minen voraus bis etwa 1600 m (±70°), nur bis 15 kn, kaum weit zu hören">Minenmeiden</button>
+            <button id="veil" title="Blasenschleier: Luft an Rumpf und Schraube dämpft das eigene Geräusch um 6 bis 9 dB und verdeckt die Töne. Kostet 2 kn Höchstfahrt und etwas Gehör des Rumpfsonars">Blasenschleier</button>
           </div>
           <div id="o-rows"></div>
           <div id="range-slot"></div>
@@ -122,6 +123,7 @@ export function frigateSonarStation(): Station {
   el.querySelectorAll<HTMLButtonElement>('[data-len]').forEach((b) => (b.onclick = () => net.send({ t: 'towed', length: Number(b.dataset.len) })));
   q<HTMLButtonElement>('#xbt').onclick = () => net.send({ t: 'bt' });
   q<HTMLButtonElement>('#mav').onclick = () => net.send({ t: 'toggle', what: 'mineavoid', on: !store.snap?.own.mineAvoid });
+  q<HTMLButtonElement>('#veil').onclick = () => net.send({ t: 'toggle', what: 'masker', on: !store.snap?.own.masker });
   q<HTMLButtonElement>('#vds').onclick = () => net.send({ t: 'toggle', what: 'vds', on: !(store.snap?.own.vdsOrder ?? 0) });
 
   const station: Station = {
@@ -182,9 +184,14 @@ export function frigateSonarStation(): Station {
       vb.textContent = (o.vdsOrder ?? 0) > 0 ? 'VDS einholen' : 'VDS absenken';
       const vd = o.vdsDepth ?? 0, vo = o.vdsOrder ?? 0;
       btnState(vb, Math.abs(vd - vo) > 2 ? { on: vo > 0, label: `${vd} M`, pct: (100 * vd) / Math.max(vd, vo, 1), tone: 'busy' } : { on: vo > 0, label: vo > 0 ? `${vd} M` : undefined });
+      const veil = q('#veil');
+      veil.style.display = CLASSES[o.cls].masker ? '' : 'none';
+      btnState(veil, { on: !!o.masker });
+      const keel = s.env.bottom !== undefined ? s.env.bottom - CLASSES[o.cls].draft - (o.squat ?? 0) : undefined;
       setHtml(q('#o-rows'), `
         <div class="row"><span class="dim">SPRUNGSCHICHT</span><span class="${s.env.layerDepth === undefined && !s.env.noLayer ? 'amber' : ''}">${s.env.layerDepth !== undefined ? `${s.env.layerDepth} M (GEMESSEN)` : s.env.noLayer ? 'KEINE · DURCHMISCHT BIS GRUND' : 'UNBEKANNT · BT WERFEN'}</span></div>
         <div class="row"><span class="dim">WASSERTIEFE</span><span>${s.env.bottom !== undefined ? `${s.env.bottom} M` : '—'}</span></div>
+        ${keel !== undefined && keel < 40 ? `<div class="row" title="In flachem Wasser saugt sich ein schnelles Schiff tiefer (Squat) und verliert Fahrt. Langsamer fahren hebt es wieder."><span class="dim">UNTER KIEL</span><span class="${keel < 5 ? 'red' : keel < 12 ? 'amber' : ''}">${keel.toFixed(1).replace('.', ',')} M${o.squat ? ` · ${o.squat.toFixed(1).replace('.', ',')} M TIEFER DURCH FAHRT` : ''}</span></div>` : ''}
         ${hasVds ? `<div class="row"><span class="dim">TIEFENSONAR</span><span>${vo > 0 || vd > 5 ? `${vd} M${vo !== vd ? ` → ${vo} M` : ''}` : 'EINGEHOLT'}</span></div>` : ''}
         <div class="row"><span class="dim">MINENMEIDEN</span><span>${o.mineAvoid ? (o.mineAvoidRange ? `AN · ${o.mineAvoidRange} M VORAUS` : '<span class="amber">ZU SCHNELL (ÜBER 15 KN)</span>') : 'AUS'}</span></div>`);
     },

@@ -70,6 +70,7 @@ export function gradeOf(st: PlayerStats, duration: number, tma?: number): Grade 
     if (st.merchantsSafe !== undefined) add('FRACHTER GESCHÜTZT', pct(st.merchantsSafe), st.merchantsSafe, 1.5);
     else if (sub) add('UNENTDECKT', mmss(Math.min(duration, st.undetectedS ?? duration)), duration > 0 ? Math.min(duration, st.undetectedS ?? duration) / duration : 0, 1);
   }
+  if (st.rescued) add('SCHIFFBRÜCHIGE GERETTET', String(st.rescued), st.rescued / 20, 0.5);
   add('ÜBERLEBT', st.survived ? 'JA' : 'NEIN', st.survived ? 1 : 0, 0.5);
   const total = lines.reduce((a, l) => a + l.w, 0);
   const score = Math.round((100 * lines.reduce((a, l) => a + l.share * l.w, 0)) / total);

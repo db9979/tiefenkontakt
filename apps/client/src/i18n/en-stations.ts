@@ -1,5 +1,11 @@
 /** German → English: the restructured stations (4 submarine, 5 frigate), the shared contact list, tutorial steps and help rows. */
 export const EN_STATIONS: [string, string][] = [
+  // Bubble screen, shallow water, castaways
+  ['Blasenschleier', 'Bubble screen'],
+  ['Blasenschleier: Luft an Rumpf und Schraube dämpft das eigene Geräusch um 6 bis 9 dB und verdeckt die Töne. Kostet 2 kn Höchstfahrt und etwas Gehör des Rumpfsonars', 'Bubble screen: air along the hull and at the propeller cuts the own noise by 6 to 9 dB and hides the lines. Costs 2 kn of top speed and a little of the hull sonar\'s hearing'],
+  ['In flachem Wasser saugt sich ein schnelles Schiff tiefer (Squat) und verliert Fahrt. Langsamer fahren hebt es wieder.', 'In shallow water a fast ship is sucked deeper (squat) and loses speed. Slowing down lifts her again.'],
+  ['Zum Bergen bis auf 500 m heranfahren und stoppen (höchstens 2 kn). Etwa 10 Menschen je Minute kommen an Bord. Ein gestopptes Schiff ist ein leichtes Ziel', 'To pick them up, close to 500 m and stop (2 kn at most). About 10 people a minute come aboard. A stopped ship is an easy target'],
+  ['SCHIFFBRÜCHIGE', 'CASTAWAYS'], ['SCHIFFBRÜCHIGE GERETTET', 'CASTAWAYS RESCUED'], ['UNTER KIEL', 'UNDER KEEL'],
   // Tape recorder
   ['TONBAND', 'TAPE'], ['Kontakt aufnehmen, wieder anhören und mit einem anderen vergleichen', 'Record a contact, play it back and compare it with another'],
   ['Nimmt auf, was vom gewählten Kontakt zu hören ist (höchstens 60 s, vier Bänder)', 'Records what is heard from the selected contact (60 s at most, four tapes)'],
@@ -297,4 +303,7 @@ export const EN_STATIONS_PHRASES: [RegExp, string][] = [
   [/^−(\d+) S$/, '−$1 S'],
   // Stadimeter range called to the plot (periscope, fire control)
   [/^· VOR (\d+) S$/, '· $1 S AGO'], [/^· VOR (\d+) S · VERALTET$/, '· $1 S AGO · STALE'],
+  // Shallow water and castaways
+  [/^(.+) M TIEFER DURCH FAHRT$/, '$1 M DEEPER FROM SPEED'], [/^(.+) M · (.+) M TIEFER DURCH FAHRT$/, '$1 M · $2 M DEEPER FROM SPEED'],
+  [/^SCHIFFBRÜCHIGE · (\d+)$/, 'CASTAWAYS · $1'], [/^SCHIFFBRÜCHIGE (\d+)$/, 'CASTAWAYS $1'], [/^SCHIFFBRÜCHIGE (\d+) · (.+) BIRGT$/, 'CASTAWAYS $1 · $2 RESCUING'], [/^(.+) BIRGT$/, '$1 RESCUING'],
 ];

@@ -127,6 +127,10 @@ export const EN_SERVER_RULES: [RegExp, string][] = [
   [/^HÖRT (.+) BIS ~(.+) KM$/, 'HEARS @1 TO ~$2 KM'], [/^HÖRT (.+?) BIS ~(\d+) SM JE NACH TIEFE$/, 'HEARS @1 TO ~$2 NM BY DEPTH'], [/^HÖRT (.+) (\d+–\d+|\S+) SM JE NACH TIEFE$/, 'HEARS @1 $2 NM BY DEPTH'], [/^BIS ~(.+)$/, 'TO ~$1'],
   // Recognition sheet
   [/^drahtgelenkt bis (.+)$/, 'wire-guided up to $1'], [/^bis (.+) Höhe$/, 'up to $1 altitude'], [/^ab ([\d,]+.*)$/, 'from $1'], [/^Tauchsonar (.+)$/, 'dipping sonar $1'], [/^U-Boot-Mast bis (.+)$/, 'submarine mast up to $1'],
+  // Castaways, bubble screen
+  [/^SCHIFFBRÜCHIGE VON (.+) · (.+) MENSCHEN IN BOOTEN UND IM WASSER$/, 'CASTAWAYS FROM @1 · $2 PEOPLE IN BOATS AND IN THE WATER'],
+  [/^NEHMEN SCHIFFBRÜCHIGE AUF · (.+) MENSCHEN · GESTOPPT LIEGEN BLEIBEN$/, 'TAKING CASTAWAYS ABOARD · $1 PEOPLE · STAY STOPPED'],
+  [/^ALLE AN BORD · (.+) SCHIFFBRÜCHIGE GERETTET$/, 'ALL ABOARD · $1 CASTAWAYS RESCUED'], [/^Kein Blasenschleier an Bord$/, 'No bubble screen aboard'],
 ];
 
 /**
