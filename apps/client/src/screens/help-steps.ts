@@ -33,7 +33,7 @@ export const STATION_STEPS: Record<StationId, readonly string[]> = {
     'Bei Gefahr „Alarmtauchen“: Mast und Schnorchel ein, tief und schnell weg.',
   ],
   opz: [
-    'Kontakt auf der Karte oder in der Liste wählen; seine Aktionen stehen auf der Karte darunter.',
+    'Kontakt auf der Karte oder in der Liste wählen; seine Aktionen stehen im Feld darunter.',
     'Rechtsklick vor den Konvoi, „Hubschrauber ▸“, „Bojenlinie hier“: die Bojen hören dort, wo er gleich hinfährt.',
     'Reiter „Verband“: den Konvoi vom U-Boot weg umleiten.',
     'U-Boot geortet: „Rakete“ oder den Hubschrauber hinschicken.',
