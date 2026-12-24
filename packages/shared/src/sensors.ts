@@ -412,22 +412,15 @@ function passive(obs: Ship, tgt: Ship, ctx: SensorContext, out: Detection[]): vo
   }
 
   if (towedArrayReady(obs, ctx.time)) {
-    const endfire = Math.abs(rel) < 20 || Math.abs(rel) > 160 ? 10 : 0;
     const se =
       passiveSignalExcess(tgt, obs, range, 'towed', ctx.env, Math.min(towedArrayDepth(obs), bottom - 10), bottom) -
-      endfire + towedGainDb(tgt) +
+      endfireDb(rel) + towedGainDb(tgt) +
       fading(`${obs.id}|${tgt.id}|t`, ctx.time) +
       ctx.rng.gauss(0, SE_FLUCTUATION) + adj - maskingLoss(obs, tgt.id, trueB, heardBy(obs, ctx, 'towed'), 'towed', ctx.env);
     if (se > 0) {
-      // A line array measures only the angle to its axis: report starboard side first, port as mirror.
-      // Its error (fast and slow) grows toward endfire as 1 / sin θ
-      const k = towedErrorFactor(rel);
-      const measuredRel = Math.abs(rel + k * (ctx.rng.gauss(0, bearingSigma(se)) + biasOf(ctx, obs.id, tgt.id, 'towed')));
-      const b = wrap360(obs.heading + measuredRel);
-      const alt = wrap360(obs.heading - measuredRel);
       out.push({
         observerId: obs.id, targetId: tgt.id, sensor: 'towed', time: ctx.time,
-        bearing: b, bearingAlt: alt, se, evidence: shipEvidence(tgt, se, ctx, obs),
+        ...towedBearings(obs, tgt.id, rel, se, ctx), se, evidence: shipEvidence(tgt, se, ctx, obs),
       });
     }
   }
@@ -439,23 +432,41 @@ function shipEvidence(tgt: Ship, se: number, ctx: SensorContext, obs?: Ship): Ev
   return measureEvidence(sigKeyOf(tgt.cls), tgt.speed / KN, se, { cavitating: isCavitating(tgt), snorkel: isSnorkeling(tgt), closingMps }, ctx.rng);
 }
 
-/** Passive looks at torpedoes and other emitters (hull array only, no towed self-noise model needed). */
+/** What a line array reports for a true bearing: the angle to its axis only, starboard first and port as the mirror; its error grows toward endfire as 1 / sin θ. */
+function towedBearings(obs: Ship, tgtId: string, rel: number, se: number, ctx: SensorContext): { bearing: number; bearingAlt: number } {
+  const off = Math.abs(rel + towedErrorFactor(rel) * (ctx.rng.gauss(0, bearingSigma(se)) + biasOf(ctx, obs.id, tgtId, 'towed')));
+  return { bearing: wrap360(obs.heading + off), bearingAlt: wrap360(obs.heading - off) };
+}
+
+/** Loss of a line array toward its own axis (dB). */
+const endfireDb = (rel: number): number => (Math.abs(rel) < 20 || Math.abs(rel) > 160 ? 10 : 0);
+
+/** Passive looks at torpedoes and other emitters: hull array outside the baffles, and a settled towed array. */
 function passiveEmitters(obs: Ship, ctx: SensorContext, out: Detection[]): void {
   const spec = CLASSES[obs.cls];
-  if (spec.hull.di <= 0) return;
+  const towed = towedArrayReady(obs, ctx.time);
+  if (spec.hull.di <= 0 && !towed) return;
   for (const e of ctx.emitters ?? []) {
     if (e.ownerId === obs.id) continue;
     const range = distance(obs.pos, e.pos);
     const trueB = bearing(obs.pos, e.pos);
-    if (Math.abs(angleDiff(obs.heading, trueB)) >= 180 - spec.hull.baffleHalfAngle) continue;
-    const se = passiveExcessFrom(e.sl, e.depth, obs, range, 'hull', ctx.env, sonarDepth(obs), pathDepth(ctx.env.seabed, obs.pos, e.pos)) + ctx.rng.gauss(0, SE_FLUCTUATION) -
-      terrainLossDb(ctx.env.seabed, e.pos, e.depth, obs.pos, sonarDepth(obs)) - domeQuenchDb(obs, ctx.env.seaState);
-    if (se <= 0) continue;
-    out.push({
-      observerId: obs.id, targetId: e.id, sensor: 'hull', time: ctx.time,
-      bearing: noisyBearing(trueB, se, ctx.rng, biasOf(ctx, obs.id, e.id, 'hull')), se,
+    const rel = angleDiff(obs.heading, trueB);
+    const bottom = pathDepth(ctx.env.seabed, obs.pos, e.pos);
+    const land = terrainLossDb(ctx.env.seabed, e.pos, e.depth, obs.pos, sonarDepth(obs));
+    const heard = (se: number) => ({
+      observerId: obs.id, targetId: e.id, time: ctx.time, se,
       evidence: measureEvidence(e.sig, e.speedKn, se, { cavitating: true }, ctx.rng),
     });
+    if (spec.hull.di > 0 && Math.abs(rel) < 180 - spec.hull.baffleHalfAngle) {
+      const se = passiveExcessFrom(e.sl, e.depth, obs, range, 'hull', ctx.env, sonarDepth(obs), bottom) + ctx.rng.gauss(0, SE_FLUCTUATION) -
+        land - domeQuenchDb(obs, ctx.env.seaState);
+      if (se > 0) out.push({ sensor: 'hull', bearing: noisyBearing(trueB, se, ctx.rng, biasOf(ctx, obs.id, e.id, 'hull')), ...heard(se) });
+    }
+    if (towed) {
+      const se = passiveExcessFrom(e.sl, e.depth, obs, range, 'towed', ctx.env, Math.min(towedArrayDepth(obs), bottom - 10), bottom) +
+        ctx.rng.gauss(0, SE_FLUCTUATION) - land - endfireDb(rel);
+      if (se > 0) out.push({ sensor: 'towed', ...towedBearings(obs, e.id, rel, se, ctx), ...heard(se) });
+    }
   }
 }
 

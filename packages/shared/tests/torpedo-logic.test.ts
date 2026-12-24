@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CLASSES,
+  Rng,
   DEFAULT_ENV,
   activeSignalExcess,
   createShip,
@@ -200,5 +201,19 @@ describe('hearing a torpedo coming', () => {
     expect(warnAt(40)).toBeGreaterThan(7500);
     expect(warnAt(25)).toBeLessThan(4200);
     expect(warnAt(25)).toBeGreaterThan(2000);
+  });
+
+  it('a towed array gives its bearing (and the mirrored one), also out of the baffles', () => {
+    const f = createShip({ id: 'f', cls: 'ffg', name: 'F', pos: { x: 0, y: 0 }, heading: 0, speedKn: 8 });
+    f.towedLength = 900;
+    // 155° off the bow: in the hull sonar's baffles, not in the array's endfire
+    const pos = { x: 4000 * Math.sin((155 * Math.PI) / 180), y: 4000 * Math.cos((155 * Math.PI) / 180) };
+    const look = () => runSensors({ ships: [f], emitters: [{ id: 'T1', ownerId: 'u', pos, depth: 60, sl: 150, sig: 'torpedo', speedKn: 40 }], env: DEFAULT_ENV, time: 1000, rng: new Rng(1) }).filter((d) => d.targetId === 'T1');
+    const [d] = look();
+    expect(d?.sensor).toBe('towed');
+    expect(Math.abs(d!.bearing - 155)).toBeLessThan(12);
+    expect(d!.bearingAlt! + d!.bearing).toBeCloseTo(360, 5);
+    f.towedLength = 0;
+    expect(look()).toEqual([]);
   });
 });
