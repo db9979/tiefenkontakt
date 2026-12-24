@@ -68,3 +68,33 @@ describe('room light and symbols', () => {
     expect(icon('gear')).toMatch(/^<svg[^>]*aria-hidden="true"/);
   });
 });
+
+describe('safety cover', () => {
+  it('first press lifts it, a double click does not fire, the next press does', async () => {
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined });
+    vi.useFakeTimers();
+    const { guardFire } = await import('../src/widgets/fire-guard.js');
+    const cls = new Set<string>();
+    const press: (() => void)[] = [];
+    const btn = {
+      classList: { add: (c: string) => cls.add(c), remove: (c: string) => cls.delete(c), contains: (c: string) => cls.has(c), toggle: () => false },
+      dataset: {}, setAttribute: () => undefined, querySelector: () => null, append: () => undefined,
+      addEventListener: (_: string, f: () => void) => press.push(f),
+    } as unknown as HTMLButtonElement;
+    const fire = vi.fn();
+    vi.stubGlobal('document', { createElement: () => ({ dataset: {}, classList: { toggle: () => false } }) });
+    guardFire(btn, () => ({}), fire, true);
+    vi.advanceTimersByTime(1000);
+    press[0]!();
+    expect(cls.has('uncapped')).toBe(true);
+    vi.advanceTimersByTime(150);
+    press[0]!();
+    expect(fire).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(200);
+    press[0]!();
+    expect(fire).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(16_000);
+    expect(cls.has('uncapped')).toBe(false);
+    vi.useRealTimers();
+  });
+});

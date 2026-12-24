@@ -39,6 +39,8 @@ async function guest(host, name) {
     console.log(file);
   };
   tab.go = (id) => tab.press(`#tabs [data-station="${id}"]`);
+  // Light theme: prints with little ink, and the views through the optics stay as they are
+  await tab.press('.themebtn');
   await tab.press('[data-mode="guest"]');
   await tab.ev(`(document.querySelector('#cs').value = ${JSON.stringify(name)}, true)`);
   await tab.press('#go');

@@ -42,8 +42,7 @@ ul, ol { margin: 0 0 3mm; padding-left: 5mm; } li { margin-bottom: 1mm; }
 figure { margin: 3mm 0 5mm; break-inside: avoid; text-align: center; }
 figure svg { width: 100%; max-height: 80mm; }
 figcaption { font-size: 8.5pt; color: #555; margin-top: 1mm; }
-/* Screenshots: the dark console inverted to a light picture so it prints with little ink */
-.ui img { width: 100%; filter: invert(1) hue-rotate(180deg) saturate(0.6) contrast(0.95); border: 0.5pt solid #999; }
+.ui img { width: 100%; border: 0.5pt solid #999; }
 .shots { gap: 4mm; margin-bottom: 0; } .shots figure { margin: 0 0 3mm; }
 table { border-collapse: collapse; width: 100%; margin: 0 0 4mm; break-inside: auto; }
 tr { break-inside: avoid; }

@@ -14,6 +14,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { prewarmVite } from './cdp-tab.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TMP = mkdtempSync(join(tmpdir(), 'tk-e2e-'));
@@ -113,9 +114,14 @@ async function openTab(cdpPort, url) {
       wait.delete(m.id);
     } else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails?.exception?.description ?? m.params.exceptionDetails?.text);
   };
-  const cmd = (method, params = {}) => new Promise((r) => {
+  // A page that reloads under a call may never answer it: give up after a while, waitFor asks again
+  const cmd = (method, params = {}) => new Promise((r, j) => {
     const i = ++id;
-    wait.set(i, r);
+    const late = setTimeout(() => wait.delete(i) && j(new Error(`no answer to ${method}`)), 25_000);
+    wait.set(i, (m) => {
+      clearTimeout(late);
+      r(m);
+    });
     ws.send(JSON.stringify({ id: i, method, params }));
   });
   const ev = async (expr) => {
@@ -197,6 +203,10 @@ async function main() {
   if (process.platform === 'linux') args.push('--no-sandbox', '--disable-dev-shm-usage');
   run('chrome', chrome, args, {});
   await waitFor('chrome devtools', async () => (await fetch(`http://127.0.0.1:${cdpPort}/json/version`)).ok, 30_000, 300);
+
+  // A cold Vite (CI) finds dependencies late and reloads open pages: settle it in a throwaway tab first
+  step = 'warm up';
+  await prewarmVite(cdpPort, BASE, () => Buffer.concat(procs.find((x) => x.name === 'vite').chunks).toString());
 
   step = 'guest login';
   const A = await openTab(cdpPort, BASE);

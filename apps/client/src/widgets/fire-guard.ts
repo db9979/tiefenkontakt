@@ -21,6 +21,8 @@ export interface GuardCheck {
 const ARM_S = 3;
 /** An opened cover falls shut again after this time without a press. */
 const COVER_S = 15;
+/** A double click only lifts the cover: presses this soon after it do not fire. */
+export const COVER_PAUSE_MS = 280;
 
 /** Safety covers over the weapon buttons (settings menu), on unless switched off. */
 export const capsOn = (): boolean => {
@@ -42,8 +44,10 @@ export function guardFire(btn: HTMLButtonElement, check: () => GuardCheck, fire:
     btn.setAttribute('aria-description', t('Mit Schutzkappe: der erste Druck öffnet sie, der zweite löst aus'));
   }
   let armedAt = 0;
+  let liftedAt = -1e9;
   let armedFor = '';
   btn.addEventListener('click', () => {
+    if (performance.now() - liftedAt < COVER_PAUSE_MS) return;
     const c = check();
     if (c.block) {
       flash(btn, c.block);
@@ -58,7 +62,10 @@ export function guardFire(btn: HTMLButtonElement, check: () => GuardCheck, fire:
       clearTimeout(shutTimer);
       shutTimer = setTimeout(shut, COVER_S * 1000);
     }
-    if (lifted) audio.click();
+    if (lifted) {
+      liftedAt = now;
+      audio.click();
+    }
     if (lifted && !c.warn) return;
     if (c.warn && !(armedFor === c.warn && now - armedAt < ARM_S * 1000)) {
       armedAt = now;

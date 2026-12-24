@@ -34,7 +34,7 @@ import {
 } from '@tk/shared';
 import { net } from '../../net.js';
 import { btnState, tubeTag } from '../../widgets/btn-state.js';
-import { aimWarning, guardFire } from '../../widgets/fire-guard.js';
+import { aimWarning, capsOn, guardFire } from '../../widgets/fire-guard.js';
 import { isFriendlyContact } from '../../widgets/friendly.js';
 import { store } from '../../store.js';
 import type { Station } from '../../screens/game.js';
@@ -377,8 +377,10 @@ export function fireControlStation(): Station {
   // One click, one torpedo: a double click (or a bouncing key) within the debounce counts once.
   // Registered before the guard, so the guard never sees the second click.
   let fireClickAt = -1e9;
+  let coverShut = false;
   q<HTMLButtonElement>('#fire').addEventListener('click', (e) => {
     const now = performance.now();
+    coverShut = capsOn() && !q('#fire').classList.contains('uncapped');
     if (now - fireClickAt < FIRE_DEBOUNCE_MS) e.stopImmediatePropagation();
     else fireClickAt = now;
   });
@@ -405,6 +407,11 @@ export function fireControlStation(): Station {
       ...(salvo > 1 ? { salvo, spread: Math.max(0, Math.min(10, Number(q<HTMLInputElement>('#t-spread').value) || 0)) } : {}),
     });
   }, true);
+  // That press only lifted the cover: the next one may follow at once (the guard drops a double click).
+  // With a doubt on the button the full pause stays, so that it can be read
+  q<HTMLButtonElement>('#fire').addEventListener('click', () => {
+    if (coverShut && q('#fire').classList.contains('uncapped') && !q('#fire').dataset.guard) fireClickAt = -1e9;
+  });
   el.querySelectorAll('input:not([type=range]):not([type=checkbox])').forEach((i) => i.addEventListener('keydown', (e) => e.stopPropagation()));
   // Wires: steer the running torpedoes in small or big steps; a click on the name selects it
   onTap(q('#wires'), '[data-steer]', (b) => {

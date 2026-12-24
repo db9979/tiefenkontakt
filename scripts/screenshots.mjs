@@ -175,7 +175,7 @@ async function tutorial(tab) {
   await waitFor('contact', () => tab.ev(`!!__tk.store.snap?.contacts.some((c) => c.label === 'S1')`), 30_000);
   await tab.ev(`__tk.store.selected = 'S1'; true`);
   log('tutorial: listening (3 sim-minutes)');
-  await waitFor('bearing watched', () => tab.ev(`/Kurswechsel/.test(${step})`), 120_000, 1000);
+  await waitFor('bearing watched', () => tab.ev(`/Kurswechsel/.test(${step})`), 260_000, 1000);
   await tab.shot('02-horchraum-wasserfall');
   // Second leg away from the target, across the line of sight
   await tab.ev(`__tk.net.send({ t: 'order', speedKn: 5, heading: 210 }); true`);

@@ -19,7 +19,7 @@ export const chapterSub = `
 <tr><td>4</td><td>Zentrale</td><td>Der Platz des Kommandanten: Koppeltisch mit Wegpunkten und darunter das Tiefenprofil mit Sprungschicht und Grund (Klick = Tiefe); Kacheln für Tiefe, Trimm, Batterie (mit Reichweite bei dieser Fahrt) und Schnorchel; Tiefe befehlen (Sehrohrtiefe, 60 m, über/unter die Schicht, größte Tiefe); Befehle (Alarmtauchen, Schnorcheln, Ruhe im Boot, Gefechtsstationen, Echolot, Notanblasen); Navigation mit Echolot, Bootszustand, Tiefenalarme, Minen.</td></tr>
 </table>
 ${pair(shot('ui-u-horchraum.jpg', 'Bild 3 · Horchraum: Wasserfall, LOFAR und DEMON, Auswertung und Kontaktliste.'), shot('ui-u-sehrohr.jpg', 'Bild 4 · Sehrohr mit Strichplatte; rechts die Messwerte.'))}
-${pair(shot('ui-u-feuer.jpg', 'Bild 5 · Feuerleitung: Lagebild, TMA und Torpedoprogrammierung.'), shot('ui-u-tauch.jpg', 'Zentrale unter rotem Licht: Koppeltisch, Tiefenprofil, Befehle.'))}
+${pair(shot('ui-u-feuer.jpg', 'Bild 5 · Feuerleitung: Lagebild, TMA und Torpedoprogrammierung.'), shot('ui-u-tauch.jpg', 'Zentrale: Koppeltisch, Tiefenprofil, Befehle.'))}
 <h2>Der Ablauf eines Angriffs</h2>
 <ol>
 <li><b>Horchen:</b> langsam (3–5 kn) und tief fahren. Im Wasserfall erscheint eine Spur; Klick wählt den Kontakt.</li>
