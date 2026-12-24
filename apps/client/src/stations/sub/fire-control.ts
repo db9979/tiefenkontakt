@@ -34,12 +34,12 @@ import {
 } from '@tk/shared';
 import { net } from '../../net.js';
 import { btnState, tubeTag } from '../../widgets/btn-state.js';
-import { guardFire } from '../../widgets/fire-guard.js';
+import { aimWarning, guardFire } from '../../widgets/fire-guard.js';
 import { isFriendlyContact } from '../../widgets/friendly.js';
 import { store } from '../../store.js';
 import type { Station } from '../../screens/game.js';
 import { renderContactList } from '../../widgets/contact-list.js';
-import { COL, fitCanvas, h, km, kn, setHtml, setRows, tdeg1, tdeg3 } from '../../widgets/format.js';
+import { COL, fitCanvas, h, km, kn, setHtml, setRows, setText, tdeg1, tdeg3 } from '../../widgets/format.js';
 import { Plot } from '../../widgets/plot.js';
 import { courseAction, torpedoAction } from '../../widgets/actions.js';
 import { decoy } from '../../widgets/emergency.js';
@@ -154,7 +154,7 @@ export function fireControlStation(): Station {
           <label title="Suchkopf ein nach"><span class="dim">SUCHKOPF</span><input id="t-en" type="number" value="2000" step="250"><span class="u">M</span></label>
           <label><span class="dim">SUCHTIEFE</span><input id="t-dep" type="number" value="15" step="5"><span class="u">M</span></label>
           <label title="Suchmodus"><span class="dim">MODUS</span><select id="t-mode"><option value="passive">PASSIV</option><option value="active">AKTIV</option><option value="wake" hidden title="Kielwassertorpedo: quer hinter das Ziel schießen; läuft die Hecksee hoch, Täuschkörper wirken nicht">KIELWASSER</option></select><span class="u"></span></label>
-          <label><span class="dim">SCHUSSKURS</span><input id="t-hdg" type="number" min="0" max="359" placeholder="—"><span class="u">°</span></label>
+          <label id="t-hdg-l"><span class="dim" id="t-hdg-t">SCHUSSKURS</span><input id="t-hdg" type="number" min="0" max="359" placeholder="—"><span class="u">°</span></label>
           <label title="Fächerwinkel zwischen zwei Torpedos"><span class="dim">FÄCHER</span><input id="t-spread" type="number" min="0" max="10" step="0.5" value="3"><span class="u">°</span></label>
           <div class="lbl"><span class="dim">SALVE</span><span class="seg" id="t-salvo">${Array.from({ length: SALVO_MAX }, (_, i) => `<button data-salvo="${i + 1}">${i + 1}</button>`).join('')}</span></div>
           <div class="lbl"><span id="t-spread-auto" class="dim"></span></div>
@@ -183,12 +183,22 @@ export function fireControlStation(): Station {
         aim: store.realism === 'profi' ? (hdg, enableAfter) => {
           q<HTMLInputElement>('#t-hdg').value = String(Math.round(trueDeg(hdg)) % 360);
           q<HTMLInputElement>('#t-en').value = String(Math.round(enableAfter / 250) * 250);
+          aimedAt = cur()?.label;
           q<HTMLButtonElement>('#fire').focus();
         } : undefined,
       }),
     ],
   });
 
+
+  /**
+   * The contact the torpedo course in the field was computed for; undefined for an empty field or a
+   * course the player typed himself (that one is his, whatever contact he picks). With another
+   * contact picked the course would send the fish after the old one: marked, and FEUER asks.
+   */
+  let aimedAt: string | undefined;
+  q<HTMLInputElement>('#t-hdg').addEventListener('input', () => (aimedAt = undefined));
+  const aimMismatch = (c: Contact | undefined): string | undefined => aimWarning(aimedAt, c?.label);
 
   // Salvo: how many fish, and the angle between them (default from the target's size at range and the TMA error)
   let salvo = 1;
@@ -324,7 +334,10 @@ export function fireControlStation(): Station {
     // Two-speed run: aim with the mean speed out to the target
     const sp = speeds();
     const hdg = interceptHeading(s.own, mode() === 'wake' ? sp.speedKn : twoSpeedMeanKn(sp.transitKn, sp.speedKn, enableAfter, rng), sol, s.time);
-    if (hdg !== undefined) q<HTMLInputElement>('#t-hdg').value = String(Math.round(trueDeg(hdg)) % 360);
+    if (hdg !== undefined) {
+      q<HTMLInputElement>('#t-hdg').value = String(Math.round(trueDeg(hdg)) % 360);
+      aimedAt = c?.label;
+    }
     q<HTMLInputElement>('#t-en').value = String(enableAfter);
     if (!spreadTouched && c) {
       const fan = defaultSpreadDeg(rng, evaluateSolution(sol, c.history, store.ownTrack).rmsDeg);
@@ -339,12 +352,15 @@ export function fireControlStation(): Station {
     if (now - fireClickAt < FIRE_DEBOUNCE_MS) e.stopImmediatePropagation();
     else fireClickAt = now;
   });
-  // Fire asks twice on a weak (below 50 %) or missing solution, or with our own ship as the target
+  // Fire asks twice on a weak (below 50 %) or missing solution, with our own ship as the target, or
+  // when the course in the field was computed for another contact
   guardFire(q<HTMLButtonElement>('#fire'), () => {
     if (q<HTMLInputElement>('#t-hdg').value === '') return { block: 'KEIN SCHUSSKURS' };
     const c = cur();
     const s = store.snap;
     if (c && s && isFriendlyContact(c, s)) return { warn: 'EIGENES SCHIFF' };
+    const other = aimMismatch(c);
+    if (other) return { warn: other };
     const qual = solQuality(c);
     // A fixed text: the guard confirms only the same warning, and the Güte moves with every bearing
     if (qual < FIRE_Q_MIN) return { warn: `GÜTE UNTER ${FIRE_Q_MIN} %` };
@@ -414,9 +430,15 @@ export function fireControlStation(): Station {
         const tag = tubeTag(lo.tubes);
         const ready = lo.tubes.some((t) => t.loaded);
         const qNow = Math.round(solQuality(c));
-        btnState(fireBtn, ready && c && sol && qNow < FIRE_Q_MIN ? { label: `GÜTE ${qNow} %`, tone: 'warn' } : tag);
+        const other = aimMismatch(c);
+        btnState(fireBtn, ready && other ? { label: other, tone: 'warn' } : ready && c && sol && qNow < FIRE_Q_MIN ? { label: `GÜTE ${qNow} %`, tone: 'warn' } : tag);
       }
       q('#fire-why').style.display = block ? '' : 'none';
+      // A course left over from another contact: its field says whose it is
+      const stale = aimMismatch(c);
+      setText(q('#t-hdg-t'), stale ?? 'SCHUSSKURS');
+      q('#t-hdg-t').className = stale ? 'amber' : 'dim';
+      q('#t-hdg-l').title = stale ? `Schusskurs für ${aimedAt} gerechnet, gewählt ist ${c!.label}: „Lösung übernehmen“ rechnet ihn neu` : '';
       el.querySelectorAll<HTMLButtonElement>('[data-salvo]').forEach((b) => b.classList.toggle('on', Number(b.dataset.salvo) === salvo));
       q<HTMLInputElement>('#t-spread').disabled = salvo === 1;
       // Wake homers (east SSN): in the mode list with the count left

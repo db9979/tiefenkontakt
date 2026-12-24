@@ -112,6 +112,16 @@ export const EN_UX: [string, string][] = [
   ['Wegpunkte setzen: Klick auf die Karte hängt einen an, Ziehen verschiebt, Rechtsklick auf einen Punkt für Fahrt, Tiefe, Löschen', 'Set waypoints: a click on the chart appends one, drag moves it, right-click a point for speed, depth, delete'],
   ['Route fahren: der Rudergänger steuert Wegpunkt für Wegpunkt ab. Kurs von Hand schaltet ab', 'Follow route: the helmsman steers waypoint by waypoint. A course by hand switches it off'],
   ['Vorausvektor: wo das Schiff in N Minuten steht (Klick schaltet die Dauer um)', 'Lead vector: where the ship will be in N minutes (click changes the time)'],
+  ['KEINE VERBINDUNG · BEFEHL NICHT GESENDET', 'NO CONNECTION · ORDER NOT SENT'],
+  // Shadowing briefing (weapons tight), refusals and the lost match
+  ['Lofotenbecken, Waffen gesperrt: Kontakt zum Konvoi aus höchstens 12 km halten und melden', 'Lofoten Basin, weapons tight: hold contact with the convoy from within 12 km and report'],
+  ['Langsam (unter 5 kn) und unter der Schicht horchen, den Konvoi suchen', 'Go slow (below 5 kn) and listen below the layer, search for the convoy'],
+  ['Auf höchstens 12 km heran und den Kontakt halten, ohne selbst gehört zu werden', 'Close to within 12 km and hold the contact without being heard yourself'],
+  ['Alle 15 Minuten auf Sehrohrtiefe, Mast ausfahren und die Lage funken', 'Every 15 minutes go to periscope depth, raise the mast and radio a report'],
+  ['Du gehörst zu dieser Partie: Zuschauen geht erst nach dem Ende', 'You belong to this match: you can only watch once it is over'],
+  ['Zu viele Partien von deinem Anschluss', 'Too many matches from your connection'],
+  ['Die Partie musste wegen eines Serverfehlers beendet werden', 'The match had to be ended because of a server error'],
+  ['Zu viele Fehlversuche für dieses Konto, warte zehn Minuten', 'Too many failed attempts for this account, wait ten minutes'],
 ];
 
 // The strait goal names the strait's true direction (briefing.ts, compassStem)
@@ -198,4 +208,11 @@ export const EN_UX_PHRASES: [RegExp, string][] = [
   [/^Kampagne: /, 'Campaign: '],
   [/^AN BORD: /, 'ABOARD: '], [/ · WERTUNG (\d+)/, ' · RATING $1'], [/ UHR\b/, ''], [/AKTIVSONAR/g, 'ACTIVE SONAR'],
   [/^Gegner: KI VETERAN/, 'Enemy: AI VETERAN'],
+  // Torpedo course left over from another contact
+  [/^KURS FÜR (\S+)/, 'COURSE FOR $1'], [/^Schusskurs für (\S+) gerechnet, gewählt ist (\S+): „Lösung übernehmen“ rechnet ihn neu$/, 'Firing course computed for $1, but $2 is selected: “Use solution” computes it anew'],
+  [/^GESTOPPT: EREIGNIS$/, 'STOPPED: EVENT'], [/^Gestoppt: Ereignis$/, 'Stopped: event'],
+  [/^Eskorte: 1 Geleitschiff mit Schleppsonar, Hubschrauber und U-Jagd-Raketen$/, 'Escort: 1 escort ship with towed array, helicopter and ASW rockets'],
+  [/^Eskorte: 1 Geleitschiff mit Schleppsonar und U-Jagd-Raketen$/, 'Escort: 1 escort ship with towed array and ASW rockets'],
+  [/^Eskorte: (\d+) Geleitschiffe mit Schleppsonar, Hubschrauber und U-Jagd-Raketen$/, 'Escort: $1 escort ships with towed array, helicopter and ASW rockets'],
+  [/^Eskorte: (\d+) Geleitschiffe mit Schleppsonar und U-Jagd-Raketen$/, 'Escort: $1 escort ships with towed array and ASW rockets'],
 ];

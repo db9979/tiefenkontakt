@@ -19,16 +19,9 @@ const RE_ARM_S = 120;
 /** Low: below this height (m) the aircraft is low enough to see a mast wake. */
 const LOW_M = 1500;
 
-/** Same pseudo-random range error the chart uses for an eye-only sighting (air-symbols.ts). */
-function hash(id: string): number {
-  let x = 2166136261;
-  for (let i = 0; i < id.length; i++) x = Math.imul(x ^ id.charCodeAt(i), 16777619);
-  return ((x >>> 0) % 1000) / 1000;
-}
-
 export interface AirThreat {
   plane: PlaneView;
-  /** Estimated range (m): by eye about ±25 %. */
+  /** Estimated range (m): by eye about ±25 % (the server blurs it). */
   range: number;
   /** "HUBSCHR. 081° ~0,6 KM · NIEDRIG" */
   text: string;
@@ -41,8 +34,7 @@ export function airThreat(s: Snapshot): AirThreat | undefined {
     if (p.side === 'friend' || p.side === 'neutral' || p.kind === 'airliner') continue;
     if (!p.via.includes('visual') && !p.via.includes('radar')) continue;
     if (p.x === undefined || p.y === undefined) continue;
-    const err = p.rough ? 1 + 0.5 * (hash(p.id) - 0.5) : 1;
-    const range = Math.hypot(p.x - s.own.x, p.y - s.own.y) * err;
+    const range = Math.hypot(p.x - s.own.x, p.y - s.own.y);
     if (range > ALARM_M || (best && best.range <= range)) continue;
     const km = range / 1000;
     const kmTxt = km < 10 ? km.toFixed(1).replace('.', ',') : String(Math.round(km));

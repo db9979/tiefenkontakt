@@ -50,6 +50,14 @@ export function guardFire(btn: HTMLButtonElement, check: () => GuardCheck, fire:
   });
 }
 
+/**
+ * A torpedo course computed for contact `aimedAt` while `target` is the one picked now: the text to
+ * warn with. Nothing for a course typed by hand (aimedAt undefined) or with no contact picked.
+ */
+export function aimWarning(aimedAt: string | undefined, target: string | undefined): string | undefined {
+  return aimedAt && target && aimedAt !== target ? `KURS FÜR ${aimedAt}` : undefined;
+}
+
 function flash(btn: HTMLButtonElement, text: string): void {
   btn.dataset.guard = '1';
   btnState(btn, { label: text, tone: 'empty', force: true });
