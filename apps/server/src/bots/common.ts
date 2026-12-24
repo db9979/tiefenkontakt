@@ -52,7 +52,7 @@ export const SKILL = {
     harbourKn: [7, 7], harbourDeep: 60, harbourFan: 1,
   },
   normal: {
-    think: 2, subThink: 2, tmaQuality: 52, salvo: 2, pack: true, reactS: 15, aimErr: 150, air: true, fireRate: 1.3, pingDuty: 120,
+    think: 2, subThink: 2, tmaQuality: 48, salvo: 2, pack: true, reactS: 15, aimErr: 150, air: true, fireRate: 1.3, pingDuty: 120,
     torpReactS: 0, evadeS: 90, decoys: 1, crossLayer: true, silentS: 300, pingSe: 25, wakeSide: true, vary: 0,
     learnPing: 0.5, learnRadarS: 200, learnLayer: 30, learnSlow: 0.8, straitKn: [4, 7], straitUnder: 30,
     harbourKn: [4, 7], harbourDeep: 120, harbourFan: 2,

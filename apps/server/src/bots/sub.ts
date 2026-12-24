@@ -49,9 +49,10 @@ const LEG_MIN_S = 120;
 /**
  * Shoot and scoot: this long turning away deep after a salvo before the attack goes on (s). At
  * 180 s the boats lost the convoy after each salvo (arena 4 seeds x 15, groenland/schelf/fjord:
- * escorts 78 % -> 63 % at 120 s, see also SUB_TORPEDO_EVADE_S in index.ts).
+ * escorts 78 % -> 63 % at 120 s, see also SUB_TORPEDO_EVADE_S in index.ts). Two against two
+ * (package 6): 120 s escorts 42:18 on those three maps, 60 s with a slightly earlier shot 27:33.
  */
-const SCOOT_S = 120;
+const SCOOT_S = 60;
 /** Escorts about: TMA legs this far off the line of sight (deg) and this fast (kn) while the plot needs them. */
 const HUNTED_LEG_DEG = 65;
 const HUNTED_LEG_KN = 5;

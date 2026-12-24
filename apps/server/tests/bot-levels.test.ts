@@ -30,10 +30,10 @@ function setup(skill: BotSkill, roles = {}) {
 }
 
 describe('AI levels (KI-STUFE)', () => {
-  it('NORMAL keeps the values the bots had before the levels', () => {
+  it('NORMAL keeps its tuned values', () => {
     expect(PACE.normal).toEqual({ classifyS: 90, legs: 2, legS: 90, settleS: 30, prosecuteS: 120, fixes: 2 });
     const k = SKILL.normal;
-    expect([k.tmaQuality, k.salvo, k.aimErr, k.fireRate, k.pingDuty, k.think, k.subThink]).toEqual([52, 2, 150, 1.3, 120, 2, 2]);
+    expect([k.tmaQuality, k.salvo, k.aimErr, k.fireRate, k.pingDuty, k.think, k.subThink]).toEqual([48, 2, 150, 1.3, 120, 2, 2]);
     expect([k.torpReactS, k.evadeS, k.decoys, k.crossLayer, k.silentS, k.pingSe, k.wakeSide, k.vary]).toEqual([0, 90, 1, true, 300, 25, true, 0]);
     expect([k.learnPing, k.learnRadarS, k.learnLayer, k.learnSlow]).toEqual([0.5, 200, 30, 0.8]);
     expect([k.straitKn, k.straitUnder, k.harbourKn, k.harbourDeep, k.harbourFan]).toEqual([[4, 7], 30, [4, 7], 120, 2]);

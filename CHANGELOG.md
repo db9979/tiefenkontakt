@@ -40,6 +40,8 @@ Abschnitt dieser Datei und das Docker-Image `ghcr.io/db9979/tiefenkontakt:X.Y.Z`
 - Radarechos verblassen jetzt ganz; der Sandkasten-Kasten schob den Spielschirm zur Seite; abgeschnittene Texte bei
   1024 Pixeln Breite (Batterie, Fahrt, Jäger, Kontaktknöpfe) sind vollständig.
 - KI-U-Boote begrenzen die Laufstrecke ihrer Torpedos, wenn hinter dem Ziel neutrale Schiffe bekannt sind.
+- Ausgleich NORMAL gegen NORMAL bei zwei gegen zwei: Startlagen in Grönland, Schelf, Fjord und Meerenge angepasst,
+  KI-U-Boote kehren nach dem Schuss schneller zum Angriff zurück (Geleit gewinnt etwa die Hälfte statt 61 %).
 
 ### Sicherheit
 - Eine fehlerhafte Anfrage, ein defektes Cookie oder ein kaputtes WebSocket-Paket beendete den Server für alle. Fehler
