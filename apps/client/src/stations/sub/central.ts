@@ -2,7 +2,7 @@ import { CLASSES, NM, PERISCOPE_DEPTH, REGIONS, cavitationSpeedAt, regionToGeo, 
 import { navErrorText } from '../../widgets/plot-marks.js';
 import { net } from '../../net.js';
 import { btnState, depthBtn } from '../../widgets/btn-state.js';
-import { guardFire } from '../../widgets/fire-guard.js';
+import { capsOn, guardFire } from '../../widgets/fire-guard.js';
 import { store } from '../../store.js';
 import type { Station } from '../../screens/game.js';
 import { clock, h, latLon, setHtml, tdeg3 } from '../../widgets/format.js';
@@ -103,7 +103,7 @@ export function centralStation(): Station {
   q<HTMLButtonElement>('#c-air [data-crash]').onclick = () => crashDive();
   q<HTMLButtonElement>('#snort').onclick = () => net.send({ t: 'toggle', what: 'snorkel', on: !store.snap?.own.snorkel });
   // Emergency blow: loud and irreversible, so it asks for a second press
-  guardFire(q<HTMLButtonElement>('[data-cmd="blow"]'), () => ({ warn: 'WIRKLICH ANBLASEN' }), () => net.send({ t: 'blow' }));
+  guardFire(q<HTMLButtonElement>('[data-cmd="blow"]'), () => (capsOn() ? {} : { warn: 'WIRKLICH ANBLASEN' }), () => net.send({ t: 'blow' }), true);
   el.querySelectorAll<HTMLButtonElement>('[data-cmd]:not([data-cmd="blow"])').forEach((b) => (b.onclick = () => {
     const o = store.snap?.own;
     if (!o) return;

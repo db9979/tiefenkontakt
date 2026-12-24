@@ -10,7 +10,9 @@ import { isKey } from '../widgets/keys.js';
 import { touchable } from '../widgets/touch.js';
 import { easeAngle, ownNow } from '../widgets/smooth.js';
 import { depthAlarms } from '../widgets/depth-alarm-ui.js';
-import { holdRepeat, numberField, parseCourse, parseDepth } from '../widgets/fine-entry.js';
+import { audio } from '../audio.js';
+import { telegraphDial } from '../widgets/telegraph.js';
+import { holdRepeat, numberField, parseCourse, parseDepth, wheelSteps } from '../widgets/fine-entry.js';
 import { orderedRudder, telegraphOf, type TelStep } from './helm-tel.js';
 
 let TELEGRAPH: TelStep[] = telegraphOf('ssk');
@@ -78,18 +80,8 @@ const HELM_CSS = `<style>
 .hm-rud{position:relative;height:6px;margin:3px 0 2px;background:var(--track);border-radius:1px}
 .hm-rud b{position:absolute;left:50%;top:-1px;bottom:-1px;width:1px;background:var(--dim)}
 .hm-rud i{position:absolute;top:-2px;bottom:-2px;width:2px;margin-left:-1px;background:var(--c-data)}
-.hm-telcap{display:flex;justify-content:space-between;font-size:var(--fs-cap);color:var(--dim);letter-spacing:0.08em;margin:6px 0 2px}
-.hm-tel{display:grid;grid-template-columns:repeat(var(--n,8),minmax(26px,1fr));gap:0}
-.hm-tel button{min-height:24px;padding:0;border-radius:0;margin-left:-1px;font-size:var(--fs-cap);letter-spacing:0;overflow:hidden;text-overflow:clip;white-space:nowrap}
-.hm-tel button:first-child{margin-left:0;border-radius:3px 0 0 3px}
-.hm-tel button:last-child{border-radius:0 3px 3px 0}
-.hm-tel button.ast{color:var(--c-attn)}
-.hm-tel button.stop{color:var(--c-data)}
-.hm-tel button.made{background:rgba(93,202,165,0.28);color:var(--g2)}
-.hm-tel button.made.ast{background:rgba(250,199,117,0.22);color:var(--amber)}
-.hm-tel button.made.stop{background:rgba(159,225,203,0.16)}
-.hm-tel button.ord{position:relative;z-index:1;box-shadow:inset 0 0 0 2px var(--c-attn)}
-.hm-tel button.ord.near{box-shadow:inset 0 0 0 1px var(--c-attn)}
+.hm-tel{margin-top:2px;cursor:grab;touch-action:none}
+.hm-tel:active{cursor:grabbing}
 .hm-ord{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px;align-items:center;margin-top:4px}
 .hm-ord button{padding:2px 8px}
 .hm-num{width:4.6em;min-width:0;padding:1px 5px;text-align:right;color:var(--c-attn)}
@@ -109,9 +101,6 @@ const HELM_CSS = `<style>
 .hm-tiles{flex-direction:row;width:100%}
 .hm-tile{flex:1 1 0}
 }
-html[data-theme='light'] .hm-tel button.made{background:#cfe9df;color:#0d3a2c}
-html[data-theme='light'] .hm-tel button.made.ast{background:#f6e2b8;color:#6e4000}
-html[data-theme='light'] .hm-tel button.made.stop{background:#e2ebe7}
 </style>`;
 
 /** Helm: compass rose for the course, instrument tiles, engine telegraph strip (ahead and astern), depth. Visible on every station. */
@@ -119,7 +108,7 @@ export function mountHelm(el: HTMLElement) {
   el.innerHTML = `${HELM_CSS}
     <div class="hd"><span>Ruderstand<span id="h-ship" class="h-ship"></span></span></div>
     <div class="hm-top">
-      <canvas id="h-compass" style="cursor:pointer" title="Klicken oder ziehen, um den Kurs zu setzen"></canvas>
+      <canvas id="h-compass" style="cursor:pointer" title="Klicken oder ziehen setzt den Kurs, das Mausrad dreht ihn um 1° (mit Umschalt 5°)"></canvas>
       <div class="hm-tiles">
         <div class="hm-tile"><div class="l">KURS</div><div class="v" id="h-hdg"></div><div class="o" id="h-hdg-o"></div></div>
         <div class="hm-tile"><div class="l">FAHRT</div><div class="v" id="h-spd"></div><div class="o" id="h-spd-o"></div></div>
@@ -131,8 +120,7 @@ export function mountHelm(el: HTMLElement) {
       <span class="hm-ent"><span class="dim">KURS</span><input id="h-cnum" class="hm-num" type="text" inputmode="numeric" maxlength="4" autocomplete="off" title="Rechtweisenden Kurs eintippen (0–360), Enter befiehlt ihn" aria-label="Befohlener Kurs in Grad"><span class="dim">°</span></span>
       <button id="h-stb" title="Kurs 1° nach Steuerbord (halten: weiter)">+1°</button>
     </div>
-    <div class="hm-telcap"><span><span aria-hidden="true">◂ </span><span>ZURÜCK</span></span><span><span>VORAUS</span><span aria-hidden="true"> ▸</span></span></div>
-    <div class="hm-tel" id="h-tel" role="group" aria-label="Maschinentelegraf"></div>
+    <div class="hm-tel" id="h-tel" role="group" aria-label="Maschinentelegraf" title="Hebel ziehen, Feld anklicken oder Mausrad drehen. Bernstein: befohlen, grün: gelaufen"></div>
     <div class="hm-ord">
       <button id="h-slow" title="Fahrt 1 kn weniger">−1</button>
       <span id="h-ord"></span>
@@ -208,11 +196,30 @@ export function mountHelm(el: HTMLElement) {
   compass.addEventListener('pointercancel', release);
   compass.addEventListener('lostpointercapture', release);
 
-  q('#h-tel').addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-tel]');
+  // The telegraph rings when the order moves to another step
+  const speedOrder = throttle<number>((speedKn) => order({ speedKn }));
+  let rung = 0;
+  const dial = telegraphDial(q('#h-tel'), (v, done) => {
     const o = store.snap?.own;
-    if (b && o) order({ speedKn: telKn(Number(b.dataset.tel), o.cls) });
+    if (!o) return;
+    const step = telNearest(v, o.cls);
+    if (step !== rung) audio.telegraph();
+    rung = step;
+    speedOrder.push(v);
+    if (done) speedOrder.flush();
   });
+  const wheelTel = wheelSteps(60, 20);
+  q('#h-tel').addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const d = wheelTel(e.deltaY, e.timeStamp);
+    if (d) nudge({ speedKn: d });
+  }, { passive: false });
+  const wheelCourse = wheelSteps(40, 20);
+  compass.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const d = wheelCourse(e.deltaY, e.timeStamp);
+    if (d) stepCourse(d * (e.shiftKey ? 5 : 1));
+  }, { passive: false });
   q<HTMLButtonElement>('#h-slow').onclick = () => nudge({ speedKn: -1 });
   q<HTMLButtonElement>('#h-fast').onclick = () => nudge({ speedKn: 1 });
   const depthOrder = throttle<number>((depth) => order({ depth }));
@@ -238,9 +245,7 @@ export function mountHelm(el: HTMLElement) {
     if (telFor === cls) return;
     telFor = cls;
     TELEGRAPH = telegraphOf(cls);
-    const tel = q('#h-tel');
-    tel.style.setProperty('--n', String(TELEGRAPH.length));
-    tel.innerHTML = TELEGRAPH.map((st, i) => `<button data-tel="${i}" class="${i < 3 ? 'ast' : i === 3 ? 'stop' : ''}" title="${st.label}">${st.short}</button>`).join('');
+    dial.build(TELEGRAPH, TELEGRAPH.map((_, k) => telKn(k, cls)));
   };
   buildTel('ssk');
   dp.oninput = () => {
@@ -467,12 +472,14 @@ export function mountHelm(el: HTMLElement) {
       const ordI = telNearest(ordered, o.cls);
       const exact = Math.abs(telKn(ordI, o.cls) - ordered) < 0.5;
       const madeI = telNearest((o.sternway ? -1 : 1) * o.speedKn, o.cls);
-      q('#h-tel').querySelectorAll<HTMLButtonElement>('[data-tel]').forEach((b, i) => {
+      q('#h-tel').querySelectorAll<SVGElement>('[data-tel]').forEach((b, i) => {
         b.classList.toggle('made', i === madeI);
         b.classList.toggle('ord', i === ordI);
         b.classList.toggle('near', i === ordI && !exact);
         b.setAttribute('aria-pressed', String(i === ordI && exact));
       });
+      rung = ordI;
+      dial.show(ordered, (o.sternway ? -1 : 1) * o.speedKn);
       const name = telName(ordered, o.cls);
       // The step's name with its speed: "HALBE · 12 KN" (F30)
       setHtml(q('#h-ord'), `<span class="amber">${name ? `${t(name).toUpperCase()} · ${Math.abs(Math.round(ordered))} KN` : `${Math.abs(ordered)} KN ${ordered < 0 ? 'ZURÜCK' : 'VORAUS'}`}</span>`);

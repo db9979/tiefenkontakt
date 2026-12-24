@@ -22,6 +22,8 @@ export function btnState(b: HTMLElement | null | undefined, s: BtnState): void {
   // A guarded fire button showing its warning keeps it until the guard clears it
   if (b.dataset.guard && !s.force) return;
   if (s.on !== undefined) b.classList.toggle('on', s.on);
+  // A plain on/off button is drawn as a toggle switch
+  b.classList.toggle('sw', s.on !== undefined && s.label === undefined);
   const tag = s.label ?? (s.on === undefined ? '' : s.on ? 'AN' : 'AUS');
   const txt = tag ? t(tag) : '';
   if ((b.dataset.bst ?? '') !== txt) {

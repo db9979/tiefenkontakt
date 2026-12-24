@@ -115,3 +115,49 @@ body.phone-view .langbtn { display: none; }
 @media (max-height: 820px) { .lob-set .row { padding: 1px 0; } .lob-set .row select { padding-block: 2px; } .mbig canvas { max-height: 36vh; } .lob-cols.match .mcard { min-height: 74px; } .lob-sub { margin-top: 5px; } }
 .lob-btns { display: flex; gap: 6px; margin-top: 8px; }
 .lob-btns #ready { flex: 1; min-height: 44px; font-size: 1.0833rem; }
+
+/* ---- Engine telegraph (widgets/telegraph.ts) ---- */
+.tg { display: block; width: 100%; max-height: 112px; user-select: none; }
+.tg-case { fill: #0b1311; stroke: #3a4a45; }
+.tg [data-tel] { cursor: pointer; }
+.tg [data-tel] > path { fill: #101c19; stroke: #2f413b; }
+.tg [data-tel] > text { fill: var(--g2); font: 600 10.5px var(--mono, ui-monospace, Menlo, monospace); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.tg .ast > text { fill: #fac775; }
+.tg [data-tel]:hover > path { fill: #1a2f29; }
+.tg [data-tel]:focus-visible { outline: none; }
+.tg [data-tel]:focus-visible > path { stroke: #fac775; stroke-width: 2; }
+.tg .ord > path { fill: #4a3712; stroke: #fac775; }
+.tg .ord > text { fill: #ffe2ae; }
+.tg .ord.near > path { fill: #2a2110; }
+.tg .made:not(.ord) > path { fill: #1c4436; }
+.tg-made path { fill: #5dcaa5; }
+.tg-lever > * { fill: #e0a83e; stroke: #1c1304; stroke-width: 0.6; }
+.tg-hub { fill: #2a3532; stroke: #5a6b65; }
+.tg-lever, .tg-made { transition: transform 0.15s; }
+
+/* ---- Rotary knobs (widgets/knob.ts) ---- */
+.knob { position: relative; display: inline-block; width: 58px; height: 58px; cursor: grab; touch-action: none; }
+.knob.held { cursor: grabbing; }
+.knob svg { width: 100%; height: 100%; display: block; }
+.knob input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.kn-t path { stroke: var(--dim); stroke-width: 1; }
+.kn-b { fill: #1b2522; stroke: #4c5f58; }
+.kn-c { fill: #2c3936; stroke: #0b1110; stroke-width: 0.8; }
+.kn-p path { stroke: #fac775; stroke-width: 2.4; stroke-linecap: round; }
+.knob:has(:focus-visible) { outline: 2px solid var(--amber); border-radius: 50%; }
+.sub-fc .tma-sl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sub-fc .tma-sl .row { flex-direction: column; align-items: center; gap: 0; border: 0; padding: 0; }
+.sub-fc .tma-sl .row > * { white-space: nowrap; }
+.sub-fc .tma-sl .fine { grid-template-columns: auto auto auto; justify-content: center; gap: 4px; }
+
+/* ---- Toggle switches: every plain on/off button ---- */
+button.sw::before { content: ''; display: inline-block; width: 9px; height: 17px; margin-right: 7px; vertical-align: -4px; border-radius: 5px; border: 1px solid #55665f; flex: none;
+  background: linear-gradient(#c9d2ce, #7f8c87) 50% 100% / 7px 8px no-repeat, #060a09; }
+button.sw.on::before { border-color: var(--g); background: linear-gradient(#d8fff0, #5dcaa5) 50% 0 / 7px 8px no-repeat, #0c3527; }
+
+/* ---- Safety covers over the weapon buttons (fire-guard.ts) ---- */
+button.capped { position: relative; }
+button.capped::before { content: ''; position: absolute; inset: 0; border-radius: 2px; pointer-events: none; transform-origin: 50% 0; transition: transform 0.18s, opacity 0.18s;
+  background: linear-gradient(180deg, rgba(255, 170, 160, 0.34), rgba(200, 40, 30, 0.12) 30%, rgba(150, 20, 15, 0.22)), repeating-linear-gradient(135deg, rgba(220, 60, 45, 0.2) 0 6px, transparent 6px 12px); border: 1px solid #c9493c; border-top-width: 3px; }
+button.capped.uncapped::before { transform: perspective(120px) rotateX(82deg); opacity: 0.9; }
+body.nocaps button.capped::before { display: none; }

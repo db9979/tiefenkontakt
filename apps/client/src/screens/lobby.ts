@@ -165,8 +165,8 @@ export function lobbyScreen(root: HTMLElement, me: { playerId: string; callsign:
         </div></div>
         <div class="lob-col">
           <div class="grid2">
-        <div class="panel"><div class="hd team-w"><span>Westbund · Geleitschutz</span><button data-switch="west">Wechseln</button></div>${team('west')}</div>
-        <div class="panel"><div class="hd team-e"><span>Ostpakt · Wolfsrudel</span><button data-switch="east">Wechseln</button></div>${team('east')}</div>
+        <div class="panel"><div class="hd team-w"><span>Westbund</span><button data-switch="west">Wechseln</button></div><div class="dim">GELEITSCHUTZ</div>${team('west')}</div>
+        <div class="panel"><div class="hd team-e"><span>Ostpakt</span><button data-switch="east">Wechseln</button></div><div class="dim">WOLFSRUDEL</div>${team('east')}</div>
       </div>
           <div class="panel"><div class="hd"><span>Deine Schiffsklasse</span>${mine?.crewOf ? '<button id="own-ship">Eigenes Schiff führen</button>' : ''}</div>
           ${mine?.crewOf ? '<div class="dim" style="margin-bottom:6px">DU FÄHRST ALS BESATZUNG MIT. ALLE AN BORD KÖNNEN JEDE STATION BEDIENEN.</div>' : ''}

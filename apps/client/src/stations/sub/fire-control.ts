@@ -43,6 +43,7 @@ import { COL, fitCanvas, h, km, kn, setHtml, setRows, setText, tdeg1, tdeg3 } fr
 import { Plot } from '../../widgets/plot.js';
 import { courseAction, torpedoAction } from '../../widgets/actions.js';
 import { decoy } from '../../widgets/emergency.js';
+import { mountKnobs } from '../../widgets/knob.js';
 import { fillBox } from '../../widgets/fill.js';
 import { priorFor } from '../../widgets/speed-prior.js';
 import { measuredRangeFor, rangeMarkAge } from '../../widgets/range-mark.js';
@@ -148,9 +149,9 @@ export function fireControlStation(): Station {
         <div class="row" id="stadi-row" style="display:none" title="Vom Sehrohr übernommene Stadimeter-Entfernung, 60 s gültig. Falsche Klasse oder Masthöhe, falsche Entfernung"><span class="dim">STADIMETER</span><span id="v-stadi"></span><button id="stadi-take" style="display:none;padding:0 6px;min-height:0" title="Stadimeter-Entfernung in die Lösung übernehmen: auf die letzte Peilung, Kurs und Fahrt bleiben">Übernehmen</button></div>
         <div class="row" id="ekel-row" style="display:none"><span class="dim">EKELUND</span><span id="v-ekel"></span><button id="ekel-take" style="display:none" title="Ekelund-Entfernung übernehmen">Übernehmen</button></div>
         <div class="tma-sl">
-          <div><div class="row"><span class="dim">ENTFERNUNG</span><b id="v-rng"></b></div><div class="fine">${fineBtn('rng', -1)}<input id="s-rng" type="range" min="0" max="${RANGE_NOTCHES}" step="1" aria-label="Entfernung">${fineBtn('rng', 1)}</div></div>
-          <div><div class="row"><span class="dim">ZIELKURS</span><b id="v-crs"></b></div><div class="fine">${fineBtn('crs', -1)}<input id="s-crs" type="range" min="0" max="359" step="1" aria-label="Zielkurs">${fineBtn('crs', 1)}</div></div>
-          <div><div class="row"><span class="dim">ZIELFAHRT</span><b id="v-spd"></b></div><div class="fine">${fineBtn('spd', -1)}<input id="s-spd" type="range" min="0" max="30" step="0.1" aria-label="Zielfahrt">${fineBtn('spd', 1)}</div></div>
+          <div><div class="row"><span class="dim">ENTFERNUNG</span><b id="v-rng"></b></div><div class="fine">${fineBtn('rng', -1)}<input id="s-rng" type="range" data-knob="1" data-wheel="4" min="0" max="${RANGE_NOTCHES}" step="1" aria-label="Entfernung">${fineBtn('rng', 1)}</div></div>
+          <div><div class="row"><span class="dim">ZIELKURS</span><b id="v-crs"></b></div><div class="fine">${fineBtn('crs', -1)}<input id="s-crs" type="range" data-knob="round" min="0" max="359" step="1" aria-label="Zielkurs">${fineBtn('crs', 1)}</div></div>
+          <div><div class="row"><span class="dim">ZIELFAHRT</span><b id="v-spd"></b></div><div class="fine">${fineBtn('spd', -1)}<input id="s-spd" type="range" data-knob="1" min="0" max="30" step="0.1" aria-label="Zielfahrt">${fineBtn('spd', 1)}</div></div>
         </div>
         <div class="row fc-prior" title="Fahrtbereich aus Klassifizierung, DEMON-Wellendrehzahl und Handelsschiff-Tonalen: Auto-TMA sucht nur darin. Liegt die Lösung an der Grenze, bestimmen die Peilungen die Fahrt nicht"><span class="dim">FAHRTBEREICH</span><span id="v-prior"></span></div>
         <div class="row fc-qrow"><span><span class="dim">GÜTE / FEHLER</span> <span id="v-q"></span></span><span><span class="dim">LÖSUNG ALTER</span> <span id="v-age"></span></span></div>
@@ -178,6 +179,7 @@ export function fireControlStation(): Station {
     </div>
   </div>`);
   const q = <T extends HTMLElement>(s: string) => el.querySelector<T>(s)!;
+  mountKnobs(el);
   /** The run preset: transit until the seeker opens, then the attack speed (one speed: both equal). */
   const speeds = (): { transitKn: number; speedKn: number } => {
     const [a, b] = q<HTMLSelectElement>('#t-spd').value.split('/').map(Number);
@@ -402,7 +404,7 @@ export function fireControlStation(): Station {
       ...speeds(),
       ...(salvo > 1 ? { salvo, spread: Math.max(0, Math.min(10, Number(q<HTMLInputElement>('#t-spread').value) || 0)) } : {}),
     });
-  });
+  }, true);
   el.querySelectorAll('input:not([type=range]):not([type=checkbox])').forEach((i) => i.addEventListener('keydown', (e) => e.stopPropagation()));
   // Wires: steer the running torpedoes in small or big steps; a click on the name selects it
   onTap(q('#wires'), '[data-steer]', (b) => {

@@ -1,5 +1,7 @@
 import { distance, type Snapshot, type Vec2 } from '@tk/shared';
 import { store } from '../store.js';
+import { audio } from '../audio.js';
+import { t } from '../i18n/index.js';
 import { btnState } from './btn-state.js';
 import { isFriendlyContact } from './friendly.js';
 
@@ -17,8 +19,28 @@ export interface GuardCheck {
 }
 
 const ARM_S = 3;
+/** An opened cover falls shut again after this time without a press. */
+const COVER_S = 15;
 
-export function guardFire(btn: HTMLButtonElement, check: () => GuardCheck, fire: () => void): void {
+/** Safety covers over the weapon buttons (settings menu), on unless switched off. */
+export const capsOn = (): boolean => {
+  try {
+    return localStorage.getItem('tk_caps') !== '0';
+  } catch {
+    return true;
+  }
+};
+
+export function guardFire(btn: HTMLButtonElement, check: () => GuardCheck, fire: () => void, cover = false): void {
+  let shutTimer: ReturnType<typeof setTimeout> | undefined;
+  const shut = () => {
+    clearTimeout(shutTimer);
+    btn.classList.remove('uncapped');
+  };
+  if (cover) {
+    btn.classList.add('capped');
+    btn.setAttribute('aria-description', t('Mit Schutzkappe: der erste Druck öffnet sie, der zweite löst aus'));
+  }
   let armedAt = 0;
   let armedFor = '';
   btn.addEventListener('click', () => {
@@ -28,6 +50,16 @@ export function guardFire(btn: HTMLButtonElement, check: () => GuardCheck, fire:
       return;
     }
     const now = performance.now();
+    // The first press lifts the cover (and shows a doubt at once), the next one fires; more
+    // shots follow while it is open
+    const lifted = cover && capsOn() && !btn.classList.contains('uncapped');
+    if (cover && capsOn()) {
+      btn.classList.add('uncapped');
+      clearTimeout(shutTimer);
+      shutTimer = setTimeout(shut, COVER_S * 1000);
+    }
+    if (lifted) audio.click();
+    if (lifted && !c.warn) return;
     if (c.warn && !(armedFor === c.warn && now - armedAt < ARM_S * 1000)) {
       armedAt = now;
       armedFor = c.warn;

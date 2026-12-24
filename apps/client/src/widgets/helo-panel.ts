@@ -157,7 +157,7 @@ export function mountHeloPanel(el: HTMLElement): { update(s: Snapshot): void; di
     if (c.block) return c;
     if (!snap?.air?.helo?.torps && !snap?.air?.helo?.magTorps) return { block: 'KEIN TORPEDO' };
     return targetCheck(snap && aim(snap)?.p);
-  }, () => send('attack'));
+  }, () => send('attack'), true);
   q<HTMLButtonElement>('#hp-clr').onclick = () => net.send({ t: 'helo', op: 'clear' });
   // Flight deck: give the helm the flying course
   q<HTMLButtonElement>('#hp-deck-go').onclick = () => {

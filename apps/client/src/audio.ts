@@ -213,6 +213,24 @@ class Audio {
     o.stop(t + 0.3);
   }
 
+  /** The engine telegraph's bell: two strokes on brass. */
+  telegraph(): void {
+    if (!this.ctx || !this.master) return;
+    const c = this.ctx;
+    for (const at of [c.currentTime, c.currentTime + 0.16]) {
+      for (const [hz, vol] of [[1240, 0.05], [2890, 0.025], [4310, 0.012]] as const) {
+        const o = c.createOscillator();
+        const g = c.createGain();
+        o.frequency.value = hz;
+        g.gain.setValueAtTime(vol, at);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.5);
+        o.connect(g).connect(this.out(0));
+        o.start(at);
+        o.stop(at + 0.55);
+      }
+    }
+  }
+
   /** FLASH order from fleet command: a teletype burst (two groups of three high beeps). */
   flash(): void {
     if (!this.ctx || !this.master) return;

@@ -84,11 +84,11 @@ export function weaponsStation(): Station {
   guardFire(q<HTMLButtonElement>('#rocket'), () => first(rocketCheck(aim()?.range), targetCheck(aimPoint())), () => {
     const a = aim();
     if (a) net.send({ t: 'rocket', bearing: a.bearing, range: Math.min(ROCKET_MAX_RANGE, Math.max(ROCKET_MIN_RANGE, a.range)) });
-  });
+  }, true);
   guardFire(q<HTMLButtonElement>('#ssm'), () => ({ ...needsFix(), ...targetCheck(aimPoint()) }), () => {
     const a = aim();
     if (a) net.send({ t: 'ssm', bearing: a.bearing, range: Math.min(60_000, Math.max(1000, a.range)) });
-  });
+  }, true);
   guardFire(q<HTMLButtonElement>('#tube'), () => first(targetCheck(aimPoint()), torpedoCheck(aim()?.range)), () => {
     const a = aim();
     const c = store.selectedContact();
@@ -96,7 +96,7 @@ export function weaponsStation(): Station {
     if (b === undefined) return;
     // The search depth comes from the measured layer (weapons.ts); the field is only for the old protocol
     net.send({ t: 'fire', heading: b, enableAfter: 500, mode: 'active', searchDepth: 100, speedKn: 45 });
-  });
+  }, true);
   // Werfer: the salvo lands 400–800 m ahead; ask twice when friends are near there (no target needed: an urgent attack)
   const mortarPoint = () => {
     const s = store.snap;

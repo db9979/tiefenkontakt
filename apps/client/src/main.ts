@@ -12,6 +12,7 @@ import { applyDisplayPrefs, mountThemeButton } from './widgets/settings-menu.js'
 import { installA11y } from './a11y.js';
 import { installGamepad } from './gamepad.js';
 import { installButtonAck } from './widgets/btn-state.js';
+import { watchWheel } from './widgets/knob.js';
 import type { MatchLobby, ServerMsg } from '@tk/shared';
 import { net, type LinkState } from './net.js';
 import { handleMailLink, toast } from './screens/account.js';
@@ -25,6 +26,7 @@ import { registerServiceWorker } from './sw-register.js';
 installErrorReporting();
 registerServiceWorker(() => screen === 'game');
 installButtonAck();
+watchWheel(document);
 applyDisplayPrefs();
 mountThemeButton();
 installA11y();

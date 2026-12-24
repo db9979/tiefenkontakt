@@ -9,6 +9,7 @@ import { logout } from '../screens/logout.js';
 
 /** Display preferences that apply outside a match too (font size, palette, red light). */
 export function applyDisplayPrefs(): void {
+  document.body.classList.toggle('nocaps', localStorage.getItem('tk_caps') === '0');
   const scale = Math.min(1.3, Math.max(0.9, Number(localStorage.getItem('tk_font') ?? '1') || 1));
   document.documentElement.style.fontSize = `${12 * scale}px`;
   document.body.classList.toggle('cb', localStorage.getItem('tk_cb') === '1');
@@ -70,6 +71,7 @@ export function settingsMenu(opts: { onRealism(): void; onBriefing(): void; onKe
     { id: 'engine', label: 'Maschinengeräusch', ...flag('tk_engine', true) },
     { id: 'assist', label: 'Nächster-Schritt-Hilfe', ...flag('tk_assist', true) },
     { id: 'real', label: 'Einsteiger-Modus', get: () => store.realism === 'einsteiger', set: (on) => { store.setRealism(on ? 'einsteiger' : 'profi'); opts.onRealism(); } },
+    { id: 'caps', label: 'Schutzkappen über Waffenknöpfen', ...flag('tk_caps', true) },
     { id: 'haptic', label: 'Vibration (Handy, Gamepad)', ...flag('tk_haptic', true) },
     { id: 'crt', label: 'Röhren-Effekt', ...flag('tk_crt', true) },
     { id: 'scan', label: 'Rasterzeilen', ...flag('tk_scan', false) },

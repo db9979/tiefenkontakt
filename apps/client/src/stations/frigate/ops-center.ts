@@ -109,7 +109,7 @@ export function opsCenterStation(): Station {
   }, () => {
     const a = aimRange(FIX_AGE_S);
     if (a) net.send({ t: 'rocket', bearing: a.b, range: a.d });
-  });
+  }, true);
   guardFire(q<HTMLButtonElement>('#oc-helo'), () => {
     const a = aimRange();
     if (!store.snap?.air?.helo) return { block: 'KEIN HUBSCHRAUBER' };
