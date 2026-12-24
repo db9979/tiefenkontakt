@@ -26,8 +26,8 @@ const kn1 = (v: number) => v.toFixed(1).replace('.', ',');
  * frigate's operations room there is no shared picture: one chart (own dead reckoning,
  * contacts, solutions, chart drawings) and under it the depth profile (click = depth). On the
  * right the boat at a glance in four tiles (depth, trim, battery, snorkel), the depth orders
- * and the orders a commander gives most often, then one tabbed panel: navigation with the
- * echo sounder and the current, the depth alarms and the mines. Course, speed and noise are
+ * and the orders a commander gives most often, then navigation with the
+ * echo sounder and the current, the depth alarms and the mines (on a low screen beside them). Course, speed and noise are
  * the helm's (and the BOOT side tab's), so they are not repeated here.
  */
 export function centralStation(): Station {
@@ -43,7 +43,7 @@ export function centralStation(): Station {
         <div class="hint">KLICK IN DAS PROFIL = BEFOHLENE TIEFE</div>
       </div>
     </div>
-    <div class="st-col">
+    <div class="st-col zc-right"><div class="zc-half">
       <div class="tiles" id="tiles">
         <div class="tile" data-tile="depth"><span class="tl">TIEFE</span><b id="t-depth"></b><span id="t-depth2" class="dim"></span></div>
         <div class="tile" data-tile="trim"><span class="tl">TRIMM</span><b id="t-trim"></b><span id="t-trim2" class="dim"></span></div>
@@ -66,6 +66,7 @@ export function centralStation(): Station {
           <button data-cmd="sound" title="Echolot: ein Lotimpuls nach unten, mit der Seekarte verglichen. Hilft nur, wo der Grund geneigt ist; ein Geleitschiff in wenigen Kilometern kann ihn hören">Echolot</button>
         </div>
       </div>
+      </div><div class="zc-half">
       <div class="panel">
         <div class="hd"><span title="Koppelort, Standort, Echolot, Strom und Gezeit">Navigation</span><span id="snd-st" class="dim"></span></div>
         <div id="c-nav"></div>
@@ -74,6 +75,7 @@ export function centralStation(): Station {
         <div class="hd">${tabRow([['alarms', 'Tiefenalarme', 'Obergrenze, Untergrenze, Wasser unter dem Kiel'], ['mines', 'Minen']])}</div>
         <div class="pane" data-pane="alarms" id="alarms"></div>
         <div class="pane" data-pane="mines"><div id="mines"></div></div>
+      </div>
       </div>
     </div>
   </div>`);

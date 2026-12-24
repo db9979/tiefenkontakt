@@ -12,6 +12,7 @@ import { h, setHtml, setText } from '../../widgets/format.js';
 import { panelTabs, tabRow } from '../../widgets/panel-tabs.js';
 import { rangePanel } from '../../widgets/range-panel.js';
 import { Waterfall } from '../../widgets/waterfall.js';
+import { hoverSource } from '../../widgets/hover.js';
 import { mountAnalysis, pickOnWaterfall } from '../sub/sonar.js';
 
 /**
@@ -104,6 +105,7 @@ export function frigateSonarStation(): Station {
   const tabs = panelTabs(q('#st-tabs'), 'fsonar', () => redraw());
   for (const [wf, cv] of [[hull, hullCv], [tow, towCv]] as const) {
     cv.style.cursor = 'pointer';
+    hoverSource(cv, (e) => ({ label: pickOnWaterfall(wf, cv, e) }));
     cv.onmousedown = (e) => {
       const hit = pickOnWaterfall(wf, cv, e);
       if (hit) store.selected = hit;

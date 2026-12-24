@@ -1,5 +1,6 @@
 import { onTap } from './touch.js';
 import { CHOICE_LABEL, CLASS_LABEL, esc, kmNum, smNum, setParts, setRows, setText, tbrg, tdeg3 } from './format.js';
+import { SENSOR_NAME } from './hover.js';
 import { isFriendlyContact } from './friendly.js';
 import { fixRange } from './contact-pos.js';
 import { store } from '../store.js';
@@ -18,9 +19,6 @@ import { bindSortable, filterChips, getFilters, sortHead, sortRows, type SortSta
 /** One letter per sensor; the tooltip of the column spells them out. */
 export const SENSOR_GLYPH: Record<SensorKind, string> = {
   hull: 'H', towed: 'S', active: 'A', intercept: 'P', periscope: 'O', radar: 'R', esm: 'E', buoy: 'B', visual: 'V', mad: 'M',
-};
-const SENSOR_NAME: Record<SensorKind, string> = {
-  hull: 'Rumpfsonar', towed: 'Schleppsonar', active: 'Aktivsonar', intercept: 'Ping gehört', periscope: 'Optik', radar: 'Radar', esm: 'ESM', buoy: 'Sonarboje', visual: 'Ausguck', mad: 'MAD',
 };
 const GLYPH_TITLE = Object.entries(SENSOR_GLYPH).map(([k, g]) => `${g} = ${SENSOR_NAME[k as SensorKind]}`).join(', ')
   + ' · ? = Seite ungeklärt, ! = möglicher Geist, ◆ = Peilung von der Boje';
@@ -164,7 +162,7 @@ export function renderContactList(el: HTMLElement, filter: (via: string) => bool
       const whatTitle = own ? `EIGEN${nameOf(c) ? ' · ' + nameOf(c) : ''}` : nameOf(c) || 'UNKLASSIFIZIERT';
       const color = c.assigned === 'torpedo' ? 'red' : '';
       const sensors = c.sensors.map((x) => SENSOR_NAME[x]).join(', ');
-      const html = `<div class="row ctable clickable ${cls}" data-c="${esc(c.label)}" title="Klicken zum Auswählen">
+      const html = `<div class="row ctable clickable ${cls}" data-c="${esc(c.label)}">
         <span>${esc(c.label)}${fresh ? ` <b class="newbadge" title="Neuer Kontakt">${c.label.length > 4 ? 'N' : 'NEU'}</b>` : ''}</span>
         <span${brgTitle ? ` title="${esc(brgTitle)}"` : ''}>${brgText}</span>
         ${ranged ? `<span title="${esc(rangeTitle)}">${range}</span>` : ''}
@@ -190,7 +188,7 @@ export function renderContactList(el: HTMLElement, filter: (via: string) => bool
 function torpRows(s: NonNullable<typeof store.snap>, ranged: boolean): { key: string; html: string }[] {
   return s.torpedoes.map((t) => {
     const sel = t.id === store.selected;
-    return { key: `t:${t.id}`, html: `<div class="row ctable clickable ${sel ? 'amber selrow' : ''}" data-c="${esc(t.id)}" title="Eigener Torpedo am Draht · Klicken zum Auswählen">
+    return { key: `t:${t.id}`, html: `<div class="row ctable clickable ${sel ? 'amber selrow' : ''}" data-c="${esc(t.id)}">
       <span class="${sel ? '' : 'red'}">${esc(t.id)}</span>
       <span>${tbrg(bearing(s.own, t))}</span>
       ${ranged ? `<span>${(CLASSES[s.own.cls].submarine ? kmNum : smNum)(distance(s.own, t))}</span>` : ''}

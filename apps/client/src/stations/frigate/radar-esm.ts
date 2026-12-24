@@ -5,6 +5,7 @@ import { store } from '../../store.js';
 import type { Station } from '../../screens/game.js';
 import { FONT, fitCanvas, h, setHtml } from '../../widgets/format.js';
 import { drawEsmRose } from '../../widgets/esm-rose.js';
+import { hoverSource } from '../../widgets/hover.js';
 import { fillBox } from '../../widgets/fill.js';
 import { RadarScope, SCOPE, esmStrobeRgb } from '../../widgets/radar-scope.js';
 import { RadarMarker } from '../../widgets/radar-marker.js';
@@ -68,9 +69,9 @@ export function radarEsmStation(): Station {
     marker.set(marker.mark ? undefined : c?.range !== undefined && c.sensors.includes('radar') ? { brg: trueDeg(c.bearing), r: c.range }
       : { brg: trueDeg(store.snap?.own.heading ?? 0), r: (rangeNm * NM) / 2 });
   };
-  canvas.addEventListener('click', (e) => {
+  const echoAt = (e: MouseEvent): string | undefined => {
     const s = store.snap;
-    if (!s || marker.dragged()) return;
+    if (!s) return undefined;
     const r = canvas.getBoundingClientRect();
     const mx = (e.clientX - r.left - geo.ox) / geo.k - SCOPE.C;
     const my = SCOPE.C - (e.clientY - r.top - geo.oy) / geo.k;
@@ -83,11 +84,15 @@ export function radarEsmStation(): Station {
       const d = Math.hypot(v.x * rr - mx, v.y * rr - my);
       if (d < bd) [best, bd] = [c.label, d];
     }
+    return best;
+  };
+  hoverSource(canvas, (e) => ({ label: echoAt(e) }));
+  canvas.addEventListener('click', (e) => {
+    const best = marker.dragged() ? undefined : echoAt(e);
     if (best) store.selected = best;
   });
   // Right-click on an air track: air defence (fire, interceptors)
   canvas.addEventListener('contextmenu', (e) => {
-    e.preventDefault();
     const s = store.snap;
     if (!s) return;
     const r = canvas.getBoundingClientRect();
@@ -95,7 +100,10 @@ export function radarEsmStation(): Station {
     const d = fromNorthUp(((e.clientX - r.left - geo.ox) / geo.k - SCOPE.C) * k, (SCOPE.C - (e.clientY - r.top - geo.oy) / geo.k) * k);
     const p = { x: s.own.x + d.x, y: s.own.y + d.y };
     const items = samAction(p, 16 * k / geo.k);
-    if (items.length) openMenu(e.clientX, e.clientY, items, 'LUFTZIEL');
+    // No aircraft there: the general menu (widgets/hover.ts)
+    if (!items.length) return;
+    e.preventDefault();
+    openMenu(e.clientX, e.clientY, items, 'LUFTZIEL');
   });
 
   /**

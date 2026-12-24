@@ -83,6 +83,16 @@ export function ssmAction(p: Vec2): MenuItem[] {
 
 export function buoyAction(p: Vec2): MenuItem[] {
   const s = store.snap;
+  const items = heloTasks(p);
+  if (!s || items.length < 2) return items;
+  // One line in the chart menu, the tasks in a second menu (the chart menu stays short)
+  const d = distance(s.own, p);
+  return [submenu(`Hubschrauber ▸ (${dist(s, d)})`, `Hubschrauber · ${tdeg3(bearing(s.own, p))}° · ${dist(s, d)}`, items)];
+}
+
+/** The helicopter's tasks for a point (one line saying why not, when it is out of reach). */
+export function heloTasks(p: Vec2): MenuItem[] {
+  const s = store.snap;
   if (!s?.air) return [];
   const d = distance(s.own, p);
   const hv = s.air.helo;
@@ -107,8 +117,7 @@ export function buoyAction(p: Vec2): MenuItem[] {
     { label: `MAD-Suche hier (Kleeblatt, 6 min)${now}`, run: task('mad') },
     ...(hv.torps + hv.magTorps > 0 ? [{ label: `${warnNear(s, p)}Torpedo hier (${hv.torps})${now}`, danger: true, run: task('attack') }] : []),
   ];
-  // One line in the chart menu, the tasks in a second menu (the chart menu stays short)
-  return [submenu(`Hubschrauber ▸ (${dist(s, d)})`, `Hubschrauber · ${tdeg3(b)}° · ${dist(s, d)}`, items)];
+  return items;
 }
 
 /** A menu line that opens a second menu where the first one was. */
@@ -129,6 +138,22 @@ export function mpaAction(p: Vec2): MenuItem[] {
 /** Page position of the last pointer press (the task submenu opens where the first menu was). */
 let lastPress = { x: 200, y: 200 };
 onAnyPress((e) => (lastPress = { x: e.clientX, y: e.clientY }));
+
+/** The tasks an AI escort can be given at a point. */
+export function escortTasks(id: string, p: Vec2): MenuItem[] {
+  const cmd = store.snap?.command;
+  const e = cmd?.escorts.find((x) => x.id === id);
+  if (!cmd || !e) return [];
+  const x = Math.round(p.x);
+  const y = Math.round(p.y);
+  return [
+    ...(cmd.convoy ? [{ label: 'Station hier (zieht mit dem Konvoi)', run: () => net.send({ t: 'escort_task', shipId: e.id, task: 'station', x, y }) }] : []),
+    { label: 'Sektor hier absuchen', run: () => net.send({ t: 'escort_task', shipId: e.id, task: 'sector', x, y }) },
+    { label: 'Datum hier verfolgen', run: () => net.send({ t: 'escort_task', shipId: e.id, task: 'datum', x, y }) },
+    ...(e.helo ? [{ label: 'Hubschrauber hierher', run: () => net.send({ t: 'escort_task', shipId: e.id, task: 'helo', x, y }) }] : []),
+    ...(e.task ? [{ label: 'Auftrag aufheben (zurück in die Sicherung)', run: () => net.send({ t: 'escort_task', shipId: e.id, task: 'cancel' }) }] : []),
+  ];
+}
 
 /**
  * Escort commander: "Auftrag an <Schiff>" for each AI escort of the side; picking one opens her
@@ -153,13 +178,7 @@ export function escortOrderActions(p: Vec2): MenuItem[] {
   const escortItems = cmd.escorts.map((e) => ({
     label: `Auftrag an ${e.name} …`,
     run: () => {
-      const items: MenuItem[] = [
-        ...(cmd.convoy ? [{ label: 'Station hier (zieht mit dem Konvoi)', run: () => net.send({ t: 'escort_task', shipId: e.id, task: 'station', x, y }) }] : []),
-        { label: 'Sektor hier absuchen', run: () => net.send({ t: 'escort_task', shipId: e.id, task: 'sector', x, y }) },
-        { label: 'Datum hier verfolgen', run: () => net.send({ t: 'escort_task', shipId: e.id, task: 'datum', x, y }) },
-        ...(e.helo ? [{ label: 'Hubschrauber hierher', run: () => net.send({ t: 'escort_task', shipId: e.id, task: 'helo', x, y }) }] : []),
-        ...(e.task ? [{ label: 'Auftrag aufheben (zurück in die Sicherung)', run: () => net.send({ t: 'escort_task', shipId: e.id, task: 'cancel' }) }] : []),
-      ];
+      const items = escortTasks(e.id, p);
       // Opened after the first menu has closed
       setTimeout(() => openMenu(lastPress.x, lastPress.y, items, `Auftrag an ${e.name}`), 0);
     },

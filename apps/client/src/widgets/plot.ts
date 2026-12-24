@@ -1,4 +1,4 @@
-import { CLASSES, KN, NM, bearing, distance, evaluateSolution, headingVec, ownPosAt, targetPosAt, wrap360, type Snapshot, type Vec2 } from '@tk/shared';
+import { CLASSES, isCargo, KN, NM, bearing, distance, evaluateSolution, headingVec, ownPosAt, targetPosAt, wrap360, type Snapshot, type Vec2 } from '@tk/shared';
 import { store } from '../store.js';
 import { airIcon, airSymbol, drawAir } from './air-symbols.js';
 import { drawCastaways, drawMines } from './airdef-symbols.js';
@@ -9,6 +9,9 @@ import { affiliationOf, isFriendlyContact } from './friendly.js';
 import { lastFix } from './contact-pos.js';
 import { BearingRangeFilter, ownNow, simNow } from './smooth.js';
 import { onRelease, touchable } from './touch.js';
+import { net } from '../net.js';
+import { escortTasks, heloTasks } from './actions.js';
+import { chartRequest, friendCard, hoverSource, registerChart } from './hover.js';
 import { openMenu, type MenuItem } from './menu.js';
 import { drawEllipse, drawSymbol } from './symbols.js';
 import { drawOrderMarks } from './order-marks.js';
@@ -46,7 +49,14 @@ export interface PlotOptions {
 type Drag =
   | { kind: 'pan'; x: number; y: number; px: number; py: number; moved: boolean }
   | { kind: 'sol'; label: string }
-  | { kind: 'vec'; label: string };
+  | { kind: 'vec'; label: string }
+  /** From the own ship (or the end of her ordered course): a new course. */
+  | { kind: 'course'; x: number; y: number; moved: boolean }
+  /** An aircraft or an escort dragged to a point: its orders for there. */
+  | { kind: 'task'; what: 'helo' | 'escort'; id: string; name: string; x: number; y: number; moved: boolean };
+
+/** Length of the ordered course line at the own ship (px); its end is a handle. */
+const COURSE_PX = 46;
 
 /** Bearing fan of the selected contact: the last 10 minutes, at most this many lines. */
 const FAN_WINDOW_S = 600;
@@ -63,6 +73,7 @@ export class Plot {
   scale = 40; // m per px
   pan: Vec2 = { x: 0, y: 0 };
   private drag?: Drag;
+  private shownRequest = chartRequest.n;
   private mouse?: { x: number; y: number };
   private height = 400;
   private tools!: HTMLElement;
@@ -125,6 +136,8 @@ export class Plot {
     canvas.addEventListener('pointermove', (e) => this.move(e));
     canvas.addEventListener('pointerleave', () => (this.mouse = undefined));
     canvas.addEventListener('contextmenu', (e) => this.context(e));
+    registerChart(canvas, this);
+    hoverSource(canvas, (e) => this.under(this.local(e)));
     canvas.addEventListener('dblclick', () => (this.pan = { x: 0, y: 0 }));
   }
 
@@ -159,6 +172,33 @@ export class Plot {
       if (Math.hypot(p.x - m.x, p.y - m.y) < 9) return { kind: 'sol', label };
     }
     return undefined;
+  }
+
+  /** Own ship, helicopter or escort under the mouse, to be dragged to a new course or task. */
+  private hitMover(m: { x: number; y: number }): Drag | undefined {
+    const s = store.snap;
+    if (!s) return undefined;
+    const near = (p: Vec2, r: number) => Math.hypot(p.x - m.x, p.y - m.y) < r;
+    const o = this.toScreen(ownNow());
+    const v = screenDir(s.own.order.heading);
+    if (near({ x: o.x + v.x * COURSE_PX, y: o.y + v.y * COURSE_PX }, 9) || near(o, 10)) return { kind: 'course', ...m, moved: false };
+    const hv = s.air?.helo;
+    if (hv?.state === 'air' && near(this.toScreen(hv), 11)) return { kind: 'task', what: 'helo', id: '', name: 'HUBSCHRAUBER', ...m, moved: false };
+    for (const e of s.command?.escorts ?? []) {
+      const f = s.friendlies.find((x) => x.name === e.name && x.alive);
+      if (f && near(this.toScreen(f), 10)) return { kind: 'task', what: 'escort', id: e.id, name: e.name, ...m, moved: false };
+    }
+    return undefined;
+  }
+
+  /** What the hover card shows: a friendly ship, else the contact there. */
+  private under(m: { x: number; y: number }): { label?: string; html?: string } | undefined {
+    const s = store.snap;
+    if (!s) return undefined;
+    const f = s.friendlies.find((x) => x.alive && (this.opts.showConvoy || !isCargo(x.cls)) && Math.hypot(this.toScreen(x).x - m.x, this.toScreen(x).y - m.y) < 9);
+    if (f) return { html: friendCard(f, s) };
+    const label = this.pickContact(m);
+    return label ? { label } : undefined;
   }
 
   /** Nearest contact to a screen point: fixed positions, solutions, else bearing lines. */
@@ -196,13 +236,21 @@ export class Plot {
     if (e.button !== 0) return;
     const m = this.local(e);
     if (this.marks.down(this.toWorld(m), this.scale) || this.route?.down(m, this.toWorld(m))) return;
-    this.drag = this.hitSolution(m) ?? { kind: 'pan', x: e.clientX, y: e.clientY, px: this.pan.x, py: this.pan.y, moved: false };
+    this.drag = this.hitSolution(m) ?? this.hitMover(m) ?? { kind: 'pan', x: e.clientX, y: e.clientY, px: this.pan.x, py: this.pan.y, moved: false };
   }
 
   private up(e: MouseEvent): void {
     if (this.marks.up() || this.route?.up()) return;
     const d = this.drag;
     this.drag = undefined;
+    if (d?.kind === 'course' || d?.kind === 'task') {
+      const s = store.snap;
+      if (!s || !d.moved || e.target !== this.canvas) return;
+      const p = this.toWorld(this.local(e));
+      if (d.kind === 'course') net.send({ t: 'order', heading: Math.round(bearing(s.own, p)) % 360 });
+      else openMenu(e.clientX, e.clientY, d.what === 'helo' ? heloTasks(p) : escortTasks(d.id, p), d.what === 'helo' ? 'Hubschrauber' : `Auftrag an ${d.name}`);
+      return;
+    }
     if (d?.kind === 'pan' && !d.moved && e.target === this.canvas) {
       const hit = this.pickContact(this.local(e));
       store.selected = hit;
@@ -216,7 +264,7 @@ export class Plot {
     const s = store.snap;
     const d = this.drag;
     if (!d) {
-      this.canvas.style.cursor = this.hitSolution(m) ? 'grab' : 'crosshair';
+      this.canvas.style.cursor = this.hitSolution(m) || this.hitMover(m) ? 'grab' : 'crosshair';
       return;
     }
     if (this.canvas.dataset.pinch) {
@@ -229,6 +277,11 @@ export class Plot {
       const dp = panDelta(e.clientX - d.x, e.clientY - d.y, this.scale);
       this.pan.x = d.px + dp.x;
       this.pan.y = d.py + dp.y;
+      return;
+    }
+    if (d.kind === 'course' || d.kind === 'task') {
+      if (Math.hypot(m.x - d.x, m.y - d.y) > 5) d.moved = true;
+      this.canvas.style.cursor = 'grabbing';
       return;
     }
     const sol = store.solutions.get(d.label);
@@ -279,6 +332,10 @@ export class Plot {
   draw(height: number): void {
     this.height = height;
     const s = store.snap;
+    if (s && chartRequest.p && chartRequest.n !== this.shownRequest) {
+      this.shownRequest = chartRequest.n;
+      this.pan = { x: chartRequest.p.x - s.own.x, y: chartRequest.p.y - s.own.y };
+    }
     const ctx = fitCanvas(this.canvas, height);
     const w = this.canvas.clientWidth;
     ctx.fillStyle = COL.bg;
@@ -398,8 +455,9 @@ export class Plot {
     const ov = screenDir(s.own.order.heading);
     ctx.strokeStyle = 'rgba(250,199,117,0.6)';
     ctx.setLineDash([2, 3]);
-    ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(o.x + ov.x * 40, o.y + ov.y * 40); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(o.x + ov.x * COURSE_PX, o.y + ov.y * COURSE_PX); ctx.stroke();
     ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(o.x + ov.x * COURSE_PX, o.y + ov.y * COURSE_PX, 3.5, 0, 7); ctx.stroke();
     // Own ship: APP-6 friendly frame (circle on the surface, lower half-circle submerged), filled, with a dot
     ctx.fillStyle = COL.blue;
     ctx.strokeStyle = COL.blue;
@@ -416,6 +474,7 @@ export class Plot {
     ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(o.x + v.x * 26, o.y + v.y * 26); ctx.stroke();
     ctx.lineWidth = 1;
 
+    this.drawDrag(ctx, s, o);
     L.prio = PRIO.lanes;
     drawLanes(ctx, P, s.env.seabed?.region, [o]); drawHavens(ctx, P, s);
     L.prio = PRIO.marks;
@@ -441,6 +500,24 @@ export class Plot {
     ctx.fillRect(4, height - 20, fw + 8, 16);
     ctx.restore();
     ctx.fillText(foot, 8, height - 8);
+  }
+
+  /** The line of a course or task being dragged, with its bearing and distance. */
+  private drawDrag(ctx: CanvasRenderingContext2D, s: Snapshot, o: Vec2): void {
+    const d = this.drag;
+    const m = this.mouse;
+    if (!m || (d?.kind !== 'course' && d?.kind !== 'task') || !d.moved) return;
+    const from = d.kind === 'course' ? o : d;
+    const wp = this.toWorld(m);
+    ctx.save();
+    ctx.strokeStyle = COL.amber;
+    ctx.fillStyle = COL.amber;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(m.x, m.y); ctx.stroke();
+    ctx.beginPath(); ctx.arc(m.x, m.y, 5, 0, 7); ctx.stroke();
+    const dist = chartDist(distance(s.own, wp), !CLASSES[s.own.cls].submarine);
+    chartLabel(ctx, d.kind === 'course' ? `KURS ${deg3(trueDeg(bearing(s.own, wp)))}°` : `${d.name} · ${dist}`, m.x + 12, m.y - 10, 24);
+    ctx.restore();
   }
 
   private depth = new DepthChart();

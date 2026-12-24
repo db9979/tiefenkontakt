@@ -161,3 +161,30 @@ button.capped::before { content: ''; position: absolute; inset: 0; border-radius
   background: linear-gradient(180deg, rgba(255, 170, 160, 0.34), rgba(200, 40, 30, 0.12) 30%, rgba(150, 20, 15, 0.22)), repeating-linear-gradient(135deg, rgba(220, 60, 45, 0.2) 0 6px, transparent 6px 12px); border: 1px solid #c9493c; border-top-width: 3px; }
 button.capped.uncapped::before { transform: perspective(120px) rotateX(82deg); opacity: 0.9; }
 body.nocaps button.capped::before { display: none; }
+
+/* ---- Zentrale: orders over navigation and alarms; side by side on a low screen ---- */
+.zc-half { display: flex; flex-direction: column; gap: var(--gap, 8px); min-width: 0; min-height: 0; }
+.zc-half:last-child { flex: 1; }
+.zc-half > .panel, .zc-half > .tiles { margin: 0; }
+@media (max-height: 860px) {
+  .st.two.sub-central { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.4fr); }
+  .sub-central .zc-right { flex-direction: row !important; }
+  .sub-central .zc-half { flex: 1 1 0; }
+  .sub-central .depthgrid > button, .sub-central .cmdgrid > button { height: 38px; padding: 0 4px; font-size: 0.9167rem; letter-spacing: 0; }
+  .sub-central #c-nav .row { flex-wrap: wrap; }
+}
+
+/* ---- Hover card, dragging an order onto the chart ---- */
+.hovercard { position: fixed; z-index: 60; min-width: 190px; max-width: 320px; padding: 6px 10px; pointer-events: none; background: var(--panel); border: 1px solid var(--g); border-radius: 4px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); font-size: var(--fs-cap); }
+.hovercard > b { font-size: 1.0833rem; color: var(--amber); }
+.hovercard > b.blue { color: var(--blue); }
+.hovercard .row { gap: 14px; padding: 1px 0; }
+.dragghost { position: fixed; z-index: 70; transform: translate(10px, 10px); padding: 3px 9px; pointer-events: none; border: 1px dashed var(--dim); border-radius: 3px; background: var(--panel); color: var(--dim); text-transform: uppercase; }
+.dragghost.ok { border: 1px solid var(--amber); color: var(--amber); }
+.dragsrc { touch-action: none; }
+@media (max-height: 860px) {
+  .opz-cmd [data-zz-st], .opz-cmd [data-hint], .opz-cmd #hp-q:has(> .dim:only-child) { display: none; }
+  .opz-cmd .row { padding: 0; }
+  .opz-side .panel { padding-top: 3px; padding-bottom: 3px; }
+  .opz-cmd .hp-tasks > button { min-height: 22px; }
+}

@@ -2,6 +2,7 @@ import { watchA11y } from '../a11y.js';
 import { translatePage } from '../i18n/index.js';
 import { measureAll } from './fill.js';
 import { watchPresses } from './doc-of.js';
+import { watchHover } from './hover.js';
 import { watchWheel } from './knob.js';
 import { closeMenu } from './menu.js';
 
@@ -96,6 +97,7 @@ export class SecondWindow {
     signal.addEventListener('abort', () => (so.disconnect(), lo.disconnect()));
     watchPresses(doc, signal);
     watchWheel(doc, signal);
+    watchHover(doc, signal);
     translatePage(doc.body, signal);
     watchA11y(doc.body, signal);
     w.addEventListener('keydown', (e) => {

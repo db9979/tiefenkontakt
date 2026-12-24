@@ -3,6 +3,7 @@ import { net } from '../net.js';
 import { store } from '../store.js';
 import { btnState } from './btn-state.js';
 import { lastFix } from './contact-pos.js';
+import { dragToChart } from './hover.js';
 import { guardFire, targetCheck } from './fire-guard.js';
 import { esc, h, setHtml, setText, sm, tdeg3 } from './format.js';
 import { touchText } from './input-kind.js';
@@ -158,6 +159,14 @@ export function mountHeloPanel(el: HTMLElement): { update(s: Snapshot): void; di
     if (!snap?.air?.helo?.torps && !snap?.air?.helo?.magTorps) return { block: 'KEIN TORPEDO' };
     return targetCheck(snap && aim(snap)?.p);
   }, () => send('attack'), true);
+  // The task buttons can be dragged onto the chart: the task goes to that point
+  const drops: [string, HeloTaskKind, string][] = [['[data-task="dip"]', 'dip', 'Tauchsonar'], ['[data-task="buoys"]', 'buoys', 'Bojen legen'], ['[data-task="mad"]', 'mad', 'MAD'], ['#hp-att', 'attack', 'Angriff']];
+  for (const [sel, kind, name] of drops) dragToChart(q(sel), name, (p) => {
+    pickHeloPoint(p);
+    const c = check(kind);
+    if (c.block) store.refuse(c.block);
+    else send(kind, kind === 'buoys' ? { count: Math.min(count, PATTERN_COUNT[pattern].max), pattern: pattern === 'line' ? undefined : pattern } : {});
+  });
   q<HTMLButtonElement>('#hp-clr').onclick = () => net.send({ t: 'helo', op: 'clear' });
   // Flight deck: give the helm the flying course
   q<HTMLButtonElement>('#hp-deck-go').onclick = () => {

@@ -6,6 +6,7 @@ import type { Station } from '../../screens/game.js';
 import { AcousticAnalysis } from '../../widgets/analysis.js';
 import { activeScope } from '../../widgets/active-scope.js';
 import { renderContactList } from '../../widgets/contact-list.js';
+import { hoverSource } from '../../widgets/hover.js';
 import { fillBox } from '../../widgets/fill.js';
 import { h, setText } from '../../widgets/format.js';
 import { panelTabs, tabRow } from '../../widgets/panel-tabs.js';
@@ -98,6 +99,7 @@ export function subSonarStation(): Station {
 
   for (const [w, cv] of [[wf, wfCanvas], [towWf, towCanvas]] as const) {
     cv.style.cursor = 'pointer';
+    hoverSource(cv, (e) => ({ label: pickOnWaterfall(w, cv, e) }));
     cv.onmousedown = (e) => {
       const hit = pickOnWaterfall(w, cv, e);
       if (hit) store.selected = hit;
