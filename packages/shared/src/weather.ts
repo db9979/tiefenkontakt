@@ -15,11 +15,15 @@ export interface WeatherState {
   dynamic: boolean;
   rainUntil: number;
   nextChange: number;
+  /** Stable weather only: the sea state before a front came through; the sea goes back down to it. */
+  seaBefore?: number;
   /** Layer depth without the diurnal swing (the swing is added on top). */
   baseLayer: number;
 }
 
 const STEP_S = 60;
+/** After a front the sea goes down by one state in this time (s). */
+const SEA_EBB_S = 900;
 export const RAIN_NOISE_DB = 6;
 
 /**
@@ -49,6 +53,17 @@ export function initWeather(env: Environment, startHour: number, dynamic: boolea
   return { clock: startHour, dynamic, rainUntil: 0, nextChange: 1200, baseLayer: env.layerDepth };
 }
 
+/** Stable weather: a front (incidents.ts) passes, the rain stops and the sea goes down step by step to what it was. */
+function ebbAfterFront(env: Environment, wx: WeatherState, time: number): void {
+  if (wx.seaBefore === undefined || time < wx.rainUntil) return;
+  env.rain = false;
+  if (time >= wx.nextChange && env.seaState > wx.seaBefore) {
+    env.seaState -= 1;
+    wx.nextChange = time + SEA_EBB_S;
+  }
+  if (env.seaState <= wx.seaBefore) wx.seaBefore = undefined;
+}
+
 /** Advance weather by dt seconds of sim time. */
 export function stepWeather(env: Environment & { weather?: WeatherState; rain?: boolean }, time: number, dt: number, rng: Rng): void {
   const wx = env.weather;
@@ -60,7 +75,8 @@ export function stepWeather(env: Environment & { weather?: WeatherState; rain?: 
   env.light = env.lat !== undefined && env.month ? lightFromSun(sunPosition(env.lat, env.month, wx.clock).el) : daylight(wx.clock);
   // Moonlight changes slowly: every half minute, or at once when it is not set yet
   if (env.day !== undefined && (env.moon === undefined || Math.floor((time - dt) / 30) !== Math.floor(time / 30))) env.moon = envMoonlight(env);
-  if (!wx.dynamic || Math.floor((time - dt) / STEP_S) === Math.floor(time / STEP_S)) return;
+  if (Math.floor((time - dt) / STEP_S) === Math.floor(time / STEP_S)) return;
+  if (!wx.dynamic) return ebbAfterFront(env, wx, time);
   env.rain = time < wx.rainUntil;
   if (time >= wx.nextChange) {
     wx.nextChange = time + 1200 + rng.next() * 1800;
