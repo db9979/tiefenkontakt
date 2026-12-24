@@ -1,7 +1,9 @@
 import { SIGNATURES, bearing, distance, dopplerLabel, iceCover, inSquall, shaftHz, type Evidence } from '@tk/shared';
 import { audio, type ListenMode } from '../audio.js';
+import type { SonarHearing } from '../audio-sonar.js';
 import { store } from '../store.js';
 import { COL, fitCanvas, FONT, h } from './format.js';
+import { TapeDeck } from './tape-deck.js';
 import { renderVerdict } from './verdict.js';
 import { Fader, dbToAmp, showChance } from './signal-display.js';
 import { boxesHit, clampTextX, plateText, textBox, type Box } from './canvas-text.js';
@@ -50,6 +52,8 @@ export class AcousticAnalysis {
   private lastT = -1;
   private fader = new Fader();
   private listen = false;
+  private tape = new TapeDeck();
+  private sounding = false;
   private listenMode: ListenMode = 'breitband';
   private canvas: HTMLCanvasElement;
   /** Controls moved out of the panel (footControls): still looked up by renderControls. */
@@ -89,6 +93,7 @@ export class AcousticAnalysis {
     </div>`);
     const q = <T extends HTMLElement>(s: string) => this.el.querySelector<T>(s)!;
     this.canvas = q<HTMLCanvasElement>('#a-cv');
+    this.el.appendChild(this.tape.el);
     this.el.querySelectorAll<HTMLButtonElement>('[data-p]').forEach((b) => (b.onclick = () => this.setPage(b.dataset.p as Page)));
     q<HTMLButtonElement>('#a-notch').onclick = () => (this.notch = !this.notch);
     q<HTMLButtonElement>('#a-int').onclick = () => (this.integ = (this.integ + 1) % INTEG.length);
@@ -106,7 +111,6 @@ export class AcousticAnalysis {
     q<HTMLButtonElement>('#a-listen').onclick = () => {
       audio.unlock();
       this.listen = !this.listen;
-      if (!this.listen) audio.hydrophone(undefined);
     };
     this.el.querySelectorAll<HTMLButtonElement>('[data-lm]').forEach((b) => (b.onclick = () => (this.listenMode = b.dataset.lm as ListenMode)));
     this.canvas.addEventListener('mousedown', (e) => {
@@ -290,39 +294,44 @@ export class AcousticAnalysis {
         if (this.raw[p].length > ROWS + 64) this.raw[p].pop();
       }
     }
-    if (this.listen) {
-      // The sea is always in the phones; the contact rides on it with its own sound
-      const own = s.own;
-      const sol = c ? store.solutions.get(c.label) : undefined;
-      let closingKn: number | undefined;
-      if (c && sol) {
-        // Closing speed along the line of sight from the TMA solution and the own motion
-        const b = (c.bearing * Math.PI) / 180;
-        const tv = (sol.course * Math.PI) / 180;
-        const ov = (own.heading * Math.PI) / 180;
-        closingKn = -(sol.speedKn * Math.cos(tv - b)) + own.speedKn * Math.cos(ov - b);
-      }
-      // An own torpedo picked on the waterfall: its high propulsor whine, opening (Doppler down)
-      const torp = !c ? s.torpedoes.find((t) => t.id === store.selected) : undefined;
-      if (torp) {
-        const tb = bearing(own, torp);
-        audio.hydrophone({
-          mode: this.listenMode, band: LOFAR_BANDS[this.band as keyof typeof LOFAR_BANDS] as [number, number], se: 22, tonals: [], voice: 'torpedo',
-          rel: ((tb - own.heading + 540) % 360) - 180, rangeM: distance(own, torp), closingKn: -35,
-          sea: s.env.seaState, rain: !!s.env.rain || inSquall(s.env.met, own), ice: iceCover(s.env.met, own), ownKn: own.speedKn,
-        });
-        this.renderControls();
-        return;
-      }
-      audio.hydrophone({
-        mode: this.listenMode, band: LOFAR_BANDS[this.band as keyof typeof LOFAR_BANDS] as [number, number],
-        se: fresh && c ? c.se : undefined, shaftHz: fresh?.shaftHz, bladeHz: fresh?.bladeHz, tonals: fresh?.tonals ?? [],
-        cav: fresh?.cav, voice: fresh?.voice,
-        rel: c ? ((c.bearing - own.heading + 540) % 360) - 180 : undefined, rangeM: c?.range, closingKn,
+    // The sea is always in the phones; the contact rides on it with its own sound
+    const own = s.own;
+    const sol = c ? store.solutions.get(c.label) : undefined;
+    let closingKn: number | undefined;
+    if (c && sol) {
+      // Closing speed along the line of sight from the TMA solution and the own motion
+      const b = (c.bearing * Math.PI) / 180;
+      const tv = (sol.course * Math.PI) / 180;
+      const ov = (own.heading * Math.PI) / 180;
+      closingKn = -(sol.speedKn * Math.cos(tv - b)) + own.speedKn * Math.cos(ov - b);
+    }
+    // An own torpedo picked on the waterfall: its high propulsor whine, opening (Doppler down)
+    const torp = !c ? s.torpedoes.find((t) => t.id === store.selected) : undefined;
+    if (torp) {
+      const tb = bearing(own, torp);
+      this.sound({
+        mode: this.listenMode, band: LOFAR_BANDS[this.band as keyof typeof LOFAR_BANDS] as [number, number], se: 22, tonals: [], voice: 'torpedo',
+        rel: ((tb - own.heading + 540) % 360) - 180, rangeM: distance(own, torp), closingKn: -35,
         sea: s.env.seaState, rain: !!s.env.rain || inSquall(s.env.met, own), ice: iceCover(s.env.met, own), ownKn: own.speedKn,
       });
+      this.renderControls();
+      return;
     }
+    this.sound({
+      mode: this.listenMode, band: LOFAR_BANDS[this.band as keyof typeof LOFAR_BANDS] as [number, number],
+      se: fresh && c ? c.se : undefined, shaftHz: fresh?.shaftHz, bladeHz: fresh?.bladeHz, tonals: fresh?.tonals ?? [],
+      cav: fresh?.cav, voice: fresh?.voice,
+      rel: c ? ((c.bearing - own.heading + 540) % 360) - 180 : undefined, rangeM: c?.range, closingKn,
+      sea: s.env.seaState, rain: !!s.env.rain || inSquall(s.env.met, own), ice: iceCover(s.env.met, own), ownKn: own.speedKn,
+    });
     this.renderControls();
+  }
+
+  /** To the headphones: the live contact while listening, or what the tape recorder plays. */
+  private sound(live: SonarHearing): void {
+    const out = this.tape.update(live, this.listen);
+    if (out || this.sounding) audio.hydrophone(out);
+    this.sounding = !!out;
   }
 
   private renderControls(): void {

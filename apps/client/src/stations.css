@@ -166,3 +166,9 @@ html[data-theme='light'] button.primary.st-busy[data-bst]::after { background: #
 .st.chartwin { grid-template-columns: minmax(0, 1fr); }
 .topbar .tabs > button.away::after { content: ' ⧉'; color: var(--amber); }
 @media (max-width: 900px), (hover: none) { #win2 { display: none; } }
+
+/* Tape recorder under the signal analysis (widgets/tape-deck.ts) */
+details.tape { margin-top: var(--sp2); }
+details.tape > summary { cursor: pointer; font-size: var(--fs-cap); color: var(--dim); letter-spacing: 0.08em; padding: 2px 0; }
+details.tape[open] > summary { color: var(--g); }
+details.tape canvas { display: block; width: 100%; height: 78px; }

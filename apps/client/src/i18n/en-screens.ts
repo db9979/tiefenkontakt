@@ -84,6 +84,7 @@ export const EN_SCREENS: [string, string][] = [
 export const EN_IN_ROW: [string, RegExp, string][] = [['EINGEFAHREN', /^(BESATZUNG|CREW)/, 'WORKED UP']];
 
 export const EN_SCREENS_RULES: [RegExp, string][] = [
+  [/^· LÄUFT$/, '· RUNNING'], [/^· AUFNAHME (.+) S$/, '· RECORDING $1 S'], [/^WELLE: BAND (.+) · LIVE (.+) HZ$/, 'SHAFT: TAPE $1 · LIVE $2 HZ'], [/^(.+) VON (.+) LINIEN GLEICH$/, '$1 OF $2 LINES THE SAME'],
   [/^Tiefe von 0 bis (.+) m eingeben$/, 'Enter a depth from 0 to $1 m'],
   [/^⚠ EIGENE IN DER NÄHE · Torpedo wirklich abfeuern\? Kurs (.+)° – nochmal klicken$/, '⚠ FRIENDLIES NEAR · Really fire the torpedo? Course $1° – click again'],
   [/^(.*)Torpedo wirklich abfeuern\? Kurs (.+)° – nochmal klicken$/, '$1Really fire the torpedo? Course $2° – click again'],

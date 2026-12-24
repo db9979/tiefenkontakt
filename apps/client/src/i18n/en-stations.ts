@@ -1,5 +1,11 @@
 /** German → English: the restructured stations (4 submarine, 5 frigate), the shared contact list, tutorial steps and help rows. */
 export const EN_STATIONS: [string, string][] = [
+  // Tape recorder
+  ['TONBAND', 'TAPE'], ['Kontakt aufnehmen, wieder anhören und mit einem anderen vergleichen', 'Record a contact, play it back and compare it with another'],
+  ['Nimmt auf, was vom gewählten Kontakt zu hören ist (höchstens 60 s, vier Bänder)', 'Records what is heard from the selected contact (60 s at most, four tapes)'],
+  ['Spielt das gewählte Band im Kopfhörer', 'Plays the chosen tape in the headphones'], ['Wechselt alle paar Sekunden zwischen Band und gewähltem Kontakt', 'Switches between tape and selected contact every few seconds'],
+  ['Aufnahme', 'Record'], ['Wiedergabe', 'Play'], ['Vergleich', 'Compare'], ['BAND', 'TAPE'], ['LÄUFT', 'RUNNING'],
+  ['Linien: oben das Band, unten der gewählte Kontakt', 'Lines: tape above, selected contact below'], ['KONTAKT WÄHLEN, DANN AUFNAHME', 'SELECT A CONTACT, THEN RECORD'],
   // Second window, overview, columns, vibration
   ['Zweites Fenster: eine Station oder die Karte auf einem anderen Bildschirm', 'Second window: a station or the chart on another screen'],
   ['Lagekarte', 'Chart'], ['Zweites Fenster schließen', 'Close the second window'], ['Ins zweite Fenster', 'To the second window'],
