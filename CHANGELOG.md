@@ -60,6 +60,18 @@ Abschnitt dieser Datei und das Docker-Image `ghcr.io/db9979/tiefenkontakt:X.Y.Z`
 - 3D: verschwundene Schiffe geben ihren Speicher frei, ein fehlgeschlagenes Laden wird wiederholt.
 - Nach einem Update lädt nur das Fenster neu, das zugestimmt hat. Rudertafel und Schadenstafel stimmen auch auf Englisch.
 - „Fühlung halten“: Die Besprechung nennt die passenden Schritte (Waffen sind gesperrt) und das richtige Seegebiet.
+- Startseite: „Als Gast spielen“ steht zuerst, Anmelden und Registrieren darunter. Die Lobby springt beim Laden nicht mehr.
+- Die Hilfe beginnt mit den Schritten für die Station, an der man gerade sitzt.
+- Ein abgelehnter Befehl steht mit seinem Grund oben an der Station, nicht nur im Meldungsprotokoll.
+- Handy und Tablet: größere Knöpfe, der aktuelle Lernschritt bleibt oben sichtbar, die Auswertung steht in einer Spalte,
+  Hinweise nennen den langen Druck statt des Rechtsklicks.
+- Barrierefreiheit: Fenster lassen sich mit der Tastatur bedienen, Eingabefelder haben Namen, kleine Schrift hat mehr
+  Kontrast, wichtige Farben haben zusätzlich ein Zeichen. Mit „Bewegung reduzieren“ blinkt und wackelt nichts mehr.
+- „Fühlung halten“: Hinweise und Auswertung raten nicht mehr zum Schuss.
+- Englisch ist vollständig, auch Meldungen des Servers, Karten und Kurzhinweise. „Kampagne“ (Dienstakte) heißt „Career path“,
+  der Feldzug weiter „Campaign“. Eine Prüfung findet neue Texte ohne Übersetzung.
+- Handbuch berichtigt: KI-Plätze, Zeitraffer-Abstimmung, Zuschauen, Radarwarner, Seegangsgrenzen, Missionsziele; neu ein
+  Abschnitt zur Flugabwehr. Das Erkennungsheft beschreibt die Korvette mit Wasserbombenwerfer statt Heckschienen.
 
 ### Behoben
 - 3D-Küste wurde mit jedem Lagebild neu gebaut (bis zu 70 % Rechenzeit in Sehrohr und Brücke): jetzt volle
