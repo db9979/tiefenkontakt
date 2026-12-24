@@ -75,6 +75,9 @@ export const EN_SCREENS: [string, string][] = [
   ['Telefon', 'Phone'], ['Tablet', 'Tablet'], ['Rechner', 'Computer'], ['Mensch–Mensch', 'Human–human'], ['Mensch–KI', 'Human–AI'], ['Mensch', 'Human'], ['Noch keine Daten', 'No data yet'], ['GRAFIKLEISTUNG (ECHTE GERÄTE, 3D-ANSICHTEN)', 'GRAPHICS PERFORMANCE (REAL DEVICES, 3D VIEWS)'],
   ['Gerät', 'Device'], ['Einst.', 'Setting'], ['Gesenkt', 'Lowered'], ['Proben', 'Samples'], ['AUSSTIEGE', 'DROP-OUTS'], ['Lobby vor dem Start verlassen', 'Left the lobby before the start'], ['Partien zu Ende gespielt / verlassen (davon Verbindung weg)', 'Matches played to the end / left (of these, connection lost)'],
   ['Geschafft', 'Completed'], ['Abgebrochen bei Schritt', 'Stopped at step'], ['Zu Ende', 'Finished'], ['Ausstiegsquote', 'Drop-out rate'], ['Gruppe', 'Group'], ['Einsatz', 'Mission'], ['Partien', 'Matches'], ['Siege', 'Wins'], ['Quote', 'Rate'],
+  // Debrief: the own picture against the truth
+  ['Mein Bild', 'My picture'], ['Was wusstest du, was war wahr', 'What you knew, what was true'],
+  ['Was dein Schiff zu diesem Zeitpunkt vom Gegner hielt: Peilungen, Ortungen und deine Klassifizierung neben der wahren Lage', 'What your ship held on the enemy at this moment: bearings, fixes and your classification beside the true picture'],
 ];
 
 /** Texts that mean two things: the start of the row they stand in decides. */

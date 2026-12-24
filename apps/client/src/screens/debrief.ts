@@ -11,6 +11,10 @@ import { chartToScreen, northUpGrid, panDelta, screenDir } from '../widgets/char
 import { setNorthRegion } from '../north.js';
 import { shareBlock, wireShare } from '../widgets/replay-share.js';
 import { bandLabel, bandNote, gradePanel, tmaQuality } from './debrief-grade.js';
+import { positionsAt } from './debrief-picture.js';
+import { momentsBlock, pictureOverlay } from './debrief-picture-view.js';
+// Every shot carries what the crew assumed (for the moments below)
+import '../widgets/aim-note.js';
 import { openDialog } from '../widgets/dialog.js';
 import { t as tr } from '../i18n/index.js';
 
@@ -44,7 +48,7 @@ export function debriefOverlay(d: Debrief, onClose: () => void, live = false, sh
     current.update(d);
     return current;
   }
-  const ownId = shared ? undefined : store.snap?.own.id;
+  const ownId = shared ? undefined : store.snap?.own.id ?? (store.playerId ? `p_${store.playerId}` : undefined);
   const mine = !live && !shared;
   const canShare = mine && d.stats.some((s) => s.playerId === store.playerId);
   const el = h(`<div class="overlay"><div class="panel debrief">
@@ -54,8 +58,9 @@ export function debriefOverlay(d: Debrief, onClose: () => void, live = false, sh
       <div class="steps" style="align-items:center">
         <button id="db-play">Abspielen</button><button id="db-speed">×30</button>
         <input id="db-slider" type="range" min="0" max="${d.duration}" step="1" value="0" style="flex:3" title="Zeitpunkt der Wiederholung" aria-label="${tr('Zeitpunkt der Wiederholung')}">
-        ${shared ? '' : '<button id="db-mine" class="on" title="Eigener Kurs und eigene TMA-Lösungen einblenden">Meine Lösungen</button>'}
+        ${shared ? '' : '<button id="db-mine" class="on" title="Eigener Kurs und eigene TMA-Lösungen einblenden">Meine Lösungen</button><button id="db-pic" aria-pressed="false" title="Was dein Schiff zu diesem Zeitpunkt vom Gegner hielt: Peilungen, Ortungen und deine Klassifizierung neben der wahren Lage">Mein Bild</button>'}
       </div>
+      <div id="db-know" class="db-know" hidden></div>
       ${timelineMarkers(d)}
       <div class="dim">${shared ? 'ZIEHEN VERSCHIEBT · RAD ZOOMT · BLAU WESTBUND · ROT OSTPAKT' : 'ZIEHEN VERSCHIEBT · RAD ZOOMT · BLAU WESTBUND · ROT OSTPAKT · GELB EIGENE TMA-LÖSUNG'}</div>
     </div>
@@ -65,6 +70,7 @@ export function debriefOverlay(d: Debrief, onClose: () => void, live = false, sh
         : `<div class="hd"><span>Ergebnis</span><span class="${shared || d.stats.some((s) => s.won && s.playerId === store.playerId) ? '' : 'red'}">${resultLine(d, shared)}</span></div>${!shared && bandNote(d.band, d.winner) ? `<div class="dim">${bandNote(d.band, d.winner)}</div>` : ''}${d.aiLevel ? `<div class="dim">KI-STUFE ${AI_LEVEL_LABEL[d.aiLevel]}</div>` : ''}`}
       ${mine && !d.provisional ? gradePanel(d, store.playerId, store.snap ? tmaQuality(d, store.snap.own.team, store.solutions.values()) : undefined) : ''}
       ${mine ? debriefTips(d.stats.find((s) => s.playerId === store.playerId), d.setup?.settings?.mission === 'fuehlung') : ''}
+      ${mine ? '<div id="db-moments"></div>' : ''}
       ${mine ? photoStrip(d, store.playerId) : ''}
       ${mine ? '<div id="db-fb"></div>' : ''}
       ${mine && d.learned?.length ? `<div class="panel" style="margin:6px 0;border-color:var(--amber-line)"><div class="hd"><span class="amber">Der Gegner lernt</span></div>${d.learned.map((l) => `<div class="row" style="display:block">${esc(l)}</div>`).join('')}</div>` : ''}
@@ -97,8 +103,6 @@ export function debriefOverlay(d: Debrief, onClose: () => void, live = false, sh
         : `${name(e.shipId)}: ${e.what === 'torpedo' ? 'Torpedo' : e.what === 'rocket' ? 'U-Jagd-Rakete' : e.what === 'dc' ? 'Wasserbombe' : 'Sonarboje'}`;
   q('#db-events').innerHTML = d.events.map((e, i) => `<div class="row clickable ${e.kind === 'sunk' ? 'red' : ''}" data-ev="${i}"><span>${clock(e.t)}</span><span>${esc(evText(e))}</span></div>`).join('') || '<div class="dim">KEINE</div>';
   };
-  renderLists();
-
   let t = 0;
   let playing = false;
   let speedIdx = 0;
@@ -107,6 +111,20 @@ export function debriefOverlay(d: Debrief, onClose: () => void, live = false, sh
   let pan: Vec2 | undefined;
   let drag: { x: number; y: number; px: number; py: number } | undefined;
   let last = performance.now();
+  // Mein Bild: what the own ship held at the replay's time, and the moments that teach most
+  const picture = pictureOverlay(q('#db-know'), el.querySelector<HTMLButtonElement>('#db-pic'), mine ? ownId : undefined);
+  const renderMoments = () => el.querySelector('#db-moments') && momentsBlock(q('#db-moments'), d, ownId, (m) => {
+    t = Math.min(d.duration, m.at ?? m.t);
+    playing = false;
+    picture.show();
+    const at = picture.frame(d, t, m.id, cv);
+    if (at) ({ pan, scale } = at);
+    // One column (phone): the chart stands far above the list
+    if (window.innerWidth <= 900) cv.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+  renderLists();
+  renderMoments();
+  picture.available(d);
   let raf = 0;
 
   const slider = q<HTMLInputElement>('#db-slider');
@@ -163,23 +181,6 @@ export function debriefOverlay(d: Debrief, onClose: () => void, live = false, sh
     };
   }
 
-  /** Interpolated frame at time t. */
-  function positionsAt(time: number): Map<string, [number, number, number, number]> {
-    const out = new Map<string, [number, number, number, number]>();
-    const fs = d.frames;
-    if (!fs.length) return out;
-    let i = fs.findIndex((f) => f[0] > time);
-    if (i < 0) i = fs.length;
-    const a = fs[Math.max(0, i - 1)]!;
-    const b = fs[Math.min(fs.length - 1, i)]!;
-    const k = b[0] === a[0] ? 0 : (time - a[0]) / (b[0] - a[0]);
-    for (const [id, x, y, hd, alive] of a[1]) {
-      const nb = b[1].find((s) => s[0] === id);
-      out.set(id, nb ? [x + (nb[1] - x) * k, y + (nb[2] - y) * k, hd, alive] : [x, y, hd, alive]);
-    }
-    return out;
-  }
-
   function draw(): void {
     // Always keep the loop alive, even if one frame fails on odd data
     raf = requestAnimationFrame(draw);
@@ -209,7 +210,7 @@ export function debriefOverlay(d: Debrief, onClose: () => void, live = false, sh
     const w = cv.clientWidth;
     ctx.fillStyle = COL.bg;
     ctx.fillRect(0, 0, w, H);
-    const pos = positionsAt(t);
+    const pos = positionsAt(d, t);
     if (!pan) {
       const first = d.frames[0]?.[1] ?? [];
       const xs = first.map((s) => s[1]);
@@ -266,6 +267,7 @@ export function debriefOverlay(d: Debrief, onClose: () => void, live = false, sh
       if (!e[3]) ctx.fillText('†', p.x + 6, p.y - 6);
       if (s.player || s.id === ownId) ctx.fillText(s.name, p.x + 8, p.y + 4);
     }
+    picture.draw(ctx, d, t, pos, P, scale);
     // The player's own picture: own track and TMA solutions at time t
     if (showMine) {
       ctx.strokeStyle = '#fac775';
@@ -292,6 +294,8 @@ export function debriefOverlay(d: Debrief, onClose: () => void, live = false, sh
       slider.max = String(d.duration);
       if (following) t = d.duration;
       renderLists();
+      renderMoments();
+      picture.available(d);
     },
   };
   current = api;

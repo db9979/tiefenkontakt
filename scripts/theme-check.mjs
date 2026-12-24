@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HOOK, chromePath, freePort, log, openTab, prewarmVite, sleep, waitFor } from './cdp-tab.mjs';
-import { CONTRAST, fakeDebrief } from './theme-probe.mjs';
+import { CONTRAST, fakeDebrief, openOwnDebrief } from './theme-probe.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'artifacts', 'theme-shots');
@@ -128,7 +128,7 @@ async function themePass(cdpPort, base, theme, n) {
     await tab.ev(clickJs('.gear'));
   }
   // Debrief and the shared replay page, from a synthetic match
-  await tab.ev(`(async () => { const m = await import('/src/screens/debrief.ts'); m.debriefOverlay(${fakeDebrief()}, () => {}); return true; })()`);
+  await tab.ev(openOwnDebrief());
   await sleep(1500);
   await scene(tab, theme, '19-auswertung');
   await tab.ev(clickJs('#db-close'));

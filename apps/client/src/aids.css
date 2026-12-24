@@ -54,6 +54,21 @@ html[data-theme='light'] .refusal > div { background: #fbf0d6; }
   .db-rank td:nth-child(2), .db-rank th:nth-child(2) { display: none; }
   .db-rank .db-cls { display: block; }
 }
+.db-know { height: 8.4em; overflow: auto; margin: 4px 0; padding: 3px 6px; border: 1px solid var(--line2); border-left: 3px solid var(--amber); line-height: 1.4; }
+.db-know[hidden] { display: none; }
+.db-know .kn { display: flex; justify-content: space-between; gap: 2px 10px; padding: 1px 0; }
+.db-know .kn > span:last-child:not(:first-child) { text-align: right; flex: none; }
+.db-know .kn.none { color: var(--dim); }
+.db-moments { margin-top: 10px; }
+.db-moments .row { justify-content: flex-start; line-height: 1.4; }
+.db-moments .row > span:first-child { flex: none; min-width: 3.4em; }
+@media (max-width: 600px) {
+  .db-know { height: 11em; }
+  .db-know .kn { flex-direction: column; padding: 3px 0; border-bottom: 1px solid var(--line); }
+  .db-know .kn > span:last-child:not(:first-child) { text-align: left; padding-left: 1.4em; }
+  .db-moments .row { padding: 7px 0; }
+  .db-moments .hd > .dim { display: none; }
+}
 .debrief textarea { resize: vertical; }
 @media (max-width: 900px) {
   .overlay .panel.debrief { grid-template-columns: minmax(0, 1fr); align-content: start; max-height: 94dvh; }

@@ -50,6 +50,9 @@ export class Net {
   /** An order of the player went out. */
   onOrder?: (m: ClientMsg) => void;
 
+  /** Adds what the server should know about an order beside the order itself (aim-note.ts). */
+  annotate?: (m: ClientMsg) => ClientMsg;
+
   private setState(s: LinkState): void {
     this.state = s;
     this.onState?.(s);
@@ -164,7 +167,7 @@ export class Net {
     if (m.t === 'leave' || m.t === 'spectate') this.inMatch = false;
     if (m.t === 'leave') return this.sayLeave();
     if (this.ws?.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify(m));
+      this.ws.send(JSON.stringify(this.annotate?.(m) ?? m));
       if (!QUIET.has(m.t)) this.onOrder?.(m);
     } else if (!QUIET.has(m.t)) this.onUnsent?.(m);
   }
