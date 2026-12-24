@@ -90,4 +90,44 @@ describe('station references', () => {
     store.selected = 'S1';
     expect(assistant.frigateHint(s).station).toBe('sonar');
   });
+
+  it('weapons closed ("Fühlung halten"): the hint bar never advises a shot', () => {
+    const own = { cls: 'ssk', team: 'east', alive: true, x: 0, y: 0, heading: 0, order: { speedKn: 5, depth: 50, heading: 0 }, loadout: { rockets: 8 }, towedLength: 900, towedOrder: 900 };
+    // Exact bearings on a standing target from two legs (east, then north): a solution of full quality
+    const track = (k: number) => Array.from({ length: 600 }, (_, t) => ({ t, x: k * Math.min(0, 3 * t - 900), y: k * (3 * Math.max(0, t - 300) - 900) }));
+    const seen = (y: number) => track(y / 9000).map((p) => ({ t: p.t, b: ((Math.atan2(-p.x, y - p.y) * 180) / Math.PI + 360) % 360, sensor: 'hull' }));
+    const c = { label: 'S1', lastSeen: 595, via: 'own', assigned: 'merchant', sensors: ['hull'], bearing: 0, history: seen(9000) };
+    const s = snap('ssk', { time: 600, own, contacts: [c] } as unknown as Partial<Snapshot>);
+    store.snap = s;
+    store.selected = 'S1';
+    const at = (y: number) => {
+      c.history = seen(y);
+      store.ownTrack = track(y / 9000);
+      store.solutions.set('S1', { t0: 600, x0: 0, y0: y, course: 0, speedKn: 0 });
+    };
+    at(9000);
+    store.mission = 'groenland';
+    expect(assistant.subHint(s).text).toMatch(/Feuer/);
+    store.mission = 'fuehlung';
+    expect(assistant.subHint(s).text).toMatch(/^Fühlung an S1 halten/);
+    expect(assistant.subHint(s).text).not.toMatch(/→ Feuer|schießen/);
+    at(20_000);
+    expect(assistant.subHint(s).text).toMatch(/höchstens 12 km heranfahren/);
+    // The patrol ship of the same side: no rocket either
+    const f = snap('ffk', { time: 600, own: { ...own, cls: 'ffk' }, contacts: [{ ...c, assigned: 'submarine', range: 4000 }] } as unknown as Partial<Snapshot>);
+    store.snap = f;
+    expect(assistant.frigateHint(f).text).not.toMatch(/Rakete/);
+    store.mission = undefined;
+    expect(assistant.frigateHint(f).text).toMatch(/Rakete/);
+    store.solutions.clear();
+  });
+
+  it('every station has three to five steps in the help, none of them a shot while weapons are closed', async () => {
+    const { STATION_STEPS, stationSteps } = await import('../src/screens/help-steps.js');
+    for (const id of [...SUB_STATION_IDS, ...FRIGATE_STATION_IDS]) {
+      expect(STATION_STEPS[id].length, id).toBeGreaterThanOrEqual(3);
+      expect(STATION_STEPS[id].length, id).toBeLessThanOrEqual(5);
+      expect(stationSteps(id, true).join(' '), id).not.toMatch(/„Feuer“|Rakete auf Ziel|„Rakete“/);
+    }
+  });
 });

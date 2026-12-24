@@ -1,11 +1,15 @@
 import { esc, h } from '../widgets/format.js';
+import { coarsePointer } from '../widgets/input-kind.js';
 import { post, toast } from './account.js';
 
 type Mode = 'register' | 'login' | 'guest';
 
-/** Registration / login / guest entry. Calls `onEnter` with a guest callsign or '' for an account. */
+/**
+ * Guest entry first (one field, one button), login and registration under it: a first visitor is
+ * in the game before he has to think about an account. Calls `onEnter` with a guest callsign or '' for an account.
+ */
 export function authScreen(root: HTMLElement, onEnter: (guestCallsign: string) => void): void {
-  let mode: Mode = 'register';
+  let mode: Mode = 'guest';
   let faction: 'west' | 'east' = 'west';
   const el = h(`<div class="center authgrid"></div>`);
   root.replaceChildren(el);
@@ -15,8 +19,9 @@ export function authScreen(root: HTMLElement, onEnter: (guestCallsign: string) =
   }).catch(() => undefined);
 
   function field(id: string, label: string, type = 'text', ph = ''): string {
-    return `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${type}" placeholder="${ph}" autocomplete="off"><div class="err" id="e-${id}"></div></div>`;
+    return `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${type}" placeholder="${ph}" autocomplete="off" aria-describedby="e-${id}"><div class="err" id="e-${id}" role="alert"></div></div>`;
   }
+  const go = (label: string) => `<button id="go" class="primary on" style="width:100%;margin-top:6px">${label}</button>`;
 
   function render(error = ''): void {
     el.innerHTML = `
@@ -31,21 +36,26 @@ export function authScreen(root: HTMLElement, onEnter: (guestCallsign: string) =
         </div>
       </div>
       <div class="panel" style="padding:16px">
-        <div style="display:flex;gap:4px;margin-bottom:14px">
-          <button data-mode="register" class="${mode === 'register' ? 'on' : ''}">Registrieren</button>
-          <button data-mode="login" class="${mode === 'login' ? 'on' : ''}">Anmelden</button>
-          <button data-mode="guest" class="${mode === 'guest' ? 'on' : ''}">Als Gast</button>
+        ${mode === 'guest' ? `
+        <div class="hd" data-mode="guest"><span>Als Gast spielen</span><span class="dim">OHNE KONTO · SOFORT LOS</span></div>
+        ${field('cs', 'Rufzeichen', 'text', 'Seewolf')}
+        ${go('Als Gast spielen')}
+        <div class="err">${esc(error)}</div>` : '<button data-mode="guest" class="primary on" style="width:100%">Als Gast spielen</button>'}
+        <div class="hd" style="margin-top:14px"><span>Mit Konto</span><span class="dim">SPEICHERT ERGEBNISSE UND PUNKTE</span></div>
+        <div class="steps">
+          <button data-mode="login" class="${mode === 'login' ? 'on' : ''}" aria-expanded="${mode === 'login'}">Anmelden</button>
+          <button data-mode="register" class="${mode === 'register' ? 'on' : ''}" aria-expanded="${mode === 'register'}">Registrieren</button>
         </div>
+        ${mode === 'guest' ? '' : `<div style="margin-top:12px">
         ${mode === 'register' ? field('cs', 'Rufzeichen', 'text', 'Seewolf') : ''}
-        ${mode === 'guest' ? field('cs', 'Rufzeichen', 'text', 'Seewolf') : ''}
-        ${mode !== 'guest' ? field('em', 'E-Mail', 'email', 'kapitaen@beispiel.de') + field('pw', 'Passwort', 'password', 'Mindestens 8 Zeichen') : ''}
-        ${mode === 'register' ? `<div class="field"><label>Bevorzugte Fraktion</label><div class="grid2">
-          <button data-f="west" class="${faction === 'west' ? 'on' : ''}" style="text-align:left;text-transform:none"><div class="team-w">WESTBUND</div><div class="dim">Fregatten, Konvoischutz</div></button>
-          <button data-f="east" class="${faction === 'east' ? 'on' : ''}" style="text-align:left;text-transform:none"><div class="team-e">OSTPAKT</div><div class="dim">U-Boote, Wolfsrudel</div></button>
+        ${field('em', 'E-Mail', 'email', 'kapitaen@beispiel.de') + field('pw', 'Passwort', 'password', 'Mindestens 8 Zeichen')}
+        ${mode === 'register' ? `<div class="field" role="group" aria-labelledby="fac-l"><div class="dim" id="fac-l" style="text-transform:uppercase;margin-bottom:3px">Bevorzugte Fraktion</div><div class="grid2">
+          <button data-f="west" class="${faction === 'west' ? 'on' : ''}" aria-pressed="${faction === 'west'}" style="text-align:left;text-transform:none"><div class="team-w">WESTBUND</div><div class="dim">Fregatten, Konvoischutz</div></button>
+          <button data-f="east" class="${faction === 'east' ? 'on' : ''}" aria-pressed="${faction === 'east'}" style="text-align:left;text-transform:none"><div class="team-e">OSTPAKT</div><div class="dim">U-Boote, Wolfsrudel</div></button>
         </div><div class="dim" style="margin-top:4px">Du kannst vor jeder Partie wechseln.</div></div>` : ''}
-        <button id="go" class="on" style="width:100%;margin-top:6px">${mode === 'register' ? 'Konto erstellen' : mode === 'login' ? 'Anmelden' : 'Als Gast spielen'}</button>
+        ${go(mode === 'register' ? 'Konto erstellen' : 'Anmelden')}
         ${mode === 'login' ? '<button id="forgot" class="link" style="margin-top:6px">Passwort vergessen?</button>' : ''}
-        <div class="err">${esc(error)}</div>
+        <div class="err" role="alert">${esc(error)}</div></div>`}
       </div>`;
     const forgot = el.querySelector<HTMLButtonElement>('#forgot');
     if (forgot) forgot.onclick = async () => {
@@ -54,10 +64,22 @@ export function authScreen(root: HTMLElement, onEnter: (guestCallsign: string) =
       await post('/api/password/forgot', { email: em });
       toast('WENN DAS KONTO EXISTIERT, KOMMT GLEICH EINE MAIL MIT LINK');
     };
-    el.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => (b.onclick = () => { mode = b.dataset.mode as Mode; render(); }));
+    el.querySelectorAll<HTMLElement>('[data-mode]').forEach((b) => (b.onclick = () => {
+      if (mode === b.dataset.mode) return;
+      const cs = val('cs');
+      mode = b.dataset.mode as Mode;
+      render();
+      // What was typed stays; the keyboard goes on in the opened form (a phone would cover it with its keys)
+      const first = el.querySelector<HTMLInputElement>('input');
+      if (first?.id === 'cs') first.value = cs;
+      if (!coarsePointer()) first?.focus();
+    }));
     el.querySelectorAll<HTMLButtonElement>('[data-f]').forEach((b) => (b.onclick = () => {
       faction = b.dataset.f as 'west' | 'east';
-      el.querySelectorAll<HTMLButtonElement>('[data-f]').forEach((x) => x.classList.toggle('on', x === b));
+      el.querySelectorAll<HTMLButtonElement>('[data-f]').forEach((x) => {
+        x.classList.toggle('on', x === b);
+        x.setAttribute('aria-pressed', String(x === b));
+      });
     }));
     el.querySelectorAll('input').forEach((i) => i.addEventListener('input', () => {
       const e = el.querySelector(`#e-${i.id}`);

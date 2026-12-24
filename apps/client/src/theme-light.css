@@ -12,8 +12,8 @@ html[data-theme='light'] {
   --line2: #aebfb9;
   --g: #1b7458;
   --g2: #173a30;
-  --dim: #5b6f68;
-  --amber: #9a5800;
+  --dim: #50635c;
+  --amber: #8a4f00;
   --red: #b3261e;
   --blue: #1d5fa6;
   --btn: #eef3f1;
@@ -24,14 +24,16 @@ html[data-theme='light'] {
   --amber-line: #d4a85a;
   color-scheme: light;
 }
-html[data-theme='light'] body.cb { --red: #b54700; --amber: #8a6d00; --blue: #1460b0; }
+html[data-theme='light'] body.cb { --red: #a34000; --amber: #765b00; --blue: #1460b0; }
 
 html[data-theme='light'] button,
 html[data-theme='light'] input,
-html[data-theme='light'] select { background: var(--btn); color: var(--g2); }
+html[data-theme='light'] select,
+html[data-theme='light'] textarea { background: var(--btn); color: var(--g2); }
 html[data-theme='light'] button { background: linear-gradient(180deg, #ffffff, #e8eeeb); box-shadow: inset 0 1px 0 #fff, 0 1px 0 #b9c7c2; }
 html[data-theme='light'] button:active { box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.15); }
 html[data-theme='light'] button.on { background: linear-gradient(180deg, #dcf1e9, #c4e4d8); color: var(--on-fg); box-shadow: inset 0 0 6px rgba(27, 116, 88, 0.2); }
+html[data-theme='light'] button.on:not(.primary) .dim { color: #41534c; }
 html[data-theme='light'] button.warn { border-color: #c9953d; }
 html[data-theme='light'] button.fire { border-color: #d98a84; }
 html[data-theme='light'] button.fire:not(.armed) { background: linear-gradient(180deg, #ffffff, #e8eeeb); }

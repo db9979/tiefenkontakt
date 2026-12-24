@@ -2,6 +2,7 @@ import { gridRef, type EscortCommandView, type Snapshot } from '@tk/shared';
 import { gameDeg, trueDeg } from '../north.js';
 import { net } from '../net.js';
 import { esc, h, setHtml, setText } from './format.js';
+import { touchText } from './input-kind.js';
 
 /**
  * Escort commander's panel (C15): convoy orders (emergency turn 45°, zigzag, speed ±2 kn, the
@@ -45,7 +46,7 @@ function picker(e: Esc, datum: boolean): string {
     ...(datum ? [`<option value="datum">Team-Datum verfolgen</option>`] : []),
     ...(datum && e.helo ? [`<option value="helo">Hubschrauber zum Team-Datum</option>`] : []),
   ];
-  return `<select data-pick="${esc(e.id)}" title="Auftrag an ${esc(e.name)} · Punkte auf der Karte: Rechtsklick">${opts.join('')}</select>`;
+  return `<select data-pick="${esc(e.id)}" title="${touchText(`Auftrag an ${esc(e.name)} · Punkte auf der Karte: Rechtsklick`)}">${opts.join('')}</select>`;
 }
 
 export function mountEscortOrders(el: HTMLElement): { update(s: Snapshot): void; dispose?(): void } {
@@ -53,7 +54,7 @@ export function mountEscortOrders(el: HTMLElement): { update(s: Snapshot): void;
     <div data-conv>
       <div class="row"><span class="dim">KONVOI</span><span data-cstate></span></div>
       <div class="row"><span class="dim">KURS BEFEHLEN</span><span class="seg">
-        <input data-crs type="number" min="0" max="359" step="5" placeholder="°" title="Neuer Generalkurs des Konvois (rechtweisend); auf der Karte: Rechtsklick → Verband ▸ → Konvoi-Kurs hierher" style="width:64px;text-align:right">
+        <input data-crs type="number" min="0" max="359" step="5" placeholder="°" title="${touchText('Neuer Generalkurs des Konvois (rechtweisend); auf der Karte: Rechtsklick → Verband ▸ → Konvoi-Kurs hierher')}" style="width:64px;text-align:right">
         <button data-crs-go title="Den Konvoi auf diesen Kurs legen (gilt, bis er zurück auf die Route geschickt wird)">BEFEHLEN</button>
         <button data-crs-route title="Konvoi zurück auf die geplante Route">ROUTE</button></span></div>
       <div class="row"><span class="dim">NOTWENDE 45° · 10 MIN</span><span class="seg">
@@ -73,7 +74,7 @@ export function mountEscortOrders(el: HTMLElement): { update(s: Snapshot): void;
     </div>
     <div class="dim" data-noconv style="display:none;margin-bottom:4px">KEIN KONVOI · NUR DIE GELEITSCHIFFE</div>
     <div data-esc></div>
-    <div class="dim" data-hint style="margin-top:4px">SEKTOR, DATUM, HUBSCHRAUBER, STATION AN EINEM PUNKT: RECHTSKLICK AUF DIE KARTE → VERBAND ▸</div>
+    <div class="dim" data-hint style="margin-top:4px">${touchText('SEKTOR, DATUM, HUBSCHRAUBER, STATION AN EINEM PUNKT: RECHTSKLICK AUF DIE KARTE → VERBAND ▸')}</div>
   </div>`);
   el.appendChild(root);
   const send = net.send.bind(net);

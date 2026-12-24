@@ -47,6 +47,8 @@ export class Net {
   onState?: (s: LinkState) => void;
   /** An order of the player could not be sent: there is no connection. */
   onUnsent?: (m: ClientMsg) => void;
+  /** An order of the player went out. */
+  onOrder?: (m: ClientMsg) => void;
 
   private setState(s: LinkState): void {
     this.state = s;
@@ -161,8 +163,10 @@ export class Net {
     // Leaving the match or switching to watching: snapshots stop on purpose
     if (m.t === 'leave' || m.t === 'spectate') this.inMatch = false;
     if (m.t === 'leave') return this.sayLeave();
-    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m));
-    else if (!QUIET.has(m.t)) this.onUnsent?.(m);
+    if (this.ws?.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify(m));
+      if (!QUIET.has(m.t)) this.onOrder?.(m);
+    } else if (!QUIET.has(m.t)) this.onUnsent?.(m);
   }
 }
 

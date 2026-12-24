@@ -1,0 +1,93 @@
+/*
+ * What helps to follow and to operate: the tutorial strip of narrow screens, refusals at the
+ * station, dialogs, the debrief, signs beside colours, and the calm version for players who
+ * switched motion off. Loaded after the themes.
+ */
+
+/* ---- Current tutorial step in the place of the hint bar (narrow screens: the checklist lies far below) ---- */
+.tut-strip { display: none; }
+@media (max-width: 900px) {
+  .tut-strip { position: sticky; top: 0; z-index: 44; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px;
+    padding: 5px 8px; border: 1px solid var(--amber-line); border-left: 3px solid var(--amber); background: var(--panel); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5); }
+  .tut-strip .ts-tx { cursor: pointer; line-height: 1.35; min-width: 0; }
+  .tut-strip .ts-at { color: var(--amber); font-size: var(--fs-cap); letter-spacing: 0.06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tut-strip .ts-do { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tut-strip.open .ts-do { -webkit-line-clamp: unset; line-clamp: none; }
+  .tut-strip .ts-acts { display: flex; gap: 4px; }
+  .tut-strip .ts-acts:empty { display: none; }
+  /* A control that "Zeigen" scrolls to stays clear of the strip and of the bottom bar */
+  .tut-pulse { scroll-margin: 90px 0 110px; }
+}
+/* Phone upright: the step's place and the two buttons on the first line, what to do under both */
+@media (max-width: 600px) {
+  .tut-strip { row-gap: 2px; }
+  .tut-strip .ts-tx { display: contents; }
+  .tut-strip .ts-at { grid-area: 1 / 1; }
+  .tut-strip .ts-acts { grid-area: 1 / 2; }
+  .tut-strip .ts-do { grid-area: 2 / 1 / 3 / 3; }
+}
+
+/* ---- A refused order: over the station's top edge, without room of its own ---- */
+.refusal { position: sticky; top: 0; z-index: 46; height: 0; margin-bottom: -6px; pointer-events: none; }
+.refusal > div { position: absolute; left: 6px; top: 3px; max-width: calc(100% - 12px); padding: 4px 12px; border: 1px solid var(--amber); border-left-width: 4px;
+  border-radius: 3px; background: #2a2008; color: var(--amber); letter-spacing: 0.04em; line-height: 1.35; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); }
+html[data-theme='light'] .refusal > div { background: #fbf0d6; }
+
+/* ---- Dialogs ---- */
+.panel[tabindex='-1']:focus { outline: none; }
+.help-steps { margin: 0 0 4px; padding-left: 2.2em; line-height: 1.45; }
+.help-steps li { padding: 2px 0; }
+.help-steps li::marker { color: var(--amber); font-weight: 600; }
+
+/* ---- Debrief: chart and results side by side, one below the other on narrow screens ---- */
+.overlay .panel.debrief { max-width: 1200px; width: 96vw; max-height: 94vh; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 10px; }
+.debrief > .db-main { min-width: 0; }
+.debrief > .db-side { min-width: 0; overflow: auto; }
+.db-rank { width: 100%; border-collapse: collapse; }
+.db-rank th, .db-rank td { padding: 3px 6px 3px 0; border-bottom: 1px solid var(--line); text-align: right; font-weight: normal; vertical-align: top; }
+.db-rank thead th { color: var(--dim); font-size: var(--fs-cap); }
+.db-rank th:first-child, .db-rank td:nth-child(2), .db-rank th:nth-child(2) { text-align: left; }
+.db-rank th:last-child, .db-rank td:last-child { padding-right: 0; }
+/* The class has a column of its own, on phones it stands under the name */
+.db-rank .db-cls { display: none; }
+@media (max-width: 600px) {
+  .db-rank td:nth-child(2), .db-rank th:nth-child(2) { display: none; }
+  .db-rank .db-cls { display: block; }
+}
+.debrief textarea { resize: vertical; }
+@media (max-width: 900px) {
+  .overlay .panel.debrief { grid-template-columns: minmax(0, 1fr); align-content: start; max-height: 94dvh; }
+  .debrief > .db-side { overflow: visible; }
+}
+
+/* ---- Small print keeps its contrast at the edges of a panel: text lies above the tube's vignette ---- */
+body.crt .panel .hd, body.crt .panel .hint, body.crt .panel .row, body.crt .panel .dim { position: relative; z-index: 1; }
+
+/* ---- Signs beside colours ---- */
+.tl i.tl-arrived { width: 6px; margin-left: -3px; }
+
+/* ---- Motion switched off in the system: alarms stand still and stay as visible ---- */
+@media (prefers-reduced-motion: reduce) {
+  .station > *, body.hit .game { animation: none !important; }
+  .blink, .assist.urgent, .tut-pulse, .escort-orders input.bad { animation: none !important; }
+  .blink { font-weight: 700; box-shadow: inset 0 -2px 0 currentColor; }
+  .banner.blink { box-shadow: inset 0 0 0 2px var(--red); }
+  .assist.urgent { border: 2px solid var(--red); border-left-width: 6px; }
+  .escort-orders input.bad { border-color: var(--red); box-shadow: 0 0 0 2px var(--red); }
+  .side .helm { transition: none !important; }
+  /* Own ship hit: a red frame for the moment instead of the flash and the shaking */
+  body.hit::after { animation: none; background: none; box-shadow: inset 0 0 0 8px var(--red); }
+  html[data-theme='light'] body.hit::after { display: block; }
+}
+
+/* The language and theme buttons stand at the top on narrow screens: not over the heading of a window */
+@media (max-width: 900px) { body:has(.overlay) .langbtn { display: none; } }
+.kcap[hidden] { display: none; }
+/* An action that is not possible yet stays readable on paper too */
+html[data-theme='light'] button.st-empty { opacity: 0.8; }
+html[data-theme='light'] button.primary .dim { color: rgba(255, 255, 255, 0.92); }
+@media (max-width: 600px) {
+  .help td:first-child { white-space: normal; }
+  .help td { padding-right: 8px; }
+}
+#tut-min { flex: none; text-overflow: clip; }

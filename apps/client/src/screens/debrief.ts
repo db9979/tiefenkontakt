@@ -11,6 +11,8 @@ import { chartToScreen, northUpGrid, panDelta, screenDir } from '../widgets/char
 import { setNorthRegion } from '../north.js';
 import { shareBlock, wireShare } from '../widgets/replay-share.js';
 import { bandLabel, bandNote, gradePanel, tmaQuality } from './debrief-grade.js';
+import { openDialog } from '../widgets/dialog.js';
+import { t as tr } from '../i18n/index.js';
 
 const SPEEDS = [30, 120, 480];
 
@@ -45,24 +47,24 @@ export function debriefOverlay(d: Debrief, onClose: () => void, live = false, sh
   const ownId = shared ? undefined : store.snap?.own.id;
   const mine = !live && !shared;
   const canShare = mine && d.stats.some((s) => s.playerId === store.playerId);
-  const el = h(`<div class="overlay"><div class="panel" style="max-width:1200px;width:96vw;max-height:94vh;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:10px">
-    <div style="min-width:0">
+  const el = h(`<div class="overlay"><div class="panel debrief">
+    <div class="db-main">
       <div class="hd"><span>${shared ? 'Wiederholung' : 'Nachbesprechung'} · ${esc(d.reason)}</span><span id="db-t"></span></div>
       <canvas id="db-cv" style="cursor:grab"></canvas>
       <div class="steps" style="align-items:center">
         <button id="db-play">Abspielen</button><button id="db-speed">×30</button>
-        <input id="db-slider" type="range" min="0" max="${d.duration}" step="1" value="0" style="flex:3">
+        <input id="db-slider" type="range" min="0" max="${d.duration}" step="1" value="0" style="flex:3" title="Zeitpunkt der Wiederholung" aria-label="${tr('Zeitpunkt der Wiederholung')}">
         ${shared ? '' : '<button id="db-mine" class="on" title="Eigener Kurs und eigene TMA-Lösungen einblenden">Meine Lösungen</button>'}
       </div>
       ${timelineMarkers(d)}
       <div class="dim">${shared ? 'ZIEHEN VERSCHIEBT · RAD ZOOMT · BLAU WESTBUND · ROT OSTPAKT' : 'ZIEHEN VERSCHIEBT · RAD ZOOMT · BLAU WESTBUND · ROT OSTPAKT · GELB EIGENE TMA-LÖSUNG'}</div>
     </div>
-    <div style="min-width:0;overflow:auto">
+    <div class="db-side">
       ${live ? '<div class="hd"><span>Zuschauer</span><span class="amber">LIVE · VERZÖGERT</span></div><div class="dim">DU SIEHST DIE WAHRE LAGE MIT EINIGEN MINUTEN VERZÖGERUNG, DAMIT NIEMAND SEINEM TEAM HELFEN KANN.</div>'
         : d.provisional ? '<div class="hd"><span>Zwischenstand</span><span class="amber">PARTIE LÄUFT NOCH</span></div><div class="dim">DIE LAGE ENDET EINIGE MINUTEN VOR JETZT, DAMIT NIEMAND SEINEM TEAM HELFEN KANN. „ZUR LOBBY“ VERLÄSST DIE PARTIE.</div>'
         : `<div class="hd"><span>Ergebnis</span><span class="${shared || d.stats.some((s) => s.won && s.playerId === store.playerId) ? '' : 'red'}">${resultLine(d, shared)}</span></div>${!shared && bandNote(d.band, d.winner) ? `<div class="dim">${bandNote(d.band, d.winner)}</div>` : ''}${d.aiLevel ? `<div class="dim">KI-STUFE ${AI_LEVEL_LABEL[d.aiLevel]}</div>` : ''}`}
       ${mine && !d.provisional ? gradePanel(d, store.playerId, store.snap ? tmaQuality(d, store.snap.own.team, store.solutions.values()) : undefined) : ''}
-      ${mine ? debriefTips(d.stats.find((s) => s.playerId === store.playerId)) : ''}
+      ${mine ? debriefTips(d.stats.find((s) => s.playerId === store.playerId), d.setup?.settings?.mission === 'fuehlung') : ''}
       ${mine ? photoStrip(d, store.playerId) : ''}
       ${mine ? '<div id="db-fb"></div>' : ''}
       ${mine && d.learned?.length ? `<div class="panel" style="margin:6px 0;border-color:var(--amber-line)"><div class="hd"><span class="amber">Der Gegner lernt</span></div>${d.learned.map((l) => `<div class="row" style="display:block">${esc(l)}</div>`).join('')}</div>` : ''}
@@ -76,17 +78,19 @@ export function debriefOverlay(d: Debrief, onClose: () => void, live = false, sh
     </div>
   </div></div>`);
   document.body.appendChild(el);
+  // No Escape: closing it leaves the match for good (the button says where it leads)
+  openDialog(el);
   const q = <T extends HTMLElement>(s: string) => el.querySelector<T>(s)!;
   el.querySelector('#db-fb')?.replaceWith(feedbackBlock(d, store.playerId));
   const cv = q<HTMLCanvasElement>('#db-cv');
   const name = (id?: string) => d.ships.find((s) => s.id === id)?.name ?? (id ?? '—');
 
   const renderLists = () => {
-  q('#db-stats').innerHTML = `<div class="row dim"><span style="width:90px">SPIELER</span><span>KLASSE</span><span>SCHÜSSE</span><span>TREFFER</span><span>TONNAGE</span><span>KONTAKT</span><span>SM</span></div>` +
-    d.stats.map((s) => `<div class="row ${s.playerId === store.playerId ? 'amber' : ''}">
-      <span style="width:90px">${esc(s.callsign)}${s.survived ? '' : ' †'}</span><span>${CLASS_LABEL[s.cls]}</span>
-      <span>${s.shots + s.rockets}</span><span>${s.kills}</span><span>${(s.tonnageSunk / 1000).toFixed(0)}k</span>
-      <span>${s.firstContactS !== undefined ? clock(s.firstContactS) : '—'}</span><span>${s.distanceNm}</span></div>`).join('');
+  q('#db-stats').innerHTML = `<table class="db-rank"><thead><tr>${['SPIELER', 'KLASSE', 'SCHÜSSE', 'TREFFER', 'TONNAGE', 'KONTAKT', 'SM'].map((c) => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${
+    d.stats.map((s) => `<tr class="${s.playerId === store.playerId ? 'amber' : ''}">
+      <th scope="row"><span class="team-dot team-${s.team === 'west' ? 'w' : 'e'}" title="${s.team === 'west' ? 'Westbund' : 'Ostpakt'}">${s.team === 'west' ? '●' : '◆'}</span> <span data-noi18n>${esc(s.callsign)}</span>${s.survived ? '' : ' <span title="Gesunken">†</span>'}<div class="db-cls dim">${CLASS_LABEL[s.cls]}</div></th><td>${CLASS_LABEL[s.cls]}</td>
+      <td>${s.shots + s.rockets}</td><td>${s.kills}</td><td>${(s.tonnageSunk / 1000).toFixed(0)}k</td>
+      <td>${s.firstContactS !== undefined ? clock(s.firstContactS) : '—'}</td><td>${s.distanceNm}</td></tr>`).join('')}</tbody></table>`;
   const evText = (e: Debrief['events'][number]) =>
     e.kind === 'sunk' ? `${name(e.shipId)} versenkt${e.byId ? ` durch ${name(e.byId)}` : ''}`
       : e.kind === 'arrived' ? `${name(e.shipId)} am Ziel`
@@ -200,7 +204,7 @@ export function debriefOverlay(d: Debrief, onClose: () => void, live = false, sh
     mineBtn?.classList.toggle('on', showMine);
     q('#db-t').textContent = `${clock(t)} / ${clock(d.duration)}`;
 
-    const H = Math.min(620, window.innerHeight * 0.7);
+    const H = Math.min(620, window.innerHeight * (window.innerWidth <= 900 ? 0.45 : 0.7));
     const ctx = fitCanvas(cv, H);
     const w = cv.clientWidth;
     ctx.fillStyle = COL.bg;
@@ -250,7 +254,7 @@ export function debriefOverlay(d: Debrief, onClose: () => void, live = false, sh
       if (!e) continue;
       const p = P({ x: e[0], y: e[1] });
       const c = teamColor(s.team, s.player);
-      ctx.fillStyle = e[3] ? c : '#5f7a72';
+      ctx.fillStyle = e[3] ? c : COL.dim;
       ctx.strokeStyle = ctx.fillStyle;
       // APP-6 frames from the viewer's side: friend circle, hostile diamond; submerged boats as lower halves
       const myTeam = d.ships.find((x) => x.id === ownId)?.team ?? 'west';

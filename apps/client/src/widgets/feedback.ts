@@ -1,5 +1,6 @@
 import type { Debrief } from '@tk/shared';
 import { quality, qualitySetting } from './perf.js';
+import { t } from '../i18n/index.js';
 import { esc, h } from './format.js';
 
 /**
@@ -13,9 +14,9 @@ export function feedbackBlock(d: Debrief, playerId: string | undefined): HTMLEle
   const me = d.stats.find((s) => s.playerId === playerId);
   const el = h(`<div class="panel" style="margin:8px 0">
     <div class="hd"><span>Rückmeldung</span><span class="dim">HILFT BEIM TESTEN</span></div>
-    <div class="row" style="gap:4px"><span class="dim">SPASS</span><span id="fb-stars" style="display:flex;gap:3px">${[1, 2, 3, 4, 5].map((n) => `<button data-r="${n}" title="${n} von 5">${n}</button>`).join('')}</span></div>
+    <div class="row" style="gap:4px"><span class="dim">SPASS</span><span id="fb-stars" style="display:flex;gap:3px">${[1, 2, 3, 4, 5].map((n) => `<button data-r="${n}" title="${n} von 5" aria-label="${n} / 5" aria-pressed="false">${n}</button>`).join('')}</span></div>
     <div style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0">${TAGS.map(([k, l]) => `<button data-tag="${k}">${esc(l)}</button>`).join('')}</div>
-    <textarea id="fb-text" maxlength="1000" rows="2" style="width:100%;box-sizing:border-box" placeholder="Was war gut, was hat gestört?"></textarea>
+    <textarea id="fb-text" maxlength="1000" rows="2" style="width:100%;box-sizing:border-box" placeholder="Was war gut, was hat gestört?" aria-label="${t('Was war gut, was hat gestört?')}"></textarea>
     <button id="fb-send" style="width:100%;margin-top:4px" disabled>Senden</button>
   </div>`);
   let rating = 0;
@@ -24,7 +25,10 @@ export function feedbackBlock(d: Debrief, playerId: string | undefined): HTMLEle
   el.querySelectorAll<HTMLButtonElement>('[data-r]').forEach((b) => {
     b.onclick = () => {
       rating = Number(b.dataset.r);
-      el.querySelectorAll<HTMLButtonElement>('[data-r]').forEach((x) => x.classList.toggle('on', Number(x.dataset.r) <= rating));
+      el.querySelectorAll<HTMLButtonElement>('[data-r]').forEach((x) => {
+        x.classList.toggle('on', Number(x.dataset.r) <= rating);
+        x.setAttribute('aria-pressed', String(Number(x.dataset.r) === rating));
+      });
       send.disabled = false;
     };
   });

@@ -1,7 +1,11 @@
 import { h } from '../widgets/format.js';
-import { FRIGATE_STATION_IDS, SUB_STATION_IDS, type FrigateStationId, type SubStationId } from '@tk/shared';
+import { FRIGATE_STATION_IDS, SUB_STATION_IDS, type FrigateStationId, type StationId, type SubStationId } from '@tk/shared';
 import { stationLabel } from '../stations/titles.js';
+import { store } from '../store.js';
+import { openDialog } from '../widgets/dialog.js';
+import { coarsePointer, touchText } from '../widgets/input-kind.js';
 import { currentKeys, keyName, keysEditor } from '../widgets/keys.js';
+import { stationSteps } from './help-steps.js';
 
 /** What each station is for, in the order of play. The numbered rows come from the station list. */
 const SUB_HOWTO: Record<SubStationId, string> = {
@@ -50,7 +54,7 @@ function emergencyKeys(submarine: boolean): string {
 
 /** Numbered how-to rows (number = station key), then the emergency keys and the survival rule. */
 function howtoRows(submarine: boolean): string {
-  const row = (label: string, text: string) => `<tr><td>${label}</td><td>${text}</td></tr>`;
+  const row = (label: string, text: string) => `<tr><td>${label}</td><td>${touchText(text)}</td></tr>`;
   return (submarine
     ? SUB_STATION_IDS.map((id) => row(stationLabel(id), SUB_HOWTO[id])).join('')
     : FRIGATE_STATION_IDS.map((id) => row(stationLabel(id), FRIGATE_HOWTO[id])).join('')) +
@@ -60,15 +64,22 @@ function howtoRows(submarine: boolean): string {
       : row('Schützen', 'Bleib zwischen U-Boot und Konvoi. Bei einem Torpedo: Täuschkörper-Schleppe und abdrehen.'));
 }
 
-/** Controls and a short how-to; mouse first, keyboard as shortcut. */
-export function helpOverlay(submarine: boolean): void {
+/** What to do at the station the player is on: the first thing in the help. */
+function stepsBlock(id: StationId): string {
+  return `<h3><span>ABLAUF</span> · <span>${stationLabel(id)}</span></h3>
+    <ol class="help-steps">${stationSteps(id, store.weaponsTight()).map((s) => `<li>${touchText(s)}</li>`).join('')}</ol>`;
+}
+
+/** Controls and a short how-to; mouse first, keyboard as shortcut. `station`: the one on screen. */
+export function helpOverlay(submarine: boolean, station?: StationId): void {
   if (document.querySelector('.overlay.help')) return;
   const howto = howtoRows(submarine);
   const ov = h(`<div class="overlay help"><div class="panel" style="padding:18px 22px">
-    <div class="hd"><span>Bedienung</span><span><a class="btnlink" href="/handbuch.pdf" download="Tiefenkontakt-Handbuch.pdf" title="Ausführliches Spielerhandbuch zum Drucken (A4)">Handbuch (PDF)</a> <a class="btnlink" href="/erkennungsheft.pdf" download="Tiefenkontakt-Erkennungsheft.pdf" title="Alle Klassen zum Ausdrucken: Silhouetten im Maßstab, Akustik, Bedrohung, Radar (A4)">Erkennungsheft (PDF)</a> <button id="close">Schließen</button></span></div>
-    <h3>MAUS</h3>
+    <div class="hd"><span>Hilfe</span><span><a class="btnlink" href="/handbuch.pdf" download="Tiefenkontakt-Handbuch.pdf" title="Ausführliches Spielerhandbuch zum Drucken (A4)">Handbuch (PDF)</a> <a class="btnlink" href="/erkennungsheft.pdf" download="Tiefenkontakt-Erkennungsheft.pdf" title="Alle Klassen zum Ausdrucken: Silhouetten im Maßstab, Akustik, Bedrohung, Radar (A4)">Erkennungsheft (PDF)</a> <button id="close">Schließen</button></span></div>
+    ${station ? stepsBlock(station) : ''}
+    <h3>${coarsePointer() ? 'BEDIENUNG' : 'MAUS'}</h3>
     <table>
-      <tr><td>Karte</td><td>Ziehen verschiebt, Rad oder + − zoomt, ◎ zentriert. Linksklick wählt einen Kontakt. Rechtsklick öffnet Aktionen: Kurs, Waffen, TMA.</td></tr>
+      <tr><td>Karte</td><td>${touchText('Ziehen verschiebt, Rad oder + − zoomt, ◎ zentriert. Linksklick wählt einen Kontakt. Rechtsklick öffnet Aktionen: Kurs, Waffen, TMA.')}</td></tr>
       <tr><td>Kompass</td><td>Klicken oder ziehen setzt den Kurs. Gelb = befohlen, blau = aktuell.</td></tr>
       <tr><td>Fahrt / Tiefe</td><td>Fahrt mit der Telegrafenleiste (links achteraus, rechts voraus) oder −1/+1 kn; Tiefe mit dem Schieberegler.</td></tr>
       <tr><td>Wasserfall / Radar</td><td>Klick auf eine Spur oder ein Echo wählt den Kontakt.</td></tr>
@@ -93,7 +104,7 @@ export function helpOverlay(submarine: boolean): void {
       <tr><td>Täuschkörper</td><td>Ein schwerer Torpedo durchläuft ihn, erkennt die Täuschung und sucht neu: abdrehen und Tiefe wechseln. Leichte U-Jagd-Torpedos verbrauchen sich daran.</td></tr>
       <tr><td>Abstrahlung</td><td>Schiffe sind von achtern am lautesten und von vorn am leisesten; querab gibt das stärkste Aktiv-Echo. Torpedos im toten Winkel achtern hört man erst spät.</td></tr>
       <tr><td>Transienten</td><td>Rohrfluten und Abschuss sind weit hörbar und warnen vor einem Schuss.</td></tr>
-      <tr><td>Hubschrauber</td><td>Rechtsklick auf die Karte oder Reiter „Hubschrauber“ in der OPZ (Fregatte): Bojen (Linie, Sperre, Kreis, Keil), Tauchsonar, MAD, Angriff; die Tiefe folgt der gemessenen Schicht. Start und Landung nur auf Flugkurs (Wind höchstens 30° vom Bug, Schiff ohne Drehung, bis Seegang 5): „FLUGKURS STEUERN“.</td></tr>
+      <tr><td>Hubschrauber</td><td>${touchText('Rechtsklick auf die Karte oder Reiter „Hubschrauber“ in der OPZ (Fregatte): Bojen (Linie, Sperre, Kreis, Keil), Tauchsonar, MAD, Angriff; die Tiefe folgt der gemessenen Schicht. Start und Landung nur auf Flugkurs (Wind höchstens 30° vom Bug, Schiff ohne Drehung, bis Seegang 5): „FLUGKURS STEUERN“.')}</td></tr>
       <tr><td>Schäden</td><td>Treffer beschädigen Antrieb, Sonar, Waffen und verursachen Wassereinbruch. Klick in der Schadensabwehr legt die Reparatur-Priorität fest.</td></tr>
       <tr><td>Besatzung</td><td>In der Lobby bei einem Teamkameraden „Mitfahren“: ihr bedient gemeinsam ein Schiff.</td></tr>
       <tr><td>KI</td><td>Ein Team ohne Spieler wird von der KI übernommen; du kannst also allein spielen.</td></tr>
@@ -115,14 +126,10 @@ export function helpOverlay(submarine: boolean): void {
     <table>${howto}</table>
     <div class="dim" style="margin-top:10px">Alle Uhren zeigen Simulationszeit. Die Einsatzdauer gilt in echten Minuten; ein Zeitraffer (Einstellung in der Lobby) steht oben neben der Restzeit. „⏩ Zeitraffer“ in der Kopfleiste läuft ×6 bis zum nächsten Ereignis.</div>
   </div></div>`);
-  const close = () => {
-    ov.remove();
-    window.removeEventListener('keydown', esc);
-  };
-  const esc = (e: KeyboardEvent) => e.key === 'Escape' && close();
+  const close = () => ov.remove();
   ov.querySelector('#keys')!.replaceWith(keysEditor());
   ov.querySelector<HTMLButtonElement>('#close')!.onclick = close;
   ov.addEventListener('mousedown', (e) => e.target === ov && close());
-  window.addEventListener('keydown', esc);
   document.body.appendChild(ov);
+  openDialog(ov, { onClose: close });
 }

@@ -1,5 +1,6 @@
 import type { Debrief, Snapshot } from '@tk/shared';
 import { net } from '../net.js';
+import { closeDialog, openDialog } from './dialog.js';
 import { esc, h } from './format.js';
 
 /**
@@ -63,24 +64,25 @@ export function mountSunkPanel(onDebrief: (d: Debrief) => void): { el: HTMLEleme
       <button id="sk-debrief" title="Nachbesprechung bis jetzt (verzögert) und die Partie verlassen">Nachbesprechung jetzt</button>
       <button id="sk-stay">Hier bleiben</button>
     </div></div>`);
+  /** Hidden for good (until the next ship is lost): the player chose a way on. */
+  const dismiss = () => {
+    el.style.display = 'none';
+    dismissed = true;
+    closeDialog(el);
+  };
   let matchId: string | undefined;
   let dismissed = false;
   let shown = '';
   el.querySelector<HTMLButtonElement>('#sk-watch')!.onclick = () => {
     if (!matchId) return;
     net.send({ t: 'spectate', matchId });
-    el.style.display = 'none';
-    dismissed = true;
+    dismiss();
   };
   el.querySelector<HTMLButtonElement>('#sk-debrief')!.onclick = () => {
     net.send({ t: 'debrief_now' });
-    el.style.display = 'none';
-    dismissed = true;
+    dismiss();
   };
-  el.querySelector<HTMLButtonElement>('#sk-stay')!.onclick = () => {
-    el.style.display = 'none';
-    dismissed = true;
-  };
+  el.querySelector<HTMLButtonElement>('#sk-stay')!.onclick = dismiss;
   el.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-board]');
     if (b) net.send({ t: 'crew', captainId: b.dataset.board! });
@@ -99,12 +101,16 @@ export function mountSunkPanel(onDebrief: (d: Debrief) => void): { el: HTMLEleme
       matchId = id;
       if (s.own.alive) {
         // Aboard a teammate's ship now: the panel is done
+        if (el.style.display !== 'none') closeDialog(el);
         el.style.display = 'none';
         dismissed = false;
         return;
       }
       if (dismissed) return;
-      el.style.display = '';
+      if (el.style.display === 'none') {
+        el.style.display = '';
+        openDialog(el, { onClose: dismiss, modal: false });
+      }
       const key = JSON.stringify(s.boardable ?? []);
       if (key === shown) return;
       shown = key;
