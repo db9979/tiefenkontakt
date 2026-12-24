@@ -64,7 +64,7 @@ export const EN_RECOG: [string, string][] = [
   // Hints
   ['Hat einen Hubschrauber mit Tauchsonar – unter der Schicht bleiben und die Masten unten halten.', 'Has a helicopter with dipping sonar – stay below the layer and keep the masts down.'],
   ['Der VDS hört unter der Schicht – Tiefe allein schützt nicht. Bei hoher Fahrt ist er eingeholt.', 'The VDS listens below the layer – depth alone does not protect you. At high speed it is hauled in.'],
-  ['Wasserbomben wirken nur direkt über dem Boot – Abstand halten; ihr Schleppsonar ist kurz.', 'Depth charges only work right above the boat – keep your distance; its towed array is short.'],
+  ['Wirft Wasserbomben 400–800 m voraus – Abstand halten; ihr Schleppsonar ist kurz.', 'Throws depth charges 400–800 m ahead – keep your distance; its towed array is short.'],
   ['Laut und schnell, mit VDS und Raketen gegen U-Boote; seine Seezielflugkörper treffen das größte Echo.', 'Loud and fast, with VDS and ASW rockets; its anti-ship missiles hit the biggest echo.'],
   ['Unbewaffnet, aber die Sicherung ist nah – nach dem Schuss tief gehen und Fahrt wechseln.', 'Unarmed, but the escort is close – after firing go deep and change speed.'],
   ['Sehr leise mit langem Schleppsonar – nie lange mit hoher Fahrt geradeaus laufen.', 'Very quiet with a long towed array – never run straight at high speed for long.'],
