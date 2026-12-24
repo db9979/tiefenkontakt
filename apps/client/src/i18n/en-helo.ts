@@ -48,7 +48,7 @@ export const EN_HELO_PHRASES: [RegExp, string][] = [
   [/^Hubschrauber: (\S+) SM–(\S+) SM Reichweite$/, 'Helicopter: $1 NM–$2 NM range'], [/^ZU WEIT \((\S+) SM\)$/, 'TOO FAR ($1 NM)'],
   [/^Ziel für die Aufträge hier \(([\d,.]+) KM\)$/, 'Target for the tasks here ($1 KM)'], [/^Ziel für die Aufträge hier \(([\d,.]+) SM\)$/, 'Target for the tasks here ($1 NM)'], [/^Tauchsonar hier/, 'Dipping sonar here'], [/^Bojenlinie hier/, 'Buoy line here'],
   [/^Aktive Bojenlinie \(DICASS\) · pingt, verrät sich$/, 'Active buoy line (DICASS) · pings, gives itself away'], [/^MAD-Suche hier \(Kleeblatt, 6 min\)/, 'MAD search here (cloverleaf, 6 min)'],
-  [/^(⚠ EIGENE IN DER NÄHE · )?Torpedo hier \((\d+)\)/, '$1Torpedo here ($2)'],
+  [/^(EIGENE IN DER NÄHE · )?Torpedo hier \((\d+)\)/, '$1Torpedo here ($2)'],
   [/^Hubschrauber-Ziel hier \(([\d,.]+) KM\)$/, 'Helicopter target here ($1 KM)'],
   [/^Hubschrauber: Tauchsonar hier/, 'Helicopter: dipping sonar here'], [/^Hubschrauber: Bojenlinie hier/, 'Helicopter: buoy line here'],
   [/^Hubschrauber: MAD-Suche hier \(Kleeblatt, 6 min\)/, 'Helicopter: MAD search here (cloverleaf, 6 min)'],

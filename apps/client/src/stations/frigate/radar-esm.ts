@@ -136,7 +136,7 @@ export function radarEsmStation(): Station {
       const age = s.time - c.lastSeen;
       if (age <= 600) strobe(c.bearing, age, c.label, c.emitter);
     }
-    for (const p of s.planes ?? []) if (p.via.includes('esm')) strobe(p.bearing, 0, '✈', p.emitter);
+    for (const p of s.planes ?? []) if (p.via.includes('esm')) strobe(p.bearing, 0, 'LFZ', p.emitter);
     ctx.restore();
   }
 
@@ -169,7 +169,7 @@ export function radarEsmStation(): Station {
         <div class="dim" style="margin-top:6px;line-height:1.5">${on ? `RADARWARNER DER U-BOOTE HÖREN UNS BIS ${ESM_HEARS_NM} SM. SCHNORCHEL UND SEHROHRE ZEIGT DAS RADAR NUR AUF KURZE DISTANZ.` : heard ? 'DER STÖRSENDER STRAHLT WIE EIN RADAR: DER GEGNER KANN IHN ANPEILEN.' : 'OHNE RADAR BLEIBT DIE FREGATTE STILL. KURZ EINSCHALTEN, LAGE AUFNEHMEN, WIEDER AUS.'}</div>`);
       const esm = s.contacts.filter((c) => c.sensors.includes('esm')).sort((a, b) => b.lastSeen - a.lastSeen);
       const airEsm = (s.planes ?? []).filter((p) => p.via.includes('esm'));
-      const airRows = airEsm.map((p) => esmRow('✈', p.bearing, 'JETZT', p.emitter, p.esmLvl, p.esmTrend, esmTone(p.emitter))).join('');
+      const airRows = airEsm.map((p) => esmRow('LFZ', p.bearing, 'JETZT', p.emitter, p.esmLvl, p.esmTrend, esmTone(p.emitter))).join('');
       // Only the count in the header (the list says when all is quiet): the title keeps its room
       el.querySelector('#esm-n')!.textContent = esm.length + airEsm.length ? String(esm.length + airEsm.length) : '';
       setHtml(el.querySelector('#esm')!, airRows + (esm.length

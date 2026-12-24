@@ -1,3 +1,4 @@
+import { icon } from './icons.js';
 import type { ServerMsg } from '@tk/shared';
 import { net } from '../net.js';
 import { store } from '../store.js';
@@ -49,7 +50,7 @@ export function phonePhoto(): boolean {
 
 /** "Aufs Handy" button for a 3D station. */
 export function phoneButton(): HTMLButtonElement {
-  const b = h('<button data-phone title="Die 3D-Ansicht aufs Handy: QR-Code scannen, dann mit dem Handy umschauen (Kreisel)">📱 Handy</button>') as HTMLButtonElement;
+  const b = h(`<button data-phone title="Die 3D-Ansicht aufs Handy: QR-Code scannen, dann mit dem Handy umschauen (Kreisel)">${icon('phone')} Handy</button>`) as HTMLButtonElement;
   b.classList.toggle('on', state.on);
   b.onclick = () => openOverlay();
   return b;

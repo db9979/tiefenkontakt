@@ -68,4 +68,4 @@ function outside(e: MouseEvent): void {
   }
 }
 
-window.addEventListener('keydown', (e) => e.key === 'Escape' && closeMenu());
+if (typeof window !== 'undefined') window.addEventListener('keydown', (e) => e.key === 'Escape' && closeMenu());

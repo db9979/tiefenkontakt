@@ -1,3 +1,4 @@
+import { icon } from './icons.js';
 import { CLASSES, PERISCOPE_DEPTH, depthLimitOf, type Snapshot } from '@tk/shared';
 import { announce } from '../a11y.js';
 import { audio } from '../audio.js';
@@ -73,7 +74,7 @@ class DepthAlarms {
     const a = activeAlarms(this.state)[0];
     if (!a) return '';
     const short = a.kind === 'ground' ? 'GRUND' : a.kind === 'upper' ? 'ZU FLACH' : a.kind === 'limit' ? 'TESTTIEFE' : 'TIEFENGRENZE';
-    return `<span class="${a.level === 2 ? 'red blink' : 'amber'}" title="Tiefenalarm">⚠ <span>${short}</span></span>`;
+    return `<span class="${a.level === 2 ? 'red blink' : 'amber'}" title="Tiefenalarm">${icon('warn')} <span>${short}</span></span>`;
   }
 
   set(c: Partial<DepthAlarmCfg>): void {

@@ -1,3 +1,4 @@
+import { icon } from './icons.js';
 import { gameDeg } from '../north.js';
 import { isCargo, CLASSES, headingVec, type ClassId, type ServerMsg, type TruthView } from '@tk/shared';
 import { net } from '../net.js';
@@ -68,7 +69,7 @@ export function mountSandbox(parent: HTMLElement): { dispose(): void } {
   const el = h(`<div class="panel sandbox-panel" style="display:none">
     <div class="hd"><span>Sandkasten</span><button id="sb-min" title="Ein-/ausklappen">–</button></div>
     <div id="sb-body">
-      <div class="steps" id="sb-speed">${[0, 1, 2, 5, 10].map((n) => `<button data-sc="${n}" title="${n ? `Zeitraffer ${n}×` : 'Pause'}">${n ? `${n}×` : '⏸'}</button>`).join('')}</div>
+      <div class="steps" id="sb-speed">${[0, 1, 2, 5, 10].map((n) => `<button data-sc="${n}" title="${n ? `Zeitraffer ${n}×` : 'Pause'}">${n ? `${n}×` : icon('pause')}</button>`).join('')}</div>
       <div class="steps"><button id="sb-truth" title="Alle Einheiten an ihrer wahren Position zeigen">Wahrheitsansicht</button></div>
       <div class="dim" style="margin-top:4px">ZIEL SETZEN (VOM EIGENEN SCHIFF)</div>
       <div class="sb-grid">

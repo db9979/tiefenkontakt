@@ -2,6 +2,7 @@ import type { Debrief, Snapshot } from '@tk/shared';
 import { net } from '../net.js';
 import { closeDialog, openDialog } from './dialog.js';
 import { esc, h } from './format.js';
+import { icon, type IconName } from './icons.js';
 
 /**
  * Match pacing in the top bar: "Zeitraffer bis Ereignis" (6× until a new contact, an alarm or
@@ -10,8 +11,8 @@ import { esc, h } from './format.js';
  */
 export function mountFastForward(): { el: HTMLElement; update(s: Snapshot): void } {
   const el = h(`<span class="ff" style="display:inline-flex;align-items:center;gap:6px">
-    <button id="ff-btn" title="Zeitraffer ×6 bis zum nächsten Ereignis: neuer Kontakt, Alarm, Ausbildungsschritt">⏩ Zeitraffer</button>
-    <button id="ff-pause" style="display:none">⏸</button>
+    <button id="ff-btn" title="Zeitraffer ×6 bis zum nächsten Ereignis: neuer Kontakt, Alarm, Ausbildungsschritt">${icon('fast')} Zeitraffer</button>
+    <button id="ff-pause" style="display:none">${icon('pause')}</button>
     <span id="ff-tag" class="amber" style="display:none;border:1px solid var(--amber);border-radius:3px;padding:1px 6px;font-weight:bold">×6</span>
     <span id="ff-note" class="dim"></span></span>`);
   const btn = el.querySelector<HTMLButtonElement>('#ff-btn')!;
@@ -38,7 +39,7 @@ export function mountFastForward(): { el: HTMLElement; update(s: Snapshot): void
       paused = s.paused;
       pause.style.display = paused === undefined ? 'none' : '';
       pause.classList.toggle('on', !!paused);
-      pause.innerHTML = `<span aria-hidden="true">${paused ? '▶' : '⏸'}</span><span class="ff-lbl"> ${paused ? 'Weiter' : 'Pause'}</span>`;
+      pause.innerHTML = `<span aria-hidden="true">${icon(paused ? 'play' : 'pause')}</span><span class="ff-lbl"> ${paused ? 'Weiter' : 'Pause'}</span>`;
       pause.setAttribute('aria-label', paused ? 'Weiter' : 'Pause');
       pause.title = paused ? 'Die Uhr läuft weiter' : 'Die Uhr anhalten: Karte und Befehle gehen weiter';
       const vote = ff.need > 1;
@@ -46,9 +47,9 @@ export function mountFastForward(): { el: HTMLElement; update(s: Snapshot): void
       tag.style.display = ff.on || paused ? '' : 'none';
       btn.classList.toggle('on', ff.on || ff.mine);
       // Icon first, the words in .ff-lbl (hidden below 1280 px: icon-only top bar, the title says it)
-      const [icon, words, count] = ff.on ? ['■', 'Stopp · Zeitraffer', ''] : vote
-        ? (ff.mine ? ['↶', 'Stimme zurück', ` ${ff.votes}/${ff.need}`] : ['⏩', 'Zeitraffer?', ` ${ff.votes}/${ff.need}`]) : ['⏩', 'Zeitraffer', ''];
-      btn.innerHTML = `<span aria-hidden="true">${icon}</span><span class="ff-lbl"> ${words}</span>${count}`;
+      const [sign, words, count]: [IconName, string, string] = ff.on ? ['stop', 'Stopp · Zeitraffer', ''] : vote
+        ? (ff.mine ? ['undo', 'Stimme zurück', ` ${ff.votes}/${ff.need}`] : ['fast', 'Zeitraffer?', ` ${ff.votes}/${ff.need}`]) : ['fast', 'Zeitraffer', ''];
+      btn.innerHTML = `<span aria-hidden="true">${icon(sign)}</span><span class="ff-lbl"> ${words}</span>${count}`;
       btn.setAttribute('aria-label', words);
       btn.disabled = !ff.on && !ff.mine && !!ff.blocked;
       btn.title = ff.on ? 'Zeitraffer anhalten: zurück auf Echtzeit' : ff.blocked ?? (vote
@@ -58,7 +59,6 @@ export function mountFastForward(): { el: HTMLElement; update(s: Snapshot): void
       note.innerHTML = '';
       const why = ff.on ? '' : ff.blocked ? ff.blocked : ff.stopped ? `Gestoppt: ${ff.stopped}` : '';
       if (why) btn.title = `${why} · ${btn.title}`;
-      void esc;
     },
   };
 }

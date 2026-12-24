@@ -3,6 +3,7 @@ import { lang, setLang } from '../i18n/index.js';
 import { store } from '../store.js';
 import { closeDialog, openDialog } from './dialog.js';
 import { h } from './format.js';
+import { icon, type IconName } from './icons.js';
 import { setInkLight } from './ink.js';
 import { QUALITY_LABEL, quality, qualitySetting, setQuality, type QualitySetting } from './perf.js';
 import { logout } from '../screens/logout.js';
@@ -16,13 +17,14 @@ export function applyDisplayPrefs(): void {
   document.body.classList.toggle('crt', localStorage.getItem('tk_crt') !== '0');
   // Scanlines are opt-in: they cost contrast on small text
   document.body.classList.toggle('scan', localStorage.getItem('tk_scan') === '1');
+  document.body.classList.toggle('noroom', localStorage.getItem('tk_room') === '0');
   document.body.classList.toggle('redlight', localStorage.getItem('tk_red') === '1');
   document.documentElement.dataset.theme = isLight() ? 'light' : 'dark';
   setInkLight(isLight());
   const tb = document.querySelector<HTMLButtonElement>('.themebtn');
   if (tb) {
     const t = themePref();
-    tb.textContent = THEME_ICON[t];
+    tb.innerHTML = icon(THEME_ICON[t]);
     tb.title = `${THEME_LABEL[t]} · Klick: ${THEME_LABEL[nextTheme(t)]}`;
     tb.setAttribute('aria-label', tb.title);
   }
@@ -31,7 +33,7 @@ export function applyDisplayPrefs(): void {
 /** Interface theme (stored per browser): dark, light, or following the device. */
 export type ThemePref = 'dark' | 'light' | 'system';
 export const THEME_LABEL: Record<ThemePref, string> = { dark: 'Dunkler Modus', light: 'Heller Modus', system: 'Wie System' };
-const THEME_ICON: Record<ThemePref, string> = { dark: '☾', light: '☀', system: '◐' };
+const THEME_ICON: Record<ThemePref, IconName> = { dark: 'moon', light: 'sun', system: 'auto' };
 const nextTheme = (t: ThemePref): ThemePref => (t === 'dark' ? 'light' : t === 'light' ? 'system' : 'dark');
 const systemLight = window.matchMedia?.('(prefers-color-scheme: light)');
 export function themePref(): ThemePref {
@@ -61,8 +63,8 @@ export function mountThemeButton(): void {
 type Toggle = { id: string; label: string; get(): boolean; set(on: boolean): void };
 
 /** Gear menu in the top bar: every option in one place instead of a row of buttons. */
-export function settingsMenu(opts: { onRealism(): void; onBriefing(): void; onKeys(): void; onQuit?(): void }): { button: HTMLButtonElement; sync(): void } {
-  const button = h<HTMLButtonElement>(`<button class="gear" title="Einstellungen" aria-haspopup="dialog" aria-expanded="false">⚙</button>`);
+export function settingsMenu(opts: { onRealism(): void; onBriefing(): void; onKeys(): void }): { button: HTMLButtonElement; sync(): void } {
+  const button = h<HTMLButtonElement>(`<button class="gear" title="Einstellungen" aria-haspopup="dialog" aria-expanded="false">${icon('gear')}</button>`);
   const panel = h(`<div class="menu-panel panel" style="display:none"></div>`);
   const flag = (key: string, def: boolean) => ({ get: () => (localStorage.getItem(key) ?? (def ? '1' : '0')) === '1', set: (on: boolean) => localStorage.setItem(key, on ? '1' : '0') });
   const toggles: Toggle[] = [
@@ -72,9 +74,10 @@ export function settingsMenu(opts: { onRealism(): void; onBriefing(): void; onKe
     { id: 'assist', label: 'Nächster-Schritt-Hilfe', ...flag('tk_assist', true) },
     { id: 'real', label: 'Einsteiger-Modus', get: () => store.realism === 'einsteiger', set: (on) => { store.setRealism(on ? 'einsteiger' : 'profi'); opts.onRealism(); } },
     { id: 'caps', label: 'Schutzkappen über Waffenknöpfen', ...flag('tk_caps', true) },
-    { id: 'haptic', label: 'Vibration (Handy, Gamepad)', ...flag('tk_haptic', true) },
+    { id: 'haptic', label: 'Vibration (Gamepad)', ...flag('tk_haptic', true) },
     { id: 'crt', label: 'Röhren-Effekt', ...flag('tk_crt', true) },
     { id: 'scan', label: 'Rasterzeilen', ...flag('tk_scan', false) },
+    { id: 'room', label: 'Raumlicht je Station', ...flag('tk_room', true) },
     { id: 'red', label: 'Rotlicht (Nacht)', ...flag('tk_red', false) },
     { id: 'cb', label: 'Farbenblind-Palette', ...flag('tk_cb', false) },
   ];
@@ -88,10 +91,10 @@ export function settingsMenu(opts: { onRealism(): void; onBriefing(): void; onKe
       <div class="menu-row"><span id="m-vol-l">Lautstärke</span><input type="range" id="m-vol" aria-labelledby="m-vol-l" min="0" max="1" step="0.05" value="${audio.volume}" style="width:110px"></div>
       <div class="menu-row"><span>Darstellung</span><button id="m-theme">${THEME_LABEL[themePref()]}</button></div>
       <div class="menu-row"><span>Schriftgröße</span><span><button data-font="-1" title="Schrift kleiner">A−</button> ${Math.round(font * 100)} % <button data-font="1" title="Schrift größer">A+</button></span></div>
-      <div class="menu-row" title="Auto: auf Handys und kleinen Rechnern sparsamer (Akku, Wärme)"><span>Grafik</span><button id="m-q">${QUALITY_LABEL[qualitySetting()]}${qualitySetting() === 'auto' ? ` · ${QUALITY_LABEL[quality()]}` : ''}</button></div>
+      <div class="menu-row" title="Auto: auf kleinen Rechnern sparsamer (Akku, Wärme)"><span>Grafik</span><button id="m-q">${QUALITY_LABEL[qualitySetting()]}${qualitySetting() === 'auto' ? ` · ${QUALITY_LABEL[quality()]}` : ''}</button></div>
       <div class="menu-row"><span>Sprache</span><button id="m-lang" title="${lang === 'de' ? 'Klick: English' : 'Click: Deutsch'}">${lang === 'de' ? 'Deutsch' : 'English'}</button></div>
       <div class="steps" style="margin-top:8px"><button id="m-brief">Lagebesprechung</button><button id="m-keys">Hilfe</button></div>
-      <div class="steps"><button id="m-logout" class="warn" title="Abmelden. In einer laufenden Partie wartet dein Schiff, bis du dich wieder anmeldest.">Abmelden</button>${opts.onQuit ? '<button id="m-quit" class="warn m-quit" title="Partie verlassen">Verlassen</button>' : ''}</div>`;
+      <div class="steps"><button id="m-logout" class="warn" title="Abmelden. In einer laufenden Partie wartet dein Schiff, bis du dich wieder anmeldest.">Abmelden</button></div>`;
     if (same) panel.querySelector<HTMLElement>(same)?.focus();
   };
   panel.addEventListener('change', (e) => {
@@ -122,15 +125,7 @@ export function settingsMenu(opts: { onRealism(): void; onBriefing(): void; onKe
     } else if (b.id === 'm-lang') setLang(lang === 'de' ? 'en' : 'de');
     else if (b.id === 'm-brief') { close(); opts.onBriefing(); }
     else if (b.id === 'm-keys') { close(); opts.onKeys(); }
-    else if (b.id === 'm-quit') {
-      // Two taps, like the top-bar button
-      if (b.dataset.armed) { close(); opts.onQuit?.(); }
-      else {
-        b.dataset.armed = '1';
-        b.textContent = 'Wirklich verlassen?';
-        setTimeout(() => { delete b.dataset.armed; b.textContent = 'Verlassen'; }, 3000);
-      }
-    } else if (b.id === 'm-logout') {
+    else if (b.id === 'm-logout') {
       // Two taps: signing out mid-match is easy to hit by accident
       if (b.dataset.armed) void logout();
       else {
@@ -147,7 +142,7 @@ export function settingsMenu(opts: { onRealism(): void; onBriefing(): void; onKe
     window.removeEventListener('pointerdown', outside);
   };
   const outside = (e: PointerEvent) => {
-    if (!panel.contains(e.target as Node) && e.target !== button) close();
+    if (!panel.contains(e.target as Node) && !button.contains(e.target as Node)) close();
   };
   button.onclick = () => {
     if (panel.style.display !== 'none') return close();

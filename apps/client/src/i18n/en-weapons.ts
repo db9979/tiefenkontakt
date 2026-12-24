@@ -61,7 +61,7 @@ export const EN_WEAPONS_PHRASES: [RegExp, string][] = [
   [/^(\d+) \/ (\d+) M \(SCHICHT (\d+) M\)$/, '$1 / $2 M (LAYER $3 M)'], [/^(\d+) \/ (\d+) M · SCHICHT NICHT GEMESSEN \(BT\)$/, '$1 / $2 M · LAYER NOT MEASURED (BT)'],
   [/ · BUG AUF DAS ZIEL, 400–800 M$/, ' · BOW ON THE TARGET, 400–800 M'],
   [/^Schusskurs hierher \((\d+)°, Suchkopf ab (.+)\)$/, 'Firing course here ($1°, seeker from $2)'],
-  [/^⚠ EIGENE IN DER NÄHE · /, '⚠ OWN SHIPS NEAR · '], [/Torpedo hierher \((\d+)°, Suchkopf ab (.+)\)$/, 'Torpedo here ($1°, seeker from $2)'],
+  [/^EIGENE IN DER NÄHE · /, 'OWN SHIPS NEAR · '], [/Torpedo hierher \((\d+)°, Suchkopf ab (.+)\)$/, 'Torpedo here ($1°, seeker from $2)'],
   [/EIGENE FAHRT ÜBER (\d+) KN/g, 'OWN SPEED OVER $1 KN'], [/KURSWECHSEL ZU SCHARF \(ÜBER (\d+)°\/MIN\)/g, 'TURN TOO SHARP (OVER $1°/MIN)'],
   [/FEUERLEITUNG FÜHRT NUR (\d+)/g, 'FIRE CONTROL GUIDES ONLY $1'], [/BEFOHLENER KURS (\d+)° WEG BRICHT DRAHT/g, 'ORDERED COURSE $1° AWAY BREAKS THE WIRE'],
   [/BEFOHLENE FAHRT (\d+) KN/g, 'ORDERED SPEED $1 KN'], [/KURSWECHSEL (\d+)°\/MIN/g, 'TURNING $1°/MIN'], [/\bFAHRT (\d+) KN/g, 'SPEED $1 KN'],

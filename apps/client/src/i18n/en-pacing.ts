@@ -18,7 +18,6 @@ export const EN_PACING: [string, string][] = [
   ['Seegebiet, Jahreszeit, Wetter, Seegang, Variation, Zeitraffer, KI und Übungsmodus', 'Sea area, season, weather, sea state, variation, time compression, AI and practice mode'],
   ['DIENSTBUCH UND KAMPAGNE · NUR MIT KONTO: ERGEBNISSE, PUNKTE UND KAMPAGNE WERDEN GESPEICHERT', 'SERVICE RECORD AND CAMPAIGN · ACCOUNTS ONLY: RESULTS, POINTS AND CAMPAIGN ARE SAVED'],
   // Fast-forward
-  ['⏩ Zeitraffer', '⏩ Fast-forward'], ['■ Zeitraffer aus', '■ Fast-forward off'],
   ['Wetter (Nebel, Eis, Schauer): AN · Klick schaltet um', 'Weather (fog, ice, showers): ON · click to switch'], ['Wetter (Nebel, Eis, Schauer): AUS · Klick schaltet um', 'Weather (fog, ice, showers): OFF · click to switch'],
   ['Zeitraffer', 'Fast-forward'], ['Zeitraffer aus', 'Fast-forward off'], ['Stopp · Zeitraffer', 'Stop · fast-forward'], ['Zeitraffer anhalten: zurück auf Echtzeit', 'Stop fast-forward: back to real time'], ['Zeitraffer?', 'Fast-forward?'], ['Stimme zurück', 'Withdraw vote'],
   ['Zeitraffer ×6 bis zum nächsten Ereignis: neuer Kontakt, Alarm, Ausbildungsschritt', 'Fast-forward ×6 until the next event: new contact, alarm, training step'],
@@ -75,7 +74,7 @@ export const EN_PACING_PHRASES: [RegExp, string][] = [
   [/(^|· )SG (\d)\b/, '$1SS $2'], [/^Uhrzeit /, 'Time '], [/· Seegang (\d)/, '· Sea state $1'], [/· Restzeit /, '· Time left '],
   // Message list: a burst of new contacts in one line
   [/^(\d+) neue Kontakte \(/, '$1 new contacts ('],
-  [/^Stimme zurück \((\d+)\/(\d+)\)$/, 'Withdraw vote ($1/$2)'], [/^⏩ Zeitraffer\? \((\d+)\/(\d+)\)$/, '⏩ Fast-forward? ($1/$2)'],
+  [/^Stimme zurück \((\d+)\/(\d+)\)$/, 'Withdraw vote ($1/$2)'], [/^Zeitraffer\? \((\d+)\/(\d+)\)$/, 'Fast-forward? ($1/$2)'],
   [/^FRISCHER FEINDKONTAKT \((.+)\)$/, 'FRESH HOSTILE CONTACT ($1)'], [/^Kein Zeitraffer: (.+) hat frischen Feindkontakt$/, 'No fast-forward: $1 has a fresh hostile contact'],
   // Why the fast-forward stopped (top bar)
   [/^GESTOPPT: NEUER KONTAKT$/, 'STOPPED: NEW CONTACT'],

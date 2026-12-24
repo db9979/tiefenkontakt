@@ -67,14 +67,12 @@ export const stepLabel = (st: Step): string => (st.station ? `${stationLabel(st.
 
 /**
  * Point at a control: a 2 px amber outline that pulses twice. A control in a closed panel tab
- * opens that tab first. `open`: the player asked for it, so on a phone the helm drawer slides in
- * for a helm control and out of the way for any other.
+ * opens that tab first.
  */
-export function pulseTarget(selector: string | undefined, open = false): void {
+export function pulseTarget(selector: string | undefined): void {
   if (!selector) return;
   const el = document.querySelector<HTMLElement>(selector);
   if (!el) return;
-  if (open) document.body.classList.toggle('helm-open', !!el.closest('.helm'));
   const pane = el.closest<HTMLElement>('[data-pane]');
   if (pane?.hidden) pane.parentElement?.querySelector<HTMLElement>(`[data-ptab="${pane.dataset.pane}"]`)?.click();
   el.classList.remove('tut-pulse');
@@ -84,15 +82,10 @@ export function pulseTarget(selector: string | undefined, open = false): void {
   setTimeout(() => el.classList.remove('tut-pulse'), 1800);
 }
 
-/**
- * Lesson checklist; steps tick themselves off as the player does them. `strip` is the current step
- * in one or two lines for narrow screens, where the checklist lies far below the station: it takes
- * the place of the hint bar and stays in view (the style sheet shows it up to 900 px).
- */
-export function mountTutorial(lesson: string, go: (station: StationId) => boolean | void): { el: HTMLElement; strip: HTMLElement; update(): void } {
+/** Lesson checklist; steps tick themselves off as the player does them. */
+export function mountTutorial(lesson: string, go: (station: StationId) => boolean | void): { el: HTMLElement; update(): void } {
   const def = LESSON_STEPS[lesson];
   const el = h(`<div class="tutorial panel"><div class="hd"><span>Ausbildung · ${esc(def?.title ?? '')}</span><button id="tut-min" title="Schritte ein- oder ausklappen">–</button></div><div id="tut-body"></div></div>`);
-  const strip = h(`<div class="tut-strip"><div class="ts-tx" role="status"></div><div class="ts-acts"></div></div>`);
   // Progress survives a reload of the tab (one-off steps such as the shot can't tick again)
   const key = `tk_tut_${store.matchId ?? ''}_${lesson}`;
   const saved = (() => {
@@ -131,7 +124,7 @@ export function mountTutorial(lesson: string, go: (station: StationId) => boolea
     if (!st) return;
     if (st.station) go(st.station);
     // The station is put on screen at once; its controls exist after this task
-    setTimeout(() => pulseTarget(st.target, true), 60);
+    setTimeout(() => pulseTarget(st.target), 60);
   };
   function update(): void {
     const s = store.snap;
@@ -170,18 +163,10 @@ export function mountTutorial(lesson: string, go: (station: StationId) => boolea
         ${now ? `<div class="tut-acts">${st.station || st.target ? '<button class="tut-show" title="Zur Station gehen und das Bedienelement zeigen">Zeigen</button>' : ''}<button class="tut-skip" title="Diesen Schritt überspringen">Weiter</button></div>` : ''}
       </div>`;
     }).join('') + (current < 0 ? '<div class="row">LEKTION GESCHAFFT. ÜBER „?“ GEHT ES ZUR HILFE, ÜBER DIE LOBBY ZUR NÄCHSTEN LEKTION.</div>' : ''));
-    const cur = def.steps[current];
-    setHtml(strip.querySelector('.ts-tx')!, cur
-      ? `<div class="ts-at"><b>${current + 1}/${def.steps.length}</b> <span>${esc(stepLabel(cur))}</span></div><div class="ts-do">${esc(touchText(cur.do))}</div>`
-      : '<div class="ts-do">LEKTION GESCHAFFT. ÜBER „?“ GEHT ES ZUR HILFE, ÜBER DIE LOBBY ZUR NÄCHSTEN LEKTION.</div>');
-    setHtml(strip.querySelector('.ts-acts')!, cur
-      ? `${cur.station || cur.target ? '<button class="tut-show" title="Zur Station gehen und das Bedienelement zeigen">Zeigen</button>' : ''}<button class="tut-skip" title="Diesen Schritt überspringen">Weiter</button>` : '');
   }
   // The body is re-rendered, so all clicks are delegated
   const onClick = (e: Event) => {
     const t = e.target as HTMLElement;
-    // A tap on the strip's text unfolds a step that does not fit two lines
-    if (t.closest('.ts-tx')) return void strip.classList.toggle('open');
     const sum = t.closest<HTMLElement>('.tut-why summary');
     if (sum) {
       // Keep "Warum?" open across re-renders
@@ -204,6 +189,5 @@ export function mountTutorial(lesson: string, go: (station: StationId) => boolea
     update();
   };
   el.addEventListener('click', onClick);
-  strip.addEventListener('click', onClick);
-  return { el, strip, update };
+  return { el, update };
 }

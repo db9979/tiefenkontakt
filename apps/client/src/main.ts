@@ -4,6 +4,7 @@ import './widgets.css';
 import './stations-frigate.css';
 import './stations-sub.css';
 import './console.css';
+import './room.css';
 import './theme-light.css';
 import './aids.css';
 import { initI18n, loadLang } from './i18n/index.js';
@@ -48,6 +49,16 @@ function bootNote<K extends 'div' | 'button'>(tag: K, text: string): HTMLElement
   e.style.cssText = 'display:block;margin:30vh auto 0;text-align:center;letter-spacing:.12em;opacity:.8';
   return e;
 }
+/** A phone or tablet without mouse: only the lookout (screens/phone.ts), the consoles need a computer. */
+const handOnly = (): boolean => matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+function phoneNote(): void {
+  const e = document.createElement('div');
+  e.className = 'phoneonly';
+  e.innerHTML = `<h1>TIEFENKONTAKT</h1><p>Gespielt wird am Rechner mit Maus und großem Bildschirm.</p>
+    <p>Das Handy ist dein Ausguck: Drücke am Rechner im Sehrohr oder auf der Brücke „Handy“ und scanne den QR-Code. Dann siehst du hier durch Sehrohr oder Fernglas und schaust dich durch Drehen und Neigen um.</p>`;
+  root.replaceChildren(e);
+}
+
 /** Counts screen changes: a screen whose code arrives after the player has moved on is closed at once. */
 let opened = 0;
 
@@ -57,6 +68,7 @@ function go(name: typeof screen, open: () => Close | Promise<Close>): void {
   cleanup = undefined;
   screen = name;
   const mine = ++opened;
+  if (handOnly()) return phoneNote();
   const r = open();
   if (!(r instanceof Promise)) return void (cleanup = r ?? undefined);
   // Only a slow network shows the wait (a prefetched chunk is there within a tick)
@@ -174,7 +186,7 @@ net.onUnsent = () => {
 const savedGuest = sessionStorage.getItem('tk_guest');
 const toAuth = () => {
   go('auth', () => authScreen(root, (callsign) => net.connect(callsign)));
-  preloadLobby();
+  if (!handOnly()) preloadLobby();
 };
 // A mail link opened in an already open tab only changes the hash
 window.addEventListener('hashchange', () => /^#(verify|reset)=/.test(location.hash) && location.reload());
@@ -188,7 +200,7 @@ void loadLang().catch((e: unknown) => console.error(e)).then(() => {
   if (phoneCode) void import('./screens/phone.js').then((m) => m.phoneScreen(root, phoneCode));
   else if (replayId) void sharedReplayScreen(root, replayId, (d, close) => debriefOverlay(d, close, false, true));
   else if (handleMailLink(root, () => net.connect(''))) screen = 'auth';
-  else if (savedGuest) {
+  else if (savedGuest && !handOnly()) {
     net.connect(savedGuest);
     void loadLobby().catch(() => undefined);
   } else toAuth();

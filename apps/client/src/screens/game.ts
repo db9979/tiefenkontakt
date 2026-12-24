@@ -48,11 +48,16 @@ import { applyDisplayPrefs, settingsMenu } from '../widgets/settings-menu.js';
 import { sharePlot } from '../widgets/plot-book.js';
 import { resetPhotoCounter } from '../widgets/photo.js';
 import { chartWindow } from '../stations/chart-window.js';
-import { SecondWindow } from '../widgets/second-window.js';
+import { icon } from '../widgets/icons.js';
+import { setDesk } from '../widgets/hover.js';
+import { measureAll } from '../widgets/fill.js';
+import { Monitors } from '../widgets/monitors.js';
+import type { Shown } from '../widgets/second-window.js';
+import { roomLight } from '../widgets/room.js';
 import { splitter } from '../widgets/splitter.js';
 import { Haptics } from '../widgets/haptics.js';
 import { undoShape } from '../widgets/plot-book.js';
-import { STATION_SHORT, STATION_TITLE, stationIds } from '../stations/titles.js';
+import { STATION_TITLE, stationIds } from '../stations/titles.js';
 
 export interface Station {
   /** Stable id (crew seats, hints, the event log and tutorials refer to it). */
@@ -106,7 +111,8 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
         <span id="clock" class="st-clock"></span>
         <span id="ff-why" class="st-ffwhy amber"></span>
       </div>
-      <button id="win2" class="icon" title="Zweites Fenster: eine Station oder die Karte auf einem anderen Bildschirm">⧉</button>
+      <button id="win2" class="icon" title="Weitere Bildschirme: Stationen und Karte in eigenen Fenstern">${icon('window')}</button>
+      <button id="side-tg" class="icon" title="Ruder und Meldungen ein- oder ausblenden: mehr Platz für die Station">${icon('side')}</button>
       <button id="mute" class="icon" title="Ton an/aus (M)"></button>
       <span id="gear-slot"></span>
       <button id="help" class="icon" title="Hilfe (H)">?</button>
@@ -151,8 +157,6 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
   const sideSeenAt: Record<string, number> = {};
   const sideSeen: Record<string, string> = {};
   const sideKey: Record<string, string> = {};
-  /** Wide screens: the message log stays visible under every other side tab (it fills the room they leave). */
-  const logAlways = window.matchMedia('(min-width: 901px)');
   function showSide(t: string): void {
     sideTab = t;
     q('.side-body').dataset.tab = t;
@@ -176,7 +180,8 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
   showSide(sideTab);
   /** Items newer than the tab's last look (0 while it is open). */
   function countSide(t: string, times: number[], alarm = false): void {
-    const open = t === sideTab || (t === 'alerts' && logAlways.matches);
+    // The message log stays visible under every other tab
+    const open = t === sideTab || t === 'alerts';
     if (open) sideSeenAt[t] = store.snap?.time ?? 0;
     const since = sideSeenAt[t] ?? -Infinity;
     badge(t, open ? 0 : times.filter((x) => x > since).length, alarm);
@@ -224,9 +229,9 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
   let views3d = new Set<Station>();
   const perfReport = new PerfReporter(beaconPerf);
   let current = 0;
-  /** The station shown in the second window, and the window itself. */
-  let away = -1;
-  const second = new SecondWindow();
+  /** Stations in windows of their own, on further monitors. */
+  let desk = new Monitors('');
+  const away = (i: number) => !!stations[i] && desk.has(stations[i]!.id);
   const haptics = new Haptics();
   splitter(el, 'seite', { minLeft: 640, minRight: 240 });
   const stationEl = q('#station');
@@ -260,12 +265,10 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     onRealism: () => stations[current]?.snap?.(),
     onBriefing: () => store.briefing && showBriefing(store.briefing, true),
     onKeys: help,
-    // Phones: VERLASSEN lives in the ⚙ menu (the top bar keeps clock · ⏩ · ⚙)
-    onQuit: exit,
   });
   q('#gear-slot').replaceWith(menu.button);
   const renderMute = () => {
-    q('#mute').textContent = audio.muted ? '🔇' : '🔊';
+    q('#mute').innerHTML = icon(audio.muted ? 'mute' : 'sound');
     menu.sync();
   };
   renderMute();
@@ -274,10 +277,19 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     audio.setMuted(!audio.muted);
     renderMute();
   };
-  // Phones: the helm becomes a drawer opened from a floating button
-  const helmToggle = h<HTMLButtonElement>(`<button class="helm-toggle" title="Ruderstand">⎈ Ruder</button>`);
-  helmToggle.onclick = () => document.body.classList.toggle('helm-open');
-  el.appendChild(helmToggle);
+  // Helm and reports away: the station takes the whole screen (keys and wheel still steer the ship)
+  const sideOff = (off: boolean) => {
+    el.classList.toggle('noside', off);
+    q('#side-tg').classList.toggle('on', off);
+    q('#side-tg').setAttribute('aria-pressed', String(off));
+  };
+  sideOff(localStorage.getItem('tk_noside') === '1');
+  q<HTMLButtonElement>('#side-tg').onclick = () => {
+    const off = !el.classList.contains('noside');
+    localStorage.setItem('tk_noside', off ? '1' : '0');
+    sideOff(off);
+    measureAll();
+  };
   let quitArmed: ReturnType<typeof setTimeout> | undefined;
   q<HTMLButtonElement>('#quit').onclick = () => {
     const b = q<HTMLButtonElement>('#quit');
@@ -313,7 +325,8 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     if (store.snap?.lesson) {
       tutorial = mountTutorial(store.snap.lesson, (id) => go(id));
       q('.side').prepend(tutorial.el);
-      stationWrap.prepend(tutorial.strip);
+      // The lesson's steps stand in the side column
+      sideOff(false);
     }
     const view3d = sub ? periscopeStation() : bridgeStation();
     // Submarine 4, frigate 5 (panel decision): in the order of stations/titles.ts
@@ -329,8 +342,17 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     if (stations.length !== expect.length || stations.some((st, i) => st.id !== expect[i] || st.title !== STATION_TITLE[st.id])) {
       console.warn('Stationsliste weicht von stations/titles.ts ab', stations.map((st) => st.id));
     }
-    tabs.innerHTML = stations.map((s, i) => `<button data-i="${i}" data-station="${s.id}" title="Taste ${i + 1}">${tabHtml(i)}</button>`).join('');
-    tabs.querySelectorAll<HTMLButtonElement>('button').forEach((b) => (b.onclick = () => show(Number(b.dataset.i))));
+    tabs.innerHTML = stations.map((s, i) => `<button data-i="${i}" data-station="${s.id}" title="Taste ${i + 1} · Rechtsklick: eigener Bildschirm">${tabHtml(i)}</button>`).join('');
+    tabs.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
+      b.onclick = () => show(Number(b.dataset.i));
+      b.oncontextmenu = (e) => {
+        e.preventDefault();
+        const i = Number(b.dataset.i);
+        openMenu(e.clientX, e.clientY, [away(i)
+          ? { label: 'Fenster schließen', run: () => desk.close(stations[i]!.id) }
+          : { label: 'In eigenes Fenster', run: () => void sendAway(i) }], t(stations[i]!.title));
+      };
+    });
     // Quick messages: a short label on the button (two even columns), the full message goes out
     const QUICK: [string, string][] = sub
       ? [['Konvoi gesichtet', 'Konvoi gesichtet'], ['Greife an', 'Greife an'], ['Werde gejagt', 'Werde gejagt'], ['Position', 'Position']]
@@ -345,67 +367,102 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
       else if (c) text += ` · ${c.label} Peilung ${tdeg3(c.bearing)}°`;
       net.send({ t: 'radio', text });
     }));
+    desk = new Monitors(sub ? 'u' : 'f');
+    setDesk({
+      stations: () => stations.map((st, i) => ({ label: `${i + 1} · ${t(st.title)}`, run: () => show(i) })),
+      openChart: () => {
+        // A chart in sight already (this station or a window): it moves there itself
+        if (!desk.has(CHART) && !stations[current]?.el.querySelector('#plot')) go(sub ? 'zentrale' : 'opz');
+      },
+    });
     show(0);
+    offerLast();
   }
 
-  /**
-   * Station tab: "1 · Horchraum" (who mans it in brackets); on phones the number above a short
-   * name, so every station fits the bottom bar without scrolling (the style sheet picks).
-   */
+  /** Station tab: "1 · Horchraum" (who mans it in brackets). */
   function tabHtml(i: number, who: string[] = []): string {
     const st = stations[i]!;
-    const short = STATION_SHORT[st.id]?.[lang === 'en' ? 1 : 0] ?? st.title;
-    return `<span class="tn">${i + 1}</span><span class="tsep"> · </span><span class="tl">${esc(st.title)}</span><span class="ts">${esc(short)}</span>${who.length ? `<span class="tw"> (${esc(who.join(', '))})</span>` : ''}`;
+    return `<span class="tn">${i + 1}</span><span class="tsep"> · </span><span class="tl">${esc(st.title)}</span>${who.length ? `<span class="tw"> (${esc(who.join(', '))})</span>` : ''}`;
   }
 
   function show(i: number): void {
     closeMenu();
-    // Shown in the second window: go there
-    if (i === away) return second.focus();
+    // In a window of its own: go there
+    if (away(i)) return desk.focus(stations[i]!.id);
     if (i !== current) stations[current]?.hide?.();
     current = i;
     net.send({ t: 'station', id: stations[i]!.id });
+    el.dataset.room = stations[i]!.id;
     stationEl.replaceChildren(stations[i]!.el);
     tabs.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === i));
     stations[i]?.snap?.();
   }
 
-  /** ⧉: which station (or the chart alone) goes into the second window. */
+  /** The window button: which stations (or the chart alone) stand in windows of their own. */
+  const CHART = 'karte';
   function chooseAway(): void {
     const r = q('#win2').getBoundingClientRect();
+    const item = (id: string, name: string, open: () => void) => ({ label: desk.has(id) ? `${t(name)} ${t('schließen')}` : name, run: () => (desk.has(id) ? desk.close(id) : open()) });
     openMenu(r.left, r.bottom + 4, [
-      { label: 'Lagekarte', run: () => {
-        const c = chartWindow();
-        popOut({ title: t('Lagekarte'), el: c.el, frame: c.frame, key: onKey, closed: c.dispose });
-      } },
-      ...stations.map((st, i) => ({ label: st.title, run: () => sendAway(i) })),
-      ...(second.open ? [{ label: 'Zweites Fenster schließen', run: () => second.close() }] : []),
-    ], t('Ins zweite Fenster'));
+      item(CHART, 'Lagekarte', () => void openChartWindow()),
+      ...stations.map((st, i) => item(st.id, st.title, () => void sendAway(i))),
+      ...(desk.last.length ? [{ label: 'Wie zuletzt öffnen', run: () => void openLast() }] : []),
+      ...(desk.open.length ? [{ label: 'Alle Fenster schließen', run: () => desk.open.forEach((id) => desk.close(id)) }] : []),
+    ], t('In eigenes Fenster'));
   }
-  function popOut(s: Parameters<SecondWindow['show']>[0]): boolean {
-    if (second.show(s)) return true;
-    s.closed();
-    store.refuse('Der Browser hat das zweite Fenster blockiert: Pop-ups für diese Seite erlauben');
+  async function popOut(id: string, s: Shown): Promise<boolean> {
+    if (await desk.show(id, s)) {
+      q('#last-win')?.remove();
+      return true;
+    }
+    store.refuse('Der Browser hat das Fenster blockiert: Pop-ups für diese Seite erlauben');
     refusal.update();
     return false;
   }
-  function sendAway(i: number): void {
+  async function openChartWindow(): Promise<boolean> {
+    const c = chartWindow();
+    const ok = await popOut(CHART, { title: t('Lagekarte'), room: 'karte', el: c.el, frame: c.frame, key: onKey, closed: c.dispose });
+    if (!ok) c.dispose();
+    return ok;
+  }
+  const markAway = () => tabs.querySelectorAll('button').forEach((b, j) => b.classList.toggle('away', away(j)));
+  async function sendAway(i: number): Promise<boolean> {
     const st = stations[i]!;
-    if (i === away) return second.focus();
-    // Its place in this window goes to the next station
-    if (i === current) show(stations.findIndex((_, j) => j !== i && j !== away));
-    // Marked only once it is there: show() above closes nothing in the other window
-    const mark = (on: boolean) => {
-      away = on ? i : -1;
-      tabs.querySelectorAll('button').forEach((b, j) => b.classList.toggle('away', j === away));
-    };
-    if (popOut({ title: t(st.title), el: st.el, key: onKey, frame: () => isolate(`frame ${st.id}`, () => st.frame()), closed: () => {
+    if (away(i)) return desk.focus(st.id), true;
+    // Its place in this window goes to the next station; one always stays here
+    const next = stations.findIndex((_, j) => j !== i && !away(j));
+    if (next < 0) return false;
+    if (i === current) show(next);
+    const ok = await popOut(st.id, { title: t(st.title), room: st.id, el: st.el, key: onKey, frame: () => isolate(`frame ${st.id}`, () => st.frame()), closed: () => {
       st.hide?.();
-      mark(false);
-    } })) {
-      mark(true);
+      markAway();
+    } });
+    if (ok) {
+      markAway();
       st.snap?.();
     }
+    return ok;
+  }
+  /** The windows of the last match again; stops at the first one the browser refuses. */
+  async function openLast(): Promise<void> {
+    for (const id of desk.last) {
+      const i = stations.findIndex((st) => st.id === id);
+      if (!(id === CHART ? await openChartWindow() : i >= 0 && await sendAway(i))) return;
+    }
+  }
+  /** Windows open only on a click: the arrangement of the last match waits behind one button. */
+  function offerLast(): void {
+    if (!desk.last.length || store.snap?.lesson) return;
+    const names = desk.last.map((id) => t(id === CHART ? 'Lagekarte' : stations.find((st) => st.id === id)?.title ?? '')).filter(Boolean);
+    const bar = h(`<div id="last-win" class="panel lastwin"><span>${icon('window')} <span>Bildschirme wie zuletzt:</span> <b>${esc(names.join(' · '))}</b></span><span class="steps"><button class="primary" data-w="open">Öffnen</button><button data-w="no">Nicht mehr</button></span></div>`);
+    bar.onclick = (e) => {
+      const w = (e.target as HTMLElement).closest<HTMLElement>('[data-w]')?.dataset.w;
+      if (!w) return;
+      bar.remove();
+      if (w === 'open') void openLast();
+      else desk.forget();
+    };
+    stationWrap.prepend(bar);
   }
   q<HTMLButtonElement>('#win2').onclick = chooseAway;
 
@@ -553,8 +610,7 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     sunkPanel.update(s, store.matchId);
   }
 
-  // Panels and lists redraw at most 4× a second: data still arrives at 10 Hz, but phones
-  // stay free to react to taps instead of rebuilding the same lists over and over
+  // Panels and lists redraw at most 4× a second: data still arrives at 10 Hz
   const UI_MS = 250;
   let uiAt = 0;
   let uiTimer: ReturnType<typeof setTimeout> | undefined;
@@ -567,7 +623,8 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     for (const st of stations) isolate(`collect ${st.id}`, () => st.collect?.());
     const shown = stations[current];
     isolate(`snap ${shown?.id}`, () => shown?.snap?.());
-    if (away >= 0) isolate(`snap ${stations[away]?.id}`, () => stations[away]?.snap?.());
+    stations.forEach((st, i) => away(i) && isolate(`snap ${st.id}`, () => st.snap?.()));
+    roomLight(el, s.env.light);
     isolate('refusal', () => refusal.update());
     isolate('helm', () => helm.update());
     isolate('tutorial', () => tutorial?.update());
@@ -682,7 +739,7 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     const t = e.target as HTMLElement | null;
     if (t instanceof HTMLInputElement && t.type === 'range') setTimeout(() => t.blur(), 0);
   }, { signal });
-  // Gamepad: same helm orders as mouse and keyboard; LB/RB cycle stations, Start ⚙, Back help
+  // Gamepad: same helm orders as mouse and keyboard; LB/RB cycle stations, Start settings, Back help
   const unPad = setPadTarget({
     orderedHeading: () => store.snap?.own.order.heading,
     course: (hdg) => helm.course(hdg),
@@ -690,8 +747,9 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     station: (d) => {
       const n = stations.length;
       if (!n) return;
-      const to = (current + d + n) % n;
-      show(to === away ? (to + d + n) % n : to);
+      let to = (current + d + n) % n;
+      while (away(to) && to !== current) to = (to + d + n) % n;
+      show(to);
     },
     menu: () => menu.button.click(),
     help: () => {
@@ -727,7 +785,8 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     off();
     cancelAnimationFrame(raf);
     life.abort();
-    second.close();
+    setDesk(undefined);
+    desk.closeAll();
     // Stations: the shown one first gets its hide(), then all give back what they hold (WebGL contexts above all)
     stations[current]?.hide?.();
     for (const st of stations) st.dispose?.();
@@ -745,8 +804,6 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     banner.remove();
     depthAlarms.dispose();
     orders.dispose();
-    helmToggle.remove();
-    document.body.classList.remove('helm-open');
     tutorial?.el.remove();
     sunkPanel.dispose();
     closeMenu();

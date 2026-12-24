@@ -1,5 +1,5 @@
 /*
- * Light mode (html[data-theme="light"], switch ☀/☾ at the bottom left or in the ⚙ menu).
+ * Light mode (html[data-theme="light"], switch at the bottom left or in the settings).
  * The console look on paper: light panels, dark green text, amber and red as dark inks.
  * 2D displays (waterfall, plot, radar, analysis, maps) mirror the lightness of every colour they
  * draw, hues kept (widgets/ink.ts): glowing green on black becomes dark green on paper. 3D views
@@ -85,7 +85,6 @@ html[data-theme='light'] .rank { border-color: #d4b27a; }
 html[data-theme='light'] .green { color: var(--g); }
 html[data-theme='light'] .voice .ptt.live { background: #fbe3e1; color: #8e1d16; }
 html[data-theme='light'] .update-banner,
-html[data-theme='light'] .helm-toggle { background: var(--on-bg); color: var(--g2); }
 html[data-theme='light'] .hitcam { background: #fff; }
 /* Amber notice boxes and the alarm banner (dark fills in the dark theme) */
 html[data-theme='light'] .flash-banner,

@@ -5,7 +5,7 @@
  * changed for a moment (a panel may first draw an empty frame), at the latest after 5 s.
  */
 export function reserve(el: HTMLElement, key: string, guess = 0): void {
-  const store = `tk_h_${key}_${innerWidth <= 600 ? 's' : 'l'}`;
+  const store = `tk_h_${key}_l`;
   let px = guess;
   try {
     px = Number(localStorage.getItem(store) ?? guess) || 0;

@@ -136,7 +136,7 @@ button[disabled] { opacity: 0.4; cursor: default; }
 .tutorial .row { padding: 4px 0; }
 
 /* CRT console look: phosphor glow on canvases and a vignette over each panel; scanlines only when
-   switched on in the ⚙ menu (body.scan, off by default) */
+   switched on in the settings menu (body.scan, off by default) */
 body.crt .panel { position: relative; }
 body.crt .panel canvas { filter: drop-shadow(0 0 1.5px rgba(93, 202, 165, 0.55)) contrast(1.08) brightness(1.05); }
 body.crt .panel::after {
@@ -167,7 +167,7 @@ button.link { background: none; border: none; color: var(--dim); text-transform:
 /* Fingers (pointer: coarse): touch.css, loaded last */
 .langbtn { position: fixed; left: 8px; bottom: 8px; z-index: 80; font-size: 0.8333rem; padding: 2px 6px; opacity: 0.7; }
 @media (hover: hover) { .langbtn:hover { opacity: 1; } }
-/* In a match language and theme live in the ⚙ menu: no floating buttons over the console */
+/* In a match language and theme live in the settings menu: no floating buttons over the console */
 /* Not on the phone periscope either: the full-screen view has its own top bar there */
 body:has(.game) .langbtn, body.phone-view .langbtn { display: none; }
 .langbtn, button.link, .rline .racts button, .chip { min-height: 0; }
@@ -207,7 +207,6 @@ button.icon, button.gear { min-width: 32px; padding: 5px 7px; text-transform: no
 .menu-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
 .menu-row input[type=checkbox] { accent-color: var(--g); width: 16px; height: 16px; }
 .logrow { padding: 2px 0; }
-.helm-toggle { display: none; }
 
 /* Colour-blind palette: threats orange, teams blue/orange instead of red/green cues */
 body.cb { --red: #ff9b45; --amber: #ffe066; --blue: #7cc0ff; }
@@ -374,7 +373,7 @@ button, a, label, select, input, textarea, summary, [role=button], .clickable, .
 .side-body { gap: 8px; }
 .side-body > [data-sp].on:not([data-sp=alerts]) { flex: 0 1 auto; }
 .side-body > [data-sp=alerts] { display: block; order: 9; flex: 1 1 0; min-height: 80px; }
-.side #quick { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .side #quick button { font-size: var(--fs-cap); } .topbar .tabs .ts { display: none; }
+.side #quick { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .side #quick button { font-size: var(--fs-cap); }
 .side #quick button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .voice .steps button:not(.ptt) { flex: none; white-space: nowrap; }
 
 /* Download link styled like a small console button */
@@ -444,7 +443,7 @@ button.ack { animation: btn-ack 0.45s ease-out; }
 .st-prog { flex: 0 0 auto; overflow: hidden; }
 #pb-txt { flex: none; }
 .st-clock { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* Round 3 (G4): side column 264 px below 1280 px; compact top bar (⏩ without words, "SG 5", no "UHR") */
+/* Round 3 (G4): side column 264 px below 1280 px; compact top bar (fast-forward button without words, "SG 5", no "UHR") */
 @media (max-width: 1279px) { .game { grid-template-columns: minmax(0, 1fr) 264px; } }
 @media (max-width: 1279px) { .ff .ff-lbl, .ff #ff-note { display: none; } }
 /* G5: native sliders in the console colour in both themes */
@@ -456,8 +455,6 @@ input[type=range] { accent-color: var(--g); }
 .alerts .logrow .lcnt { font-weight: 600; }
 /* N7: FLASH, command signals, torpedo and air alarms are never cut */
 .alerts .logrow.whole > .ltx { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; }
-.menu-panel .m-quit { display: none; }
-/* G9 phone: one 44 px top row (clock · ⏩ · ⚙; sound, help and VERLASSEN in ⚙), RUDER as the last bottom tab */
 
 /* Top bar: the clock never gives way; below 1500 px the ship's name moves into the helm header */
 .st-clock { flex: none !important; overflow: visible !important; }
@@ -466,7 +463,7 @@ input[type=range] { accent-color: var(--g); }
 
 /* N6/S11/F13: nothing slides under the station tabs. Overflow goes to the right edge, never under
    the tabs; with a stop reason on show the KONVOI word and the fast-forward words make room for it
-   (the bar and the ⏩ keep their tooltips); below 1280 px the KONVOI word is gone for good */
+   (the bar and the fast-forward button keep their tooltips); below 1280 px the KONVOI word is gone for good */
 .topbar .status { justify-content: safe flex-end; }
 .st-ffwhy { flex: 0 1 auto; }
 @media (min-width: 1500px) {
@@ -489,10 +486,6 @@ input[type=range] { accent-color: var(--g); }
 @media (min-width: 1280px) and (max-width: 1399px) { .topbar .ff .ff-lbl { display: none; } }
 /* Last resort: the clock ellipsizes (tooltip has it whole) rather than run under the icons */
 .topbar .status .st-clock { flex: 0 1 auto !important; min-width: 9ch; overflow: hidden !important; text-overflow: ellipsis; }
-/* Phones: the torpedo banner wraps (it was cut after "AUSWEICHEN") and spends less on letter spacing */
-
-/* Phones: the stop reason sits above the station bar (under the top bar it covered the torpedo banner) */
-
 /* Crewmates' ranges and solutions over the chart's lower right corner (plot-book-panel.ts) */
 .plot-book { position: absolute; right: 6px; bottom: 6px; width: max-content; max-width: min(400px, calc(100% - 244px)); background: var(--panel, #0b1413); border: 1px solid var(--line2); font-size: var(--fs-cap); }
 .plot-book.above { bottom: 70px; max-width: calc(100% - 12px); }

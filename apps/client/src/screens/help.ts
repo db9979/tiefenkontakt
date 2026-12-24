@@ -79,7 +79,7 @@ export function helpOverlay(submarine: boolean, station?: StationId): void {
     ${station ? stepsBlock(station) : ''}
     <h3>${coarsePointer() ? 'BEDIENUNG' : 'MAUS'}</h3>
     <table>
-      <tr><td>Karte</td><td>${touchText('Ziehen verschiebt, Rad oder + − zoomt, ◎ zentriert. Linksklick wählt einen Kontakt. Rechtsklick öffnet Aktionen: Kurs, Waffen, TMA.')}</td></tr>
+      <tr><td>Karte</td><td>${touchText('Ziehen verschiebt, Rad oder + − zoomt, das Fadenkreuz zentriert. Linksklick wählt einen Kontakt. Rechtsklick öffnet Aktionen: Kurs, Waffen, TMA.')}</td></tr>
       <tr><td>Kompass</td><td>Klicken oder ziehen setzt den Kurs. Gelb = befohlen, blau = aktuell.</td></tr>
       <tr><td>Fahrt / Tiefe</td><td>Fahrt mit der Telegrafenleiste (links achteraus, rechts voraus) oder −1/+1 kn; Tiefe mit dem Schieberegler.</td></tr>
       <tr><td>Wasserfall / Radar</td><td>Klick auf eine Spur oder ein Echo wählt den Kontakt.</td></tr>
@@ -120,11 +120,11 @@ export function helpOverlay(submarine: boolean, station?: StationId): void {
       <tr><td>RT / LT</td><td>Fahrt +1 / −1 kn (halten wiederholt).</td></tr>
       ${submarine ? '<tr><td>Steuerkreuz ↑ ↓</td><td>Tiefe −10 / +10 m.</td></tr>' : ''}
       <tr><td>LB / RB</td><td>Vorige / nächste Station.</td></tr>
-      <tr><td>Start · Back</td><td>⚙ Einstellungen · diese Hilfe.</td></tr>
+      <tr><td>Start · Back</td><td>Einstellungen · diese Hilfe.</td></tr>
     </table>
     <h3>${submarine ? 'ABLAUF U-BOOT' : 'ABLAUF FREGATTE'}</h3>
     <table>${howto}</table>
-    <div class="dim" style="margin-top:10px">Alle Uhren zeigen Simulationszeit. Die Einsatzdauer gilt in echten Minuten; ein Zeitraffer (Einstellung in der Lobby) steht oben neben der Restzeit. „⏩ Zeitraffer“ in der Kopfleiste läuft ×6 bis zum nächsten Ereignis.</div>
+    <div class="dim" style="margin-top:10px">Alle Uhren zeigen Simulationszeit. Die Einsatzdauer gilt in echten Minuten; ein Zeitraffer (Einstellung in der Lobby) steht oben neben der Restzeit. „Zeitraffer“ in der Kopfleiste läuft ×6 bis zum nächsten Ereignis.</div>
   </div></div>`);
   const close = () => ov.remove();
   ov.querySelector('#keys')!.replaceWith(keysEditor());

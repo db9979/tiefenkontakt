@@ -152,8 +152,8 @@ export function mountHelm(el: HTMLElement) {
   const fit = () => {
     const side = el.parentElement;
     let want = MAX;
-    const narrow = window.innerWidth > 600 && window.innerWidth < 1280;
-    if (side && window.innerWidth > 600 && side.clientHeight > 0) {
+    const narrow = window.innerWidth < 1280;
+    if (side && side.clientHeight > 0) {
       const rest = el.offsetHeight - size;
       want = Math.floor(side.clientHeight * 0.42 - rest);
     }

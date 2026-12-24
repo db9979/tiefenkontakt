@@ -31,7 +31,7 @@ export const EN_SCREENS: [string, string][] = [
   ['Tippen wählt ein Schiff. „Voraus“ richtet neu aus.', 'Tap to pick a ship. “Ahead” realigns the view.'], ['VERBUNDEN · WARTE AUF DIE LAGE …', 'CONNECTED · WAITING FOR THE SITUATION …'], ['VERBUNDEN', 'CONNECTED'], ['VERBINDUNG GETRENNT', 'DISCONNECTED'],
   ['CODE UNGÜLTIG ODER ABGELAUFEN · AM PC EINEN NEUEN QR-CODE ÖFFNEN', 'CODE INVALID OR EXPIRED · OPEN A NEW QR CODE ON THE PC'], ['SEHROHR EINGEFAHREN', 'PERISCOPE LOWERED'],
   ['HANDY VERBUNDEN · DIE ANSICHT FOLGT DEM HANDY', 'PHONE CONNECTED · THE VIEW FOLLOWS THE PHONE'], ['WARTE AUF DAS HANDY …', 'WAITING FOR THE PHONE …'], ['Die 3D-Ansicht aufs Handy: QR-Code scannen, dann mit dem Handy umschauen (Kreisel)', 'The 3D view on your phone: scan the QR code, then look around with the phone (gyroscope)'],
-  ['📱 Handy', '📱 Phone'], ['3D-Ansicht aufs Handy', '3D view on your phone'],
+  ['Handy', 'Phone'], ['3D-Ansicht aufs Handy', '3D view on your phone'],
   ['Mit der Handy-Kamera scannen. Das Handy zeigt Sehrohr oder Fernglas; umschauen durch Drehen und Neigen, zoomen mit zwei Fingern. Der Code gilt 10 Minuten und nur einmal; die Ansicht hier folgt dem Handy.', 'Scan with the phone camera. The phone shows the periscope or the binoculars; turn and tilt to look around, zoom with two fingers. The code is valid for 10 minutes and only once; the view here follows the phone.'],
   // Top bar, helm
   ['Entfernung', 'Range'], ['Zielkurs', 'Target course'], ['Zielfahrt', 'Target speed'], ['Maschinentelegraf', 'Engine telegraph'], ['Befohlene Tiefe', 'Ordered depth'], ['RUDER', 'RUDDER'], ['STB', 'STBD'], ['BB', 'PORT'], ['ZUR', 'ASTERN'], ['Horch', 'Sonar'], ['Tauchsonar hier', 'Dipping sonar here'], ['ZUR.', 'ASTERN'],
@@ -86,7 +86,7 @@ export const EN_IN_ROW: [string, RegExp, string][] = [['EINGEFAHREN', /^(BESATZU
 export const EN_SCREENS_RULES: [RegExp, string][] = [
   [/^· LÄUFT$/, '· RUNNING'], [/^· AUFNAHME (.+) S$/, '· RECORDING $1 S'], [/^WELLE: BAND (.+) · LIVE (.+) HZ$/, 'SHAFT: TAPE $1 · LIVE $2 HZ'], [/^(.+) VON (.+) LINIEN GLEICH$/, '$1 OF $2 LINES THE SAME'],
   [/^Tiefe von 0 bis (.+) m eingeben$/, 'Enter a depth from 0 to $1 m'],
-  [/^⚠ EIGENE IN DER NÄHE · Torpedo wirklich abfeuern\? Kurs (.+)° – nochmal klicken$/, '⚠ FRIENDLIES NEAR · Really fire the torpedo? Course $1° – click again'],
+  [/^EIGENE IN DER NÄHE · Torpedo wirklich abfeuern\? Kurs (.+)° – nochmal klicken$/, 'FRIENDLIES NEAR · Really fire the torpedo? Course $1° – click again'],
   [/^(.*)Torpedo wirklich abfeuern\? Kurs (.+)° – nochmal klicken$/, '$1Really fire the torpedo? Course $2° – click again'],
   [/^ABSTAND (.+)$/, 'RANGE $1'],
   [/^Kurs · Restlaufzeit \(Brennstoff\) · Zeit bis (.+) nach der eigenen Lösung · gelaufen (.+)$/, 'Course · run time left (fuel) · time to $1 by your own solution · run $2'],
@@ -118,7 +118,7 @@ export const EN_SCREENS_RULES: [RegExp, string][] = [
   [/^↓ (.+) KN NÄHERT$/, '↓ $1 KN CLOSING'], [/^↑ (.+) KN ENTFERNT$/, '↑ $1 KN OPENING'], [/^(\S+) Peilung (.+)°$/, '$1 bearing $2°'], [/^(\d+) BLATT$/, '$1 BLADES'], [/^EIS (.+)\/10$/, 'ICE $1/10'], [/^UMLAUF (.+) S$/, 'SWEEP $1 S'], [/^FÄHRE (.+)$/, 'FERRY $1'],
   [/^MAUS (.+)$/, 'MOUSE $1'], [/^BLICK (.+)°$/, 'VIEW $1°'], [/^(\d+) IN SICHT$/, '$1 IN SIGHT'], [/^(.+) HOCH$/, '$1 HIGH'], [/^(.+) HÖHE$/, '$1 ALT'], [/^Vergr (.+)$/, 'Mag $1'], [/^(\d+) ABT\.$/, '$1 COMP.'], [/^(.+) % SINKT$/, '$1 % SINKING'], [/^Brand (.+) %$/, 'Fire $1 %'], [/^Schaden (.+) %$/, 'Damage $1 %'],
   // Chart menu
-  [/^⚠ EIGENE IN DER NÄHE · (.+)$/, '⚠ FRIENDLIES NEAR · @1'], [/^ZU NAH \((.+) · AB (.+)\)$/, 'TOO CLOSE ($1 · FROM $2)'], [/^ZU WEIT \((.+) · BIS (.+)\)$/, 'TOO FAR ($1 · UP TO $2)'], [/^ZU WEIT \((.+)\)$/, 'TOO FAR ($1)'], [/^U-Jagd-Rakete: (.+)$/, 'ASW rocket: @1'], [/^U-Jagd-Rakete hierher \((.+)\)$/, 'ASW rocket here ($1)'],
+  [/^EIGENE IN DER NÄHE · (.+)$/, 'FRIENDLIES NEAR · @1'], [/^ZU NAH \((.+) · AB (.+)\)$/, 'TOO CLOSE ($1 · FROM $2)'], [/^ZU WEIT \((.+) · BIS (.+)\)$/, 'TOO FAR ($1 · UP TO $2)'], [/^ZU WEIT \((.+)\)$/, 'TOO FAR ($1)'], [/^U-Jagd-Rakete: (.+)$/, 'ASW rocket: @1'], [/^U-Jagd-Rakete hierher \((.+)\)$/, 'ASW rocket here ($1)'],
   [/^Seeziel-FK: Starter lädt \((.+) s\)$/, 'Anti-ship missile: launcher reloading ($1 s)'], [/^Seeziel-FK: (.+)$/, 'Anti-ship missile: $1'], [/^Seeziel-FK hierher \((.*), noch (.*)\)$/, 'Anti-ship missile here ($1, $2 left)'], [/^Hubschrauber: (.+) Reichweite$/, 'Helicopter: $1 range'], [/^Hubschrauber ▸ \((.+)\)$/, 'Helicopter ▸ ($1)'],
   [/^(.+) \(sofort\)$/, '@1 (at once)'], [/^\(sofort\)$/, '(at once)'], [/^Ziel für die Aufträge hier \((.+)\)$/, 'Target for the tasks here ($1)'], [/^Torpedo hier \((.*)\)$/, 'Torpedo here ($1)'],
   // Air defence, anti-ship missiles

@@ -9,7 +9,7 @@ import { openMenu, type MenuItem } from './menu.js';
 import { heloMode, pickHeloPoint } from './helo-panel.js';
 
 /** A warning in front of a weapon order when own or friendly ships are near where it lands. */
-const warnNear = (s: Snapshot, p: Vec2): string => (friendNear(s, p, 2000) ? '⚠ EIGENE IN DER NÄHE · ' : '');
+const warnNear = (s: Snapshot, p: Vec2): string => (friendNear(s, p, 2000) ? 'EIGENE IN DER NÄHE · ' : '');
 /** A range in the chart's unit: sea miles on a surface ship (F19), kilometres on the boat. */
 const dist = (s: Snapshot, m: number) => chartDist(m, !CLASSES[s.own.cls].submarine);
 

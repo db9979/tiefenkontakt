@@ -143,7 +143,7 @@ html[data-theme='light'] button.primary.st-busy[data-bst]::after { background: #
 /* Second window (widgets/second-window.ts): a station or the chart fills it */
 .second { height: 100vh; padding: 8px; display: grid; }
 .st.chartwin { grid-template-columns: minmax(0, 1fr); }
-.topbar .tabs > button.away::after { content: ' ⧉'; color: var(--amber); }
+.topbar .tabs > button.away::after { content: ''; display: inline-block; width: 7px; height: 6px; margin-left: 6px; border: 1px solid var(--amber); border-top-width: 3px; }
 
 /* Tape recorder under the signal analysis (widgets/tape-deck.ts) */
 details.tape { margin-top: var(--sp2); }
