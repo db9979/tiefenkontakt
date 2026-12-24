@@ -398,6 +398,8 @@ export class Lobby {
       }
       case 'crew':
         return void err(m.setCrew(conn.playerId, msg.captainId));
+      case 'plot':
+        return void err(m.plot(conn.playerId, msg));
       case 'classify':
         return void err(m.classify(conn.playerId, msg.label, msg.cls ? choiceOfClass(msg.cls) : msg.choice, msg.cls));
       case 'sandbox':

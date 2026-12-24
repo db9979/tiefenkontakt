@@ -4,6 +4,7 @@ import type { SavedCrew, BotState } from './bots/index.js';
 import type { Recorder, RecorderState } from './recorder.js';
 import type { ScenarioSettings } from './scenario.js';
 import type { PlayerExtras } from './snapshot.js';
+import type { SavedPlotBooks } from './plot-book.js';
 
 export interface Conn {
   playerId: string;
@@ -36,6 +37,8 @@ export interface SavedMatch {
   classes: SavedClasses;
   /** Mission briefing per ship, written once at the start. */
   briefings?: [string, Briefing][];
+  /** The ships' common plots (absent in older saves). */
+  plots?: SavedPlotBooks;
   /** Players who left on purpose: a restart doesn't bring them back. */
   left?: string[];
   extras: [string, Omit<PlayerExtras, 'reports'> & { reports: [string, FriendlyView][] }][];

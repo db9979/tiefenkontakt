@@ -42,6 +42,8 @@ import {
   STATION_IDS,
   CHAFF_ROUNDS,
   fireChaff,
+  PLOT_MAX_XY,
+  PLOT_NAME_MAX,
 } from '@tk/shared';
 import { z } from 'zod';
 import { convoyOrder, escortTask } from './escort-command.js';
@@ -72,6 +74,25 @@ const matchSetup = z.object({
     mission: true, timeOfDay: true, weather: true, seaState: true, timeLimitMin: true, merchants: true, fillBots: true, botSkill: true,
   }),
 });
+
+/** Entries of the ship's common plot: what a player may put there (plot-book.ts). */
+const xy = z.number().finite().min(-PLOT_MAX_XY).max(PLOT_MAX_XY);
+const simT = z.number().finite().min(0).max(1e7);
+const len = z.number().finite().min(1).max(PLOT_MAX_XY);
+const plotLabel = z.string().min(1).max(24);
+const plotItem = z.discriminatedUnion('k', [
+  z.object({
+    k: z.literal('range'), label: plotLabel, t: simT, b: deg, r: len, x: xy, y: xy,
+    cls: z.enum(['ssn', 'ssk', 'ssc', 'ssa', 'ssw', 'ffg', 'kor', 'ffv', 'ffk', 'merchant', 'fischer', 'tanker', 'container', 'faehre', 'schlepper', 'yacht']).optional(),
+  }),
+  z.object({
+    k: z.literal('tma'), label: plotLabel, t0: simT, x0: xy, y0: xy, course: deg, speedKn: z.number().finite().min(0).max(60),
+    r: z.number().finite().min(0).max(2 * PLOT_MAX_XY), anchor: len.optional(),
+  }),
+  z.object({ k: z.literal('mark'), x: xy, y: xy, name: z.string().trim().min(1).max(PLOT_NAME_MAX) }),
+  z.object({ k: z.literal('line'), x: xy, y: xy, x2: xy, y2: xy }),
+  z.object({ k: z.literal('circle'), x: xy, y: xy, r: len }),
+]);
 
 export const clientMsgSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('create_match'), name: z.string().trim().min(1).max(40), private: z.boolean().optional(), setup: matchSetup.optional() }),
@@ -122,6 +143,7 @@ export const clientMsgSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('report'), from: z.string().trim().min(1).max(40), reason: z.string().trim().min(1).max(200) }),
   z.object({ t: z.literal('scope'), bearing: deg, mag: z.union([z.literal(1.5), z.literal(6), z.literal(12)]) }),
   z.object({ t: z.literal('realism'), realism: z.enum(['einsteiger', 'profi']) }),
+  z.object({ t: z.literal('plot'), op: z.enum(['put', 'del', 'clear']), item: plotItem.optional(), id: z.number().int().min(1).max(1e9).optional() }),
   z.object({ t: z.literal('pulse'), pulse: z.enum(['cw', 'lfm']) }),
   z.object({ t: z.literal('ping'), range: z.union([z.literal(4000), z.literal(8000), z.literal(16_000)]).optional(), single: z.boolean().optional() }),
   z.object({ t: z.literal('bt') }),

@@ -102,6 +102,11 @@ export function rangeAnchor(sol: TmaSolution): { r: number; mark: boolean } | un
   return anchored.get(sol);
 }
 
+/** A solution taken over from a crewmate who had anchored it on a measured range: it stays one. */
+export function anchorSolution(sol: TmaSolution, r: number): void {
+  anchored.set(sol, { r, mark: true });
+}
+
 /** Ranges (m) of the profile Auto-TMA fits at to see whether the bearings pin the range down. */
 const PROFILE_M = [700, 1000, 1500, 2000, 3000, 4500, 6500, 9000, 13_000, 18_000];
 /** Fits within this factor of the best RMS (plus 0,05°) count as equally good on the profile. */
