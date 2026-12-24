@@ -177,6 +177,11 @@ export function crossesLayer(depthA: number, depthB: number, env: Environment): 
   return depthA < env.layerDepth !== depthB < env.layerDepth;
 }
 
+/** Shelf seas: what the bottom bounces cost out to a range (dB, one way). */
+function bounceLoss(r: number, bottom: number): number {
+  return bottom < SHALLOW_M ? Math.min(20, (r / 1000) * 0.3 * (SHALLOW_M / Math.max(bottom, 30))) : 0;
+}
+
 /** One-way transmission loss in dB. */
 export function transmissionLoss(
   range: number,
@@ -196,9 +201,10 @@ export function transmissionLoss(
   // Shallow water: bottom bounce fills the shadow (weaker layer)
   const layer = crossesLayer(depthA, depthB, env) ? env.layerLoss * (shallow ? 0.5 : 1) * Math.min(1, r / LAYER_FULL_M) : 0;
   // Surface duct: both above a layer in deep water, sound stays trapped and spreads less
-  const duct = !shallow && env.layerDepth > 30 && depthA < env.layerDepth && depthB < env.layerDepth && r > 3000 ? 2 : 0;
+  // (coming in over 3–5 km, so the level never jumps up with range)
+  const duct = !shallow && env.layerDepth > 30 && depthA < env.layerDepth && depthB < env.layerDepth ? 2 * Math.max(0, Math.min(1, (r - 3000) / 2000)) : 0;
   // Every bottom bounce costs energy: the loss grows with range, the shallower the more
-  const bottomLoss = shallow && r > r0 ? Math.min(20, (r / 1000) * 0.3 * (SHALLOW_M / Math.max(bottom, 30))) : 0;
+  const bottomLoss = r > r0 ? bounceLoss(r, bottom) : 0;
   const near = spread + absorb + layer + bottomLoss - duct;
   // Shelf seas, fjords, harbours and narrows: shallow-water multipath as it was, never a CZ
   if (shallow || areaKind(env.seabed) !== 'open') return near;
@@ -375,17 +381,27 @@ export interface PulseOpts {
   closingKn?: number;
 }
 
+/** Range (m) at which the reverberation is scaled to the measured scattering strengths: beyond it more, inside it less than 30·log r gives. */
+const REVERB_FIT_M = 3500;
+
 /**
  * Reverberation level at a range: the pulse lights up the sea surface (and the bottom in
- * shallow water) and that backscatter competes with the echo. Grows weaker with range
- * (30·log r for a surface-limited cell), stronger with sea state and over a shallow bottom.
+ * shallow water) and that backscatter competes with the echo. It travels the same way out and
+ * back as the echo from `echoDepth`, but without the layer loss (the scatterers lie on the sonar's
+ * side of it), while the lit cell grows with range (10·log r). So against reverberation an echo only ever gets
+ * better on closing. Stronger with sea state and over a shallow bottom.
  */
-export function reverbLevel(sl: number, range: number, env: Environment, bottom: number, o: PulseOpts = {}): number {
+export function reverbLevel(sl: number, range: number, env: Environment, bottom: number, depth: number, echoDepth: number, o: PulseOpts = {}): number {
   const r = Math.max(range, 50);
+  const water = Math.min(bottom, 2000);
+  const tl = transmissionLoss(r, depth, echoDepth, env.layerLoss ? { ...env, layerLoss: 0 } : env, ALPHA_ACTIVE, water);
   // Shallow water: strong bottom backscatter (grazing paths); deep water: surface only, rising with sea state
   const scatter = bottom < SHALLOW_M ? -22 + (SHALLOW_M - bottom) / 40 : -45 + 2 * env.seaState;
+  // Those strengths were set for 30·log r: keep the level at the fit range now that the spreading turns cylindrical
+  const r0 = Math.max(R0_MIN, Math.min(R0_MAX, water));
+  const fit = 20 * Math.log10(REVERB_FIT_M / r0) - 2 * bounceLoss(REVERB_FIT_M, water);
   // Scattering cell ≈ r · (c·τ/2) · beam width; LFM compresses τ, a Doppler-shifted CW echo avoids the band
-  const rl = sl - 30 * Math.log10(r) + scatter + 11.8 - (2 * ALPHA_ACTIVE * r) / 1000;
+  const rl = sl - 2 * tl + 10 * Math.log10(r) + scatter - fit + 11.8;
   // LFM: pulse compression wins about 14 dB against reverberation; CW only when Doppler lifts the echo out of it
   return rl - (o.lfm ? 14 : Math.abs(o.closingKn ?? 0) >= 3 ? 10 : 0);
 }
@@ -398,7 +414,7 @@ export function activeSignalExcess(target: Ship, pinger: Ship, range: number, en
   const tl = transmissionLoss(range, sonarDepth(pinger), target.depth, env, ALPHA_ACTIVE, Math.min(bottom, 2000));
   const nl = dbSum(ambientNoise(env, pinger.pos), hullSelfNoise(pinger));
   const ts = targetStrengthToward(target, pinger.pos);
-  return sl - 2 * tl + ts - dbSum(nl - spec.hull.di, reverbLevel(sl, range, env, bottom, o)) - DT_ACTIVE;
+  return sl - 2 * tl + ts - dbSum(nl - spec.hull.di, reverbLevel(sl, range, env, bottom, sonarDepth(pinger), target.depth, o)) - DT_ACTIVE;
 }
 
 /** Echo excess from a point reflector (knuckle, wreck) with a fixed target strength. */
@@ -406,9 +422,9 @@ export function pointEchoExcess(pinger: Ship, range: number, depth: number, ts: 
   const spec = CLASSES[pinger.cls];
   const sl = spec.hull.activeSl;
   if (sl === undefined) return -Infinity;
-  const tl = transmissionLoss(range, pinger.depth, depth, env, ALPHA_ACTIVE, Math.min(bottom, 2000));
+  const tl = transmissionLoss(range, sonarDepth(pinger), depth, env, ALPHA_ACTIVE, Math.min(bottom, 2000));
   const nl = dbSum(ambientNoise(env, pinger.pos), hullSelfNoise(pinger));
-  return sl - 2 * tl + ts - dbSum(nl - spec.hull.di, reverbLevel(sl, range, env, bottom, { lfm: pinger.pulse === 'lfm' })) - DT_ACTIVE;
+  return sl - 2 * tl + ts - dbSum(nl - spec.hull.di, reverbLevel(sl, range, env, bottom, sonarDepth(pinger), depth, { lfm: pinger.pulse === 'lfm' })) - DT_ACTIVE;
 }
 
 /** Signal excess for a target hearing someone else's ping (counter-detection, one-way). */

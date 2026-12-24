@@ -307,7 +307,7 @@ export function activePing(w: World, from: Vec2, depth: number, owner: Ship, sl:
     const bottom = pathDepth(w.env.seabed, s.target, tgt.pos);
     // Dipping sonar: higher frequency (more absorption), LFM-like processing, and reverberation like the hull sonar
     const tl = transmissionLoss(range, depth, tgt.depth, w.env, 1.8, bottom);
-    const se = sl - 2 * tl + targetStrengthToward(tgt, s.target) - dbSum(nl - 12, reverbLevel(sl, range, w.env, bottom, { lfm: true })) - DT_ACTIVE + w.rng.gauss(0, 2) -
+    const se = sl - 2 * tl + targetStrengthToward(tgt, s.target) - dbSum(nl - 12, reverbLevel(sl, range, w.env, bottom, depth, tgt.depth, { lfm: true })) - DT_ACTIVE + w.rng.gauss(0, 2) -
       2 * terrainLossDb(w.env.seabed, s.target, depth, tgt.pos, tgt.depth);
     if (se > 0 && range < maxRange) {
       out.push({
