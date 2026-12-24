@@ -61,7 +61,7 @@ export type GameEvent =
   /** Team radio between surface ships (UHF line of sight, not DF'd like HF): AI escorts announce roles. */
   | { kind: 'teamradio'; time: number; senderId: string; text: string }
   /** Air defence: missile launched / hit / missed, interceptor fighters out, kill or no target. */
-  | { kind: 'airdef'; time: number; what: 'launch' | 'kill' | 'miss' | 'fighter_out' | 'fighter_kill' | 'fighter_none'; team: 'west' | 'east'; shipId?: string; x: number; y: number }
+  | { kind: 'airdef'; time: number; what: 'launch' | 'kill' | 'miss' | 'fighter_out' | 'fighter_kill' | 'fighter_none' | 'decoyed'; team: 'west' | 'east'; shipId?: string; x: number; y: number }
   /** Naval mines: detected by an escort's sonar, or detonated under a ship. */
   | { kind: 'mine'; time: number; what: 'detected' | 'detonated'; mineId: string; team: 'west' | 'east'; shipId: string; x: number; y: number };
 

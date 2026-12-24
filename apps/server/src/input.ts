@@ -40,6 +40,8 @@ import {
   disengageRoute,
   ROUTE_MAX_WPS,
   STATION_IDS,
+  CHAFF_ROUNDS,
+  fireChaff,
 } from '@tk/shared';
 import { z } from 'zod';
 import { convoyOrder, escortTask } from './escort-command.js';
@@ -91,7 +93,7 @@ export const clientMsgSchema = z.discriminatedUnion('t', [
   }),
   z.object({ t: z.literal('blow') }),
   z.object({ t: z.literal('mad'), bearing: deg, range: z.number().finite().min(200).max(30_000) }),
-  z.object({ t: z.literal('toggle'), what: z.enum(['mast', 'snorkel', 'radar', 'active', 'decoy', 'silent', 'battle', 'buoyant', 'vds', 'mineavoid', 'sounding']), on: z.boolean() }),
+  z.object({ t: z.literal('toggle'), what: z.enum(['mast', 'snorkel', 'radar', 'active', 'decoy', 'silent', 'battle', 'buoyant', 'vds', 'mineavoid', 'jammer', 'sounding']), on: z.boolean() }),
   z.object({ t: z.literal('convoy_detour'), offset: z.number().finite().min(-4000).max(4000) }),
   z.object({
     t: z.literal('escort_task'), shipId: z.string().min(1).max(40), task: z.enum(['station', 'sector', 'datum', 'helo', 'cancel']),
@@ -114,6 +116,7 @@ export const clientMsgSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('ssm'), bearing: deg, range: z.number().finite().min(1000).max(60_000) }),
   z.object({ t: z.literal('dc'), depth: z.number().finite().min(20).max(400) }),
   z.object({ t: z.literal('noisemaker') }),
+  z.object({ t: z.literal('chaff') }),
   z.object({ t: z.literal('radio'), text: z.string().trim().min(1).max(200) }),
   z.object({ t: z.literal('lobby_chat'), text: z.string().trim().min(1).max(200) }),
   z.object({ t: z.literal('report'), from: z.string().trim().min(1).max(40), reason: z.string().trim().min(1).max(200) }),
@@ -190,7 +193,7 @@ export function parseClientMsg(raw: string): ClientMsg | undefined {
 
 export type GameCommand = Extract<
   ClientMsg,
-  { t: 'order' | 'scope' | 'toggle' | 'towed' | 'fire' | 'steer' | 'rocket' | 'ssm' | 'dc' | 'noisemaker' | 'pulse' | 'ping' | 'bt' | 'buoy' | 'repair' | 'dip' | 'helotorp' | 'helo' | 'mpa' | 'blow' | 'mad' | 'execute_order' | 'compartment' | 'sam' | 'fighter' | 'mine' | 'convoy_detour' | 'escort_task' | 'convoy_order' | 'route' }
+  { t: 'order' | 'scope' | 'toggle' | 'towed' | 'fire' | 'steer' | 'rocket' | 'ssm' | 'dc' | 'noisemaker' | 'chaff' | 'pulse' | 'ping' | 'bt' | 'buoy' | 'repair' | 'dip' | 'helotorp' | 'helo' | 'mpa' | 'blow' | 'mad' | 'execute_order' | 'compartment' | 'sam' | 'fighter' | 'mine' | 'convoy_detour' | 'escort_task' | 'convoy_order' | 'route' }
 >;
 
 /** Apply an in-game command to the player's own ship. Returns an error text or undefined. */
@@ -249,6 +252,9 @@ export function applyCommand(w: World, s: Ship, m: GameCommand): string | undefi
       } else if (m.what === 'mineavoid') {
         if (!isEscort(s.cls)) return 'Nur Geleitschiffe haben ein Minenmeidesonar';
         s.mineAvoid = m.on;
+      } else if (m.what === 'jammer') {
+        if (!CHAFF_ROUNDS[s.cls]) return 'Kein Störsender an Bord';
+        s.jamOn = m.on || undefined;
       } else if (m.what === 'sounding') {
         if (!spec.submarine) return 'Nur für U-Boote';
         w.events.push({ kind: 'boat', time: w.time, shipId: s.id, what: 'navfix', text: sounding(w, s) });
@@ -355,6 +361,10 @@ export function applyCommand(w: World, s: Ship, m: GameCommand): string | undefi
       return escortTask(w, s, m);
     case 'convoy_order':
       return convoyOrder(w, s, m);
+    case 'chaff': {
+      const r = fireChaff(w, s);
+      return r === true ? undefined : r;
+    }
     case 'noisemaker': {
       const r = launchNoisemaker(w, s);
       return r === true ? undefined : r;

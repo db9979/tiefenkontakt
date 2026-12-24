@@ -1,4 +1,4 @@
-import { CLASSES, bearing, canCopy, distance, mastRaised, type GameEvent, type Ship, type World, trueDeg3 } from '@tk/shared';
+import { CHAFF_ROUNDS, CLASSES, bearing, canCopy, distance, mastRaised, type GameEvent, type Ship, type World, trueDeg3 } from '@tk/shared';
 import type { AlertContext } from './match-events.js';
 
 /** Alerts for air defence (missiles, interceptors) and naval mines, for both sides. */
@@ -27,7 +27,7 @@ export function airdefAlerts(w: World, fresh: GameEvent[], ctx: AlertContext): v
       each((own) => own.id === shooter.id, () => ({ time: e.time, kind: 'boat', text: 'SEEZIELFLUGKÖRPER AB · STARTER LÄDT NACH' }));
       // Escorts see the launch flash on radar (or by eye close in): the raid warning
       each((own) => own.team !== shooter.team && own.team !== 'neutral' && !CLASSES[own.cls].submarine && distance(own.pos, shooter.pos) < (own.radarOn ? 30_000 : 9000),
-        (own) => ({ time: e.time, kind: 'boat', bearing: bearing(own.pos, shooter.pos), text: `FLUGKÖRPERWARNUNG · SEEZIELFLUGKÖRPER STARTET PEILUNG ${trueDeg3(w, bearing(own.pos, shooter.pos))}°${own.radarOn ? '' : ' · RADAR AN FÜR ABWEHR'}` }));
+        (own) => ({ time: e.time, kind: 'boat', bearing: bearing(own.pos, shooter.pos), text: `FLUGKÖRPERWARNUNG · SEEZIELFLUGKÖRPER STARTET PEILUNG ${trueDeg3(w, bearing(own.pos, shooter.pos))}°${own.radarOn ? '' : ' · RADAR AN FÜR ABWEHR'}${CHAFF_ROUNDS[own.cls] ? ' · DÜPPEL KLAR' : ''}` }));
     } else if (e.kind === 'airdef') {
       const shooter = e.shipId ? w.ships.find((s) => s.id === e.shipId) : undefined;
       if (e.what === 'launch' && shooter) {
@@ -41,6 +41,8 @@ export function airdefAlerts(w: World, fresh: GameEvent[], ctx: AlertContext): v
         each(boats(e.team), lost(e));
       } else if (e.what === 'miss') {
         each((own) => own.id === e.shipId, () => ({ time: e.time, kind: 'boat', text: 'FLUGABWEHR · ZIEL VERFEHLT' }));
+      } else if (e.what === 'decoyed') {
+        each((own) => own.id === e.shipId, () => ({ time: e.time, kind: 'boat', text: 'SEEZIELFLUGKÖRPER FOLGT DEN DÜPPELN · ABGELENKT' }));
       } else if (e.what === 'fighter_out') {
         each(surface(e.team), () => ({ time: e.time, kind: 'boat', text: `ABFANGJÄGER ANGEFORDERT${shooter ? ` VON ${shooter.name}` : ''} · ANKUNFT IN CA. 12 MIN` }));
       } else if (e.what === 'fighter_kill') {

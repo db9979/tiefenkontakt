@@ -17,6 +17,7 @@ export * from './airspace.js';
 export * from './emitters.js';
 export * from './airdef.js';
 export * from './antiship.js';
+export * from './softkill.js';
 export * from './mines.js';
 export * from './traits.js';
 export * from './lights.js';

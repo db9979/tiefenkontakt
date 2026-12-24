@@ -71,6 +71,7 @@ export function airDefPanel(): { el: HTMLElement; update(): void } {
     <div id="ad-list"></div>
     <div class="row"><span class="dim">ZIEL</span><span id="ad-sel" class="amber">—</span></div>
     <div style="display:flex;gap:4px;margin-top:6px"><button id="ad-fire" class="fire" style="flex:1;white-space:nowrap">Feuer</button><button id="ad-ftr" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="Abfangjäger von Land anfordern">Jäger anfordern</button></div>
+    <div id="ad-soft" style="display:flex;gap:4px;margin-top:6px"><button id="ad-chaff" style="flex:1;white-space:nowrap" title="Düppelwolke neben dem Schiff: lenkt Seezielflugkörper ab. Am besten, bevor ihr Suchkopf einschaltet (etwa 9 km vor dem Ziel)">Düppel</button><button id="ad-jam" style="flex:1;white-space:nowrap" title="Störsender: Flugkörper sehen das eigene Schiff erst ab etwa 4 km, Düppel wirken besser. Er strahlt wie ein Radar: Der Gegner kann ihn anpeilen">Störsender</button></div>
     <div id="ad-fk" style="margin-top:4px"></div>
   </div>`);
   const q = <T extends HTMLElement>(sel: string) => el.querySelector<T>(sel)!;
@@ -79,6 +80,8 @@ export function airDefPanel(): { el: HTMLElement; update(): void } {
     if (row) airSel.id = row.dataset.air;
   });
   q<HTMLButtonElement>('#ad-fire').onclick = () => airSel.id && net.send({ t: 'sam', planeId: airSel.id });
+  q<HTMLButtonElement>('#ad-chaff').onclick = () => net.send({ t: 'chaff' });
+  q<HTMLButtonElement>('#ad-jam').onclick = () => net.send({ t: 'toggle', what: 'jammer', on: !store.snap?.soft?.jam });
   q<HTMLButtonElement>('#ad-ftr').onclick = () => net.send({ t: 'fighter' });
   return {
     el,
@@ -119,6 +122,19 @@ export function airDefPanel(): { el: HTMLElement; update(): void } {
           : f.arriveInS !== undefined ? `Jäger in ${Math.ceil(f.arriveInS / 60)} min`
             : f.left <= 0 ? 'Keine Jäger mehr'
               : f.readyInS > 0 ? `Jäger bereit in ${Math.ceil(f.readyInS / 60)} min` : `Jäger anfordern · ${f.left}`;
+      const sk = s.soft;
+      q('#ad-soft').style.display = sk?.left !== undefined ? 'flex' : 'none';
+      if (sk?.left !== undefined) {
+        const ch = q<HTMLButtonElement>('#ad-chaff');
+        const raid = !!s.ssm?.missiles.some((m) => !m.done && !m.team);
+        ch.disabled = sk.left <= 0 || (sk.readyInS ?? 0) > 0;
+        ch.textContent = sk.left <= 0 ? 'Keine Düppel mehr' : sk.readyInS ? `Düppel lädt ${sk.readyInS} s` : `Düppel · ${sk.left}`;
+        ch.classList.toggle('armed', raid && !ch.disabled);
+        const jam = q<HTMLButtonElement>('#ad-jam');
+        jam.classList.toggle('on', !!sk.jam);
+        jam.setAttribute('aria-pressed', String(!!sk.jam));
+        jam.textContent = sk.jam ? 'Störsender EIN' : 'Störsender AUS';
+      }
       const mine = a.missiles.filter((m) => m.own);
       setHtml(q('#ad-fk'), mine.map((m) => {
         const tgt = (s.planes ?? []).find((p) => p.id === m.targetId);

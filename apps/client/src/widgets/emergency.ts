@@ -25,11 +25,13 @@ export function mastDown(): void {
   net.send({ t: 'toggle', what: 'mast', on: false });
 }
 
-/** Submarine: a noisemaker; surface ship: stream the towed decoy (a second press does not recover it). */
+/** Submarine: a noisemaker; surface ship: chaff while anti-ship missiles fly, else stream the towed decoy (a second press does not recover it). */
 export function decoy(): void {
   const s = store.snap;
   if (!s) return;
   if (CLASSES[s.own.cls].submarine) net.send({ t: 'noisemaker' });
+  // Anti-ship missiles in the air: the decoy that helps now is chaff
+  else if (s.soft?.left && !s.soft.readyInS && s.ssm?.missiles.some((m) => !m.done && !m.team)) net.send({ t: 'chaff' });
   else if (!s.own.loadout.towedDecoy) net.send({ t: 'toggle', what: 'decoy', on: true });
 }
 

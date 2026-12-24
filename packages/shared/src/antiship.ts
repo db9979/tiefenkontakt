@@ -6,13 +6,15 @@ import { lineOfSight } from './terrain.js';
 import { angleDiff, bearing, distance, headingVec, type Vec2 } from './math.js';
 import { weaponHit } from './weapons.js';
 import type { World } from './world.js';
+import { chaffEcho, jamHides, seducedBy, takesChaff } from './softkill.js';
 
 /**
  * Ship-launched anti-ship missiles (sea skimmers, P-15/Termit era): the Ostpakt's patrol ship
  * carries them so it can strike the convoy itself instead of only hunting submarines. The missile
  * flies a straight leg to the aim point, switches on its radar seeker for the last stretch and
  * homes on the biggest surface echo in its cone, whoever that belongs to. Escorts defend
- * automatically: their surface-to-air missiles (radar on) and the guns as a last ditch.
+ * automatically: their surface-to-air missiles (radar on) and the guns as a last ditch. Chaff and
+ * the jammer (softkill.ts) are the captain's to use.
  * Values are era-plausible game balance.
  */
 export interface SsmSpec {
@@ -55,6 +57,12 @@ export interface Ssm {
   flown: number;
   maxFlight: number;
   targetId?: string;
+  /** Homing on a chaff cloud instead of a ship. */
+  chaffId?: string;
+  /** Chaff clouds it has already dealt with (flown through, or not fallen for). */
+  seen?: string[];
+  /** Clouds its search took for a ship. */
+  taken?: string[];
   /** Defenders that already fired at this round (one SAM and one gun burst each). */
   samBy?: string[];
   gunBy?: string[];
@@ -110,19 +118,29 @@ function echo(s: Ship): number {
   return CLASSES[s.cls].tonnage;
 }
 
-function seek(w: World, m: Ssm, spec: SsmSpec): Ship | undefined {
-  let best: Ship | undefined;
+function seek(w: World, m: Ssm, spec: SsmSpec): { ship?: Ship; chaff?: string } | undefined {
+  let best: { ship?: Ship; chaff?: string } | undefined;
   let score = 0;
   for (const s of w.ships) {
     if (!s.alive || s.id === m.ownerId || CLASSES[s.cls].submarine) continue;
     const r = distance(m.pos, s.pos);
-    if (r > spec.seekerRange || r < 1) continue;
+    if (r > spec.seekerRange || r < 1 || jamHides(s, r)) continue;
     if (Math.abs(angleDiff(m.heading, bearing(m.pos, s.pos))) > spec.seekerHalf) continue;
     if (!lineOfSight(w.env.seabed, m.pos, 5, s.pos, 10)) continue;
     const sc = echo(s) / r;
     if (sc > score) {
       score = sc;
-      best = s;
+      best = { ship: s };
+    }
+  }
+  for (const c of w.env.chaff?.clouds ?? []) {
+    const r = distance(m.pos, c.pos);
+    if (r > spec.seekerRange || r < 1 || m.seen?.includes(c.id)) continue;
+    if (Math.abs(angleDiff(m.heading, bearing(m.pos, c.pos))) > spec.seekerHalf) continue;
+    const sc = chaffEcho(c, w.time) / r;
+    if (sc > score && takesChaff(w, m, c.id)) {
+      score = sc;
+      best = { chaff: c.id };
     }
   }
   return best;
@@ -155,6 +173,14 @@ function defend(w: World, m: Ssm): boolean {
   return false;
 }
 
+/** The seeker changes over to a cloud; the ship that fired it hears about it. */
+function follow(w: World, m: Ssm, id: string, from?: Ship): void {
+  m.chaffId = id;
+  m.targetId = undefined;
+  const c = w.env.chaff?.clouds.find((x) => x.id === id);
+  if (c && c.team !== 'neutral') w.events.push({ kind: 'airdef', time: w.time, what: 'decoyed', team: c.team, shipId: from?.id ?? c.ownerId, x: m.pos.x, y: m.pos.y });
+}
+
 function stepSsm(w: World, m: Ssm, dt: number): void {
   const owner = w.ships.find((s) => s.id === m.ownerId);
   const spec = SSM_SPECS[owner?.cls ?? 'ffk']!;
@@ -168,13 +194,30 @@ function stepSsm(w: World, m: Ssm, dt: number): void {
     return;
   }
   // Seeker on for the last stretch: lock the biggest echo in the cone and keep it
-  if (distance(m.pos, m.aim) < spec.seekerOn || m.targetId) {
+  if (distance(m.pos, m.aim) < spec.seekerOn || m.targetId || m.chaffId || m.seen) {
     let t = m.targetId ? w.ships.find((s) => s.id === m.targetId && s.alive) : undefined;
-    if (!t) {
-      t = seek(w, m, spec);
+    const off = t && seducedBy(w, m, t);
+    if (off) {
+      follow(w, m, off.id, t);
+      t = undefined;
+    }
+    let cloud = m.chaffId ? w.env.chaff?.clouds.find((c) => c.id === m.chaffId) : undefined;
+    // Through the cloud (or it has sunk): the seeker looks for the next echo ahead
+    if (m.chaffId && (!cloud || distance(m.pos, cloud.pos) < HIT_M + spec.speedMs * dt)) {
+      (m.seen ??= []).push(m.chaffId);
+      m.chaffId = cloud = undefined;
+    }
+    if (!t && !cloud) {
+      const f = seek(w, m, spec);
+      t = f?.ship;
       m.targetId = t?.id;
+      if (f?.chaff) {
+        cloud = w.env.chaff!.clouds.find((c) => c.id === f.chaff);
+        follow(w, m, f.chaff);
+      }
     }
     if (t) m.heading = bearing(m.pos, t.pos);
+    else if (cloud) m.heading = bearing(m.pos, cloud.pos);
   }
   const step = spec.speedMs * dt;
   const v = headingVec(m.heading);

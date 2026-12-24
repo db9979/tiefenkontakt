@@ -74,7 +74,7 @@ export type ClientMsg =
   | { t: 'ready'; ready: boolean }
   | { t: 'order'; heading?: number; speedKn?: number; depth?: number } | { t: 'route'; wps?: import('./route.js').Waypoint[]; idx?: number; active?: boolean }
   /** silent = "Ruhe im Boot", battle = Gefechtsstationen, buoyant = Schleppantenne (receive-only). */
-  | { t: 'toggle'; what: 'mast' | 'snorkel' | 'radar' | 'active' | 'decoy' | 'silent' | 'battle' | 'buoyant' | 'vds' | 'mineavoid' | 'sounding'; on: boolean }
+  | { t: 'toggle'; what: 'mast' | 'snorkel' | 'radar' | 'active' | 'decoy' | 'silent' | 'battle' | 'buoyant' | 'vds' | 'mineavoid' | 'jammer' | 'sounding'; on: boolean }
   | { t: 'blow' }
   | { t: 'mad'; bearing: number; range: number }
   | { t: 'towed'; length: number }
@@ -85,6 +85,8 @@ export type ClientMsg =
   | { t: 'ssm'; bearing: number; range: number }
   | { t: 'dc'; depth: number }
   | { t: 'noisemaker' }
+  /** Chaff salvo against anti-ship missiles (escorts). */
+  | { t: 'chaff' }
   | { t: 'radio'; text: string }
   | { t: 'lobby_chat'; text: string }
   /** Report the sender of a radio message (ship name as shown) to the moderators. */
@@ -449,6 +451,8 @@ export interface Snapshot {
   /** Own air defence, interceptors and missiles in sight; mines on the plot. */
   airdef?: import('./airdef.js').AirDefView;
   ssm?: /* own anti-ship missiles, rounds in sight */ ReturnType<typeof import('./antiship.js').ssmFor>;
+  /** Chaff and jammer, clouds in sight (surface ships). */
+  soft?: import('./softkill.js').SoftKillView;
   mines?: import('./mines.js').MineView[];
   time: number;
   /** Sim seconds per real second (for echo travel times and clocks). */

@@ -108,6 +108,8 @@ export interface Ship {
   activeSonar: boolean; // pings periodically when true
   /** High-frequency mine-avoidance sonar (escorts): finds mines further ahead; too high in pitch to be heard far away. */
   mineAvoid?: boolean;
+  /** Radar jammer against missile seekers (escorts, softkill.ts): on the air like a radar. */
+  jamOn?: boolean;
   lastPingAt: number;
   /** Active sonar range scale (m: 4000 / 8000 / 16000); sets the ping interval. Unset = 8000. */
   pingRange?: number;

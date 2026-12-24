@@ -15,6 +15,7 @@ import { stepIncidents } from './incidents.js';
 import { stepAirspace } from './airspace.js';
 import { stepAirDefense } from './airdef.js';
 import { stepAntiShip } from './antiship.js';
+import { stepChaff } from './softkill.js';
 import { stepLights } from './lights.js';
 
 /**
@@ -339,6 +340,7 @@ export function boatSystem(w: World, dt: number): void {
   stepAirspace(w, dt);
   stepAirDefense(w, dt);
   stepAntiShip(w, dt);
+  stepChaff(w);
   for (const s of w.ships) {
     if (!s.alive || s.cls === 'merchant' || s.team === 'neutral') continue;
     stepCrew(w, s, dt);

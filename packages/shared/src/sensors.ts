@@ -692,7 +692,7 @@ export function radarAntennaM(s: Ship): number {
 function esm(obs: Ship, ctx: SensorContext, out: Detection[], fc: Set<string>): void {
   const hObs = esmAntennaM(obs);
   for (const emitter of ctx.ships) {
-    if (emitter === obs || !emitter.alive || !radiating(emitter)) continue;
+    if (emitter === obs || !emitter.alive || !(radiating(emitter) || emitter.jamOn)) continue;
     const range = distance(obs.pos, emitter.pos);
     // Beyond the radio horizon (with some margin) the radar is not heard: a boat's low mast hears less far
     const reach = esmReach(hObs, radarAntennaM(emitter));

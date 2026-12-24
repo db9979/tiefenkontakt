@@ -61,9 +61,20 @@ export function drawMissiles(ctx: CanvasRenderingContext2D, s: Snapshot, toScree
 /** Anti-ship missiles: red darts for incoming rounds, amber for own side; burst on a hit, ring when shot down. */
 export function drawSsm(ctx: CanvasRenderingContext2D, s: Snapshot, toScreen: ToScreen): void {
   const list = s.ssm?.missiles ?? [];
-  if (!list.length) return;
+  const clouds = s.soft?.clouds ?? [];
+  if (!list.length && !clouds.length) return;
   ctx.save();
   ctx.font = FONT.label;
+  // Chaff clouds: a loose ring of dots, thinning out as they sink
+  for (const c of clouds) {
+    const p = toScreen(c.x, c.y);
+    if (!p) continue;
+    ctx.fillStyle = c.team ? '#f4d08a' : '#ff5a4a';
+    ctx.globalAlpha = Math.max(0.35, 1 - c.ageS / 200);
+    for (let i = 0; i < 9; i++) ctx.fillRect(p.x + Math.cos(i * 2.4) * (2 + i) - 1, p.y + Math.sin(i * 2.4) * (2 + i) - 1, 2, 2);
+    ctx.fillText('DÜPPEL', p.x + 13, p.y + 4);
+    ctx.globalAlpha = 1;
+  }
   for (const m of list) {
     const p = toScreen(m.x, m.y);
     if (!p) continue;
