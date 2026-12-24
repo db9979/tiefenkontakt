@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { WreckView } from '@tk/shared';
 import { createAftermath, updateAftermath } from './aftermath.js';
+import { disposeModel, sharedGeometry } from './model-life.js';
 
 /**
  * Damage on ships seen from the periscope or bridge: a struck ship lists and settles, fires
@@ -15,8 +16,8 @@ const MAX_SLICKS = 6;
 export const SLICK_S = 720;
 const SINK_S = 120;
 
-const flameGeo = new THREE.ConeGeometry(1, 1, 7, 1, true).translate(0, 0.5, 0);
-const puffGeo = new THREE.SphereGeometry(1, 7, 5);
+const flameGeo = sharedGeometry(new THREE.ConeGeometry(1, 1, 7, 1, true).translate(0, 0.5, 0));
+const puffGeo = sharedGeometry(new THREE.SphereGeometry(1, 7, 5));
 /** Soft round glow (radial gradient), drawn additively as a sprite. */
 function glowTexture(): THREE.Texture {
   const c = document.createElement('canvas');
@@ -155,7 +156,7 @@ export interface Slick { g: THREE.Group; x: number; y: number; since: number; se
 
 export function addSlick(list: Slick[], scene: THREE.Scene, x: number, y: number, t: number, seed: number): void {
   if (list.some((s) => Math.hypot(s.x - x, s.y - y) < 150)) return;
-  if (list.length >= MAX_SLICKS) scene.remove(list.shift()!.g);
+  if (list.length >= MAX_SLICKS) disposeModel(list.shift()!.g);
   const g = createAftermath(seed);
   scene.add(g);
   list.push({ g, x, y, since: t, seed });
@@ -166,7 +167,7 @@ export function updateSlicks(list: Slick[], scene: THREE.Scene, t: number, ownX:
   return list.filter((s) => {
     const age = t - s.since;
     if (age > SLICK_S) {
-      scene.remove(s.g);
+      disposeModel(s.g);
       return false;
     }
     const dx = s.x - ownX;

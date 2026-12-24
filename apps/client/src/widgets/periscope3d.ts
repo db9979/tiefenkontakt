@@ -7,6 +7,7 @@ import { MissileTrails } from './sea3d/missiles.js';
 import { shipModel, sightingModel } from './sea3d/models.js';
 import { aircraftModel, animateAircraft } from './sea3d/aircraft.js';
 import { mergeStatic } from './sea3d/merge.js';
+import { disposeModel, fadeModel } from './sea3d/model-life.js';
 import { OCEAN_FRAG, OCEAN_VERT } from './sea3d/shaders.js';
 import { SkyFx } from './sea3d/sky.js';
 import { applyWaves, hullOnSea, oceanGrid, ownRoll, seaWaves, waveHeight, waveUniforms, type Waves } from './sea3d/waves.js';
@@ -78,33 +79,6 @@ interface Placed { g: THREE.Group; key: string; bearing: number; born?: number }
 /** Seconds a newly sighted ship takes to come out of the haze, and a lost one to fade into it. */
 const FADE_IN_S = 5;
 const FADE_OUT_S = 4;
-
-/**
- * Fade a whole model (k 0..1): its materials are cloned once so other ships sharing them are not
- * touched, made transparent while fading and restored to their own opacity when fully in view.
- */
-function fadeModel(g: THREE.Object3D, k: number): void {
-  const full = k >= 0.999;
-  if (full && !g.userData.fading) return;
-  g.userData.fading = !full;
-  g.traverse((o) => {
-    const m = o as THREE.Mesh;
-    if (!m.material) return;
-    if (!g.userData.ownMats) m.material = Array.isArray(m.material) ? m.material.map((x) => x.clone()) : m.material.clone();
-    for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
-      const ud = mat.userData as { op?: number; tr?: boolean };
-      ud.op ??= mat.opacity;
-      ud.tr ??= mat.transparent;
-      mat.opacity = ud.op * (full ? 1 : k);
-      const tr = full ? ud.tr : true;
-      if (mat.transparent !== tr) {
-        mat.transparent = tr;
-        mat.needsUpdate = true;
-      }
-    }
-  });
-  g.userData.ownMats = true;
-}
 
 export class Periscope3D {
   private renderer: THREE.WebGLRenderer;
@@ -270,7 +244,7 @@ export class Periscope3D {
     this.glow = glow;
     for (const [id, g] of this.effects) {
       if (!seen.has(id)) {
-        this.scene.remove(g);
+        disposeModel(g);
         this.effects.delete(id);
       }
     }
@@ -498,7 +472,7 @@ export class Periscope3D {
       const key = `${tg.plane ?? tg.cls}|${tg.sighting ?? ''}`;
       let s = this.ships.get(tg.label);
       if (!s || s.key !== key) {
-        if (s) this.scene.remove(s.g);
+        if (s) disposeModel(s.g);
         s = { g: mergeStatic(tg.plane ? aircraftModel(tg.plane, tg.label) : tg.sighting ? sightingModel(tg.sighting, tg.cls) : shipModel(tg.cls, tg.label)), key, bearing: tg.bearing };
         // A ship seen before (key change, re-acquired) comes back without a fade
         s.born = this.ships.has(tg.label) ? -Infinity : t;
@@ -596,7 +570,7 @@ export class Periscope3D {
     this.fading = this.fading.filter((f) => {
       const k = 1 - (t - f.at) / FADE_OUT_S;
       if (k <= 0) {
-        this.scene.remove(f.g);
+        disposeModel(f.g);
         return false;
       }
       fadeModel(f.g, k);
@@ -604,7 +578,7 @@ export class Periscope3D {
     });
     this.sinking = this.sinking.filter((k) => {
       const going = stepSinking(k, t);
-      if (!going) this.scene.remove(k.g);
+      if (!going) disposeModel(k.g);
       return going;
     });
   }

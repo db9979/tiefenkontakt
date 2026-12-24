@@ -62,4 +62,39 @@ describe('LazyGl and the graphics level', () => {
     await Promise.resolve();
     expect(n).toBe(1);
   });
+
+  it('one failed load costs a few seconds, not the 3D view of the whole match', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { LazyGl, RETRY_MS, MAX_TRIES } = await import('../src/widgets/lazy-gl.js');
+    let n = 0;
+    let bad = 1;
+    const gl = new LazyGl(canvas(), async () => {
+      n++;
+      if (n <= bad) throw new Error('chunk lost');
+      return { dispose: () => undefined };
+    });
+    const first = gl.canvas;
+    const frame = async (ms: number) => {
+      vi.advanceTimersByTime(ms);
+      gl.ensure();
+      for (let i = 0; i < 4; i++) await Promise.resolve();
+    };
+    await frame(0);
+    await frame(16);
+    expect(n).toBe(1);
+    expect(gl.off).toBe(false);
+    // The failed try may have taken the canvas' context
+    expect(gl.canvas).not.toBe(first);
+    await frame(RETRY_MS);
+    expect(gl.scene).toBeDefined();
+    // Failing for good ends in the 2D picture
+    gl.free();
+    n = 0;
+    bad = Infinity;
+    for (let i = 0; i < 20; i++) await frame(10 * 60_000);
+    expect(n).toBe(MAX_TRIES);
+    expect(gl.off).toBe(true);
+    vi.useRealTimers();
+  });
 });
