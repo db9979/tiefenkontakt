@@ -413,7 +413,7 @@ export function pingInterceptExcess(pinger: Ship, listener: Ship, range: number,
 }
 
 /** Velocity of a ship over the water (m/s; going astern points backwards). */
-function velocity(s: Pick<Ship, 'heading' | 'speed' | 'sternway'>): Vec2 {
+export function shipVelocity(s: Pick<Ship, 'heading' | 'speed' | 'sternway'>): Vec2 {
   const v = headingVec(s.heading);
   const way = s.sternway ? -s.speed : s.speed;
   return { x: v.x * way, y: v.y * way };
@@ -424,7 +424,7 @@ export function closingSpeedMps(src: Pick<Ship, 'pos' | 'heading' | 'speed' | 's
   const d = distance(src.pos, rcv.pos);
   if (d < 1) return 0;
   const ux = (rcv.pos.x - src.pos.x) / d, uy = (rcv.pos.y - src.pos.y) / d;
-  const vs = velocity(src), vr = velocity(rcv);
+  const vs = shipVelocity(src), vr = shipVelocity(rcv);
   return (vs.x - vr.x) * ux + (vs.y - vr.y) * uy;
 }
 

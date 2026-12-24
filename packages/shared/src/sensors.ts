@@ -12,6 +12,7 @@ import {
   sourceLevelToward,
   transmissionLoss,
   closingSpeedMps,
+  shipVelocity,
   sonarDepth,
 } from './acoustics.js';
 import { isBroaching, isSnorkeling } from './kinematics.js';
@@ -27,7 +28,7 @@ import { CLASSES, type ClassId } from './classes.js';
 import { RECOG } from './recognition.js';
 import type { Ship } from './entities.js';
 import { isAtPeriscopeDepth, mastExposed, mastRaised } from './entities.js';
-import { KN, NM, angleDiff, bearing, dbSum, distance, headingVec, wrap360, type Vec2 } from './math.js';
+import { KN, NM, angleDiff, bearing, dbSum, distance, wrap360, type Vec2 } from './math.js';
 import type { Rng } from './rng.js';
 import { emitterSpec, esmLevel, esmTrend, shipEmitter } from './emitters.js';
 import { ICE_MASK_DB, iceCover, inSquall, sightPenalty } from './met.js';
@@ -461,8 +462,8 @@ function ping(pinger: Ship, ctx: SensorContext, out: Detection[]): void {
     const bottom = pathDepth(ctx.env.seabed, pinger.pos, tgt.pos);
     // Radial speed of the target toward the pinger (positive = closing): a CW echo with Doppler escapes reverberation
     const los = { x: (pinger.pos.x - tgt.pos.x) / Math.max(range, 1), y: (pinger.pos.y - tgt.pos.y) / Math.max(range, 1) };
-    const tv = headingVec(tgt.heading);
-    const closing = ((tv.x * los.x + tv.y * los.y) * tgt.speed) / KN;
+    const tv = shipVelocity(tgt);
+    const closing = (tv.x * los.x + tv.y * los.y) / KN;
     const se = activeSignalExcess(tgt, pinger, range, ctx.env, bottom, { lfm, closingKn: closing }) + ctx.rng.gauss(0, 2) -
       2 * knuckleLoss(pinger.pos, tgt.pos, ctx.knuckles) + crewSonarDb(pinger) - 2 * terrainLossDb(ctx.env.seabed, pinger.pos, sonarDepth(pinger), tgt.pos, tgt.depth) - quench;
     if (se > 0 && !lost && range <= scale && !inBaffles && !belowHull(pinger, tgt, range)) {

@@ -50,13 +50,18 @@ describe('towed array sides', () => {
 });
 
 describe('active pulses', () => {
-  function pingOnce(pulse: 'cw' | 'lfm', targetKn: number, seed: number) {
+  function pingOnce(pulse: 'cw' | 'lfm', targetKn: number, seed: number, sternway = false) {
     const ffg = createShip({ id: 'f', cls: 'ffg', name: 'F', pos: { x: 0, y: 0 }, heading: 0, speedKn: 10 });
     ffg.activeSonar = true;
     ffg.pulse = pulse;
     const sub: Ship = createShip({ id: 'u', cls: 'ssk', name: 'U', pos: { x: 0, y: 3000 }, heading: 180, speedKn: targetKn, depth: 60 });
+    sub.sternway = sternway;
     return runSensors({ ships: [ffg, sub], env, time: 1000, rng: new Rng(seed) }).find((d) => d.sensor === 'active');
   }
+
+  it('a target going astern opens the range: its Doppler is down', () => {
+    expect(pingOnce('cw', 6, 1, true)!.dopplerKn!).toBeLessThan(-4);
+  });
 
   it('CW measures Doppler, LFM measures range precisely', () => {
     const cw = pingOnce('cw', 6, 1)!;

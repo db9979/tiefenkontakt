@@ -74,6 +74,32 @@ describe('F16 wire guidance', () => {
     expect(steerTorpedo(w, u, t.id, 20)).toBe(false);
   });
 
+  it('a course ordered over the wire is turned onto at 10°/s, also past a decoy', () => {
+    const { w, u } = boat();
+    const t = fireTorpedo(w, u, { heading: 0, speedKn: 30, enableAfter: 500, mode: 'passive' }) as Torpedo;
+    run(w, 40);
+    w.weapons!.decoys.push({ id: 'Dx', pos: { x: t.pos.x, y: t.pos.y + 600 }, depth: 60, sl: 150, expiresAt: 1e9 });
+    run(w, 1);
+    expect(t.homingOn).toBe('Dx');
+    const from = t.heading;
+    expect(steerTorpedo(w, u, t.id, 90)).toBe(true);
+    run(w, 1);
+    expect(t.heading - from).toBeCloseTo(10, 0);
+    for (let i = 0; i < 100 && t.course !== undefined; i++) stepWorld(w);
+    expect(t.heading).toBeCloseTo(90, 0);
+    expect(t.homingOn).toBeUndefined();
+  });
+
+  it('streaming a towed decoy that is already out changes nothing', () => {
+    const { w, f } = boat();
+    setTowedDecoy(w, f, true);
+    const id = w.weapons!.decoys[0]!.id;
+    setTowedDecoy(w, f, true);
+    expect(w.weapons!.decoys.map((d) => d.id)).toEqual([id]);
+    setTowedDecoy(w, f, false);
+    expect(w.weapons!.decoys).toHaveLength(0);
+  });
+
   it('a small course change at 10 kn, or a slow boat turning gently, keeps the wire', () => {
     const { w, u } = boat();
     u.order = { heading: 0, speedKn: 10, depth: 60 };

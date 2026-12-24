@@ -1,7 +1,7 @@
 import { havenBlocks } from './haven.js';
 import { currentAt } from './currents.js';
 import { seesTorpedoTrack } from './lookout.js';
-import { crossesLayer, passiveExcessFrom, sonarDepth, torpedoSourceLevel, sourceLevelToward, targetStrengthToward } from './acoustics.js';
+import { crossesLayer, passiveExcessFrom, shipVelocity, sonarDepth, torpedoSourceLevel, sourceLevelToward, targetStrengthToward } from './acoustics.js';
 import { CLASSES, isEscort } from './classes.js';
 import type { Ship } from './entities.js';
 import { applyHitDamage, crippleIfMerchant, reloadFactor, weaponsBroken } from './damage.js';
@@ -32,6 +32,8 @@ export interface Torpedo extends WireState, WakeSeeker {
   mode: SeekerMode;
   run: number; // m travelled
   maxRun: number;
+  /** Course ordered over the wire, until the torpedo has turned onto it (its seeker waits meanwhile). */
+  course?: number;
   homingOn?: string; // target or decoy id
   /** Heavyweights: fuel left in metres at the reference speed (heavyRange). */
   fuel?: number;
@@ -319,11 +321,11 @@ export function dropXbt(w: World, ship: Ship): true | string {
   return true;
 }
 
-/** Wire-guided course correction. */
+/** Wire-guided course correction: the torpedo turns onto it at its own turn rate. */
 export function steerTorpedo(w: World, shooter: Ship, torpId: string, heading: number, enableAfter?: number): boolean {
   const t = ws(w).torpedoes.find((x) => x.id === torpId && x.ownerId === shooter.id);
   if (!t || !t.wire) return false;
-  t.heading = wrap360(heading);
+  t.course = wrap360(heading);
   t.homingOn = undefined;
   t.searchCourse = undefined;
   if (enableAfter !== undefined) {
@@ -410,6 +412,7 @@ export function setTowedDecoy(w: World, ship: Ship, on: boolean): void {
   const st = ws(w);
   const l = st.loadouts.get(ship.id);
   if (!l || !isEscort(ship.cls)) return;
+  if (on && st.decoys.some((d) => d.towedBy === ship.id)) return; // already streaming: the same decoy stays out
   l.towedDecoy = on;
   // Mirrored on the ship: its noise in the own sonars and the 25 kn tow limit (acoustics, kinematics)
   ship.nixie = on || undefined;
@@ -447,11 +450,6 @@ export function leadBearing(from: Vec2, speedMs: number, pos: Vec2, vel: Vec2): 
   return bearing(from, { x: pos.x + vel.x * tHit, y: pos.y + vel.y * tHit });
 }
 
-function velocityOf(s: Ship): Vec2 {
-  const v = headingVec(s.heading);
-  return { x: v.x * s.speed, y: v.y * s.speed };
-}
-
 function seek(w: World, t: Torpedo): Candidate | undefined {
   const st = ws(w);
   let best: Candidate | undefined;
@@ -471,12 +469,12 @@ function seek(w: World, t: Torpedo): Candidate | undefined {
     // Anti-circular-run: a torpedo never homes on the boat that fired it
     if (s.id === t.ownerId) continue;
     if (t.kind === 'light' && !CLASSES[s.cls].submarine) continue;
-    consider(s.id, s.pos, velocityOf(s), s.depth, sourceLevelToward(s, t.pos), targetStrengthToward(s, t.pos), 1, false);
+    consider(s.id, s.pos, shipVelocity(s), s.depth, sourceLevelToward(s, t.pos), targetStrengthToward(s, t.pos), 1, false);
   }
   for (const d of st.decoys) {
     if (t.rejected?.includes(d.id)) continue;
     const tower = d.towedBy ? w.ships.find((s) => s.id === d.towedBy) : undefined;
-    consider(d.id, d.pos, tower ? velocityOf(tower) : { x: 0, y: 0 }, d.depth, d.sl, d.ts ?? 20, d.knuckle ? 1 : 1.3, true);
+    consider(d.id, d.pos, tower ? shipVelocity(tower) : { x: 0, y: 0 }, d.depth, d.sl, d.ts ?? 20, d.knuckle ? 1 : 1.3, true);
   }
   return best;
 }
@@ -552,15 +550,25 @@ function stepWakeHomer(w: World, t: Torpedo, dt: number): boolean {
   return true;
 }
 
+/** The heading after one step of at most `max` degrees toward `want` (exactly `want` once it is within reach). */
+function turnToward(heading: number, want: number, max: number): number {
+  const d = angleDiff(heading, want);
+  return Math.abs(d) <= max ? want : wrap360(heading + Math.sign(d) * max);
+}
+
 function stepTorpedo(w: World, t: Torpedo, dt: number): boolean {
   const sp = SPEC[t.kind];
   stepTorpedoWire(w, t, dt);
   // Two-speed run: the sprint starts when the seeker opens
   if (t.attackKn !== undefined && t.speedKn !== t.attackKn && t.run >= t.enableAfter) t.speedKn = t.attackKn;
+  if (t.course !== undefined) {
+    t.heading = turnToward(t.heading, t.course, sp.turn * dt);
+    if (t.heading === t.course) t.course = undefined;
+  }
   if (t.mode === 'wake') {
     if (t.run < t.enableAfter) t.depth = approach(t.depth, t.searchDepth, 5 * dt);
     else if (!stepWakeHomer(w, t, dt)) return false;
-  } else if (t.run >= t.enableAfter) {
+  } else if (t.run >= t.enableAfter && t.course === undefined) {
     const c = seek(w, t);
     const r = c ? distance(t.pos, c.pos) : Infinity;
     // A decoy is unmasked when the torpedo runs through it, or earlier by an active seeker (no hull echo)
