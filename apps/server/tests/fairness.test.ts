@@ -81,7 +81,17 @@ describe('leaks on the wire', () => {
 });
 
 describe('spectators', () => {
-  it('nobody watches a match they belong to', () => {
+  it('a sunk player may watch, but then not go aboard a teammate with what they saw', () => {
+    const { m, w } = versus('groenland', { west: ['w1', 'w2', 'w3'], east: ['e1'] });
+    for (const id of ['p_w1', 'p_w3']) w.ships.find((s) => s.id === id)!.alive = false;
+    expect(m.addSpectator(fakeConn('w1'))).toBeUndefined();
+    expect(m.setCrew('w1', 'w2')).toMatch(/wahre Lage/);
+    // Aboard a living teammate: back in the game, no watching
+    expect(m.setCrew('w3', 'w2')).toBeUndefined();
+    expect(m.addSpectator(fakeConn('w3'))).toMatch(/gehörst zu dieser Partie/);
+  });
+
+  it('nobody afloat watches a match they belong to', () => {
     const { m } = versus('groenland');
     expect(m.addSpectator(fakeConn('w1'))).toMatch(/gehörst zu dieser Partie/);
     m.leave('e1');

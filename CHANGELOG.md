@@ -34,7 +34,8 @@ Abschnitt dieser Datei und das Docker-Image `ghcr.io/db9979/tiefenkontakt:X.Y.Z`
 
 ### Fairness
 - Die Kennzahl des Meeresbodens verriet die Startlage der Partie, und damit auch die des Gegners. Beide sind jetzt getrennt.
-- Wer zu einer Partie gehört, kann ihr nicht mehr zuschauen. Fotos und Befehle erscheinen Zuschauern nicht mehr vorab;
+- Wer noch ein Schiff führt, kann der eigenen Partie nicht mehr zuschauen. Nach dem Untergang geht es weiterhin, danach
+  aber kein Mitfahren mehr bei einem Mitspieler. Fotos und Befehle erscheinen Zuschauern nicht mehr vorab;
   am Ende sehen sie das vollständige Bild.
 - Die Einsatzbesprechung steht ab dem Start fest. Neu verbinden brachte vorher neue Angaben über den Gegner.
 - Der Zeitraffer nennt Gründe nur noch der eigenen Seite und verrät nicht mehr, dass der Gegner Kontakt hat.
@@ -48,6 +49,17 @@ Abschnitt dieser Datei und das Docker-Image `ghcr.io/db9979/tiefenkontakt:X.Y.Z`
 - Eine beendete Partie bleibt für die Auswertung bestehen, bis alle fertig sind (höchstens 30 Minuten).
 - Wechselt ein Kommandant die Seite, bekommt seine Besatzung eigene Schiffe. Volle Teams bleiben voll.
 - Siege ohne Gegner zählen nicht mehr für die Wertung. Eine neu gestartete Kampagnenmission umgeht den Abbruch nicht mehr.
+
+### Bedienung und Anzeige
+- Zweite Partie im selben Fenster: Der Ton ist nicht mehr übersteuert, und nichts bleibt von der vorigen Partie stehen.
+- Ein Fehler in Ton, Ansagen oder einer Tafel hält das Lagebild nicht mehr an.
+- Tastenkürzel ruhen, solange ein Fenster offen ist oder Strg, Cmd oder Alt gedrückt sind.
+- Befehle ohne Verbindung melden „KEINE VERBINDUNG · BEFEHL NICHT GESENDET“. Verlassen gilt auch ohne Verbindung.
+- Sprechfunk verbindet sich nach einem Verbindungsabriss wieder; das Mikrofon geht beim Verlassen sicher aus.
+- Ein Torpedokurs, der für einen anderen Kontakt berechnet wurde, ist als solcher markiert, und FEUER fragt nach.
+- 3D: verschwundene Schiffe geben ihren Speicher frei, ein fehlgeschlagenes Laden wird wiederholt.
+- Nach einem Update lädt nur das Fenster neu, das zugestimmt hat. Rudertafel und Schadenstafel stimmen auch auf Englisch.
+- „Fühlung halten“: Die Besprechung nennt die passenden Schritte (Waffen sind gesperrt) und das richtige Seegebiet.
 
 ### Behoben
 - 3D-Küste wurde mit jedem Lagebild neu gebaut (bis zu 70 % Rechenzeit in Sehrohr und Brücke): jetzt volle

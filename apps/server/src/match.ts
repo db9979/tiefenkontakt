@@ -102,6 +102,8 @@ export class Match {
   private tickCount = 0;
   /** Players who left the running match on purpose: no vote, no way back in after a restart. */
   readonly left = new Set<string>();
+  /** Sunk players who have looked at the true picture: they can't go aboard a teammate with it. */
+  readonly sawTruth = new Set<string>();
   /** Briefing per ship as it was at the start: a reconnect must not bring news about the enemy. */
   private briefings?: Map<string, Briefing>;
   /** "Zeitraffer bis Ereignis" (not in the sandbox: it has its own time controls). */
@@ -341,8 +343,10 @@ export class Match {
   addSpectator(conn: Conn): string | undefined {
     if (this.state !== 'running' || !this.world) return 'Zuschauen geht nur bei laufenden Partien';
     if (this.settings.lesson) return 'Ausbildungen sind privat';
-    // The delayed picture shows both sides: not for anyone who plays or played in it
-    if (this.slots.some((s) => s.playerId === conn.playerId)) return 'Du gehörst zu dieser Partie: Zuschauen geht erst nach dem Ende';
+    // The delayed picture shows both sides: of its own players only for those whose ship is sunk
+    const own = this.slots.some((s) => s.playerId === conn.playerId);
+    if (own && this.shipOf(conn.playerId)?.alive !== false) return 'Du gehörst zu dieser Partie: Zuschauen geht erst nach dem Ende';
+    if (own) this.sawTruth.add(conn.playerId);
     this.spectators.set(conn.playerId, conn);
     conn.send({ t: 'spectate', delayS: SPECTATE_DELAY, d: spectateView(this.recorder, this.world, this.slots, SPECTATE_DELAY) });
     return undefined;
@@ -360,6 +364,7 @@ export class Match {
   setCrew(playerId: string, captainId: string | null): string | undefined {
     const slot = this.slots.find((s) => s.playerId === playerId);
     // Own ship sunk while the match runs: go aboard a living teammate's ship
+    if (slot && this.state === 'running' && this.sawTruth.has(playerId)) return 'Du hast die wahre Lage schon gesehen: Mitfahren geht nicht mehr';
     if (slot && this.state === 'running' && captainId !== null) return this.boarded(boardTeammate(this.slots, slot, captainId, (id) => this.shipOf(id)), playerId);
     if (!slot || this.state !== 'lobby') return 'Nicht in der Lobby';
     if (captainId === null) {

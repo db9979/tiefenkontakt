@@ -118,6 +118,7 @@ export const EN_UX: [string, string][] = [
   ['Langsam (unter 5 kn) und unter der Schicht horchen, den Konvoi suchen', 'Go slow (below 5 kn) and listen below the layer, search for the convoy'],
   ['Auf höchstens 12 km heran und den Kontakt halten, ohne selbst gehört zu werden', 'Close to within 12 km and hold the contact without being heard yourself'],
   ['Alle 15 Minuten auf Sehrohrtiefe, Mast ausfahren und die Lage funken', 'Every 15 minutes go to periscope depth, raise the mast and radio a report'],
+  ['Du hast die wahre Lage schon gesehen: Mitfahren geht nicht mehr', 'You have already seen the true picture: you can no longer go aboard'],
   ['Du gehörst zu dieser Partie: Zuschauen geht erst nach dem Ende', 'You belong to this match: you can only watch once it is over'],
   ['Zu viele Partien von deinem Anschluss', 'Too many matches from your connection'],
   ['Die Partie musste wegen eines Serverfehlers beendet werden', 'The match had to be ended because of a server error'],

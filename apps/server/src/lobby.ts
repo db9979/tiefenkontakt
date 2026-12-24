@@ -413,6 +413,7 @@ export class Lobby {
         // Own ship sunk: the debrief so far, cut off like the spectators' view
         if (!m.world || m.state !== 'running') return void err('Keine laufende Partie');
         if (m.shipOf(conn.playerId)?.alive) return void err('Nur nach dem Untergang des eigenen Schiffs');
+        m.sawTruth.add(conn.playerId);
         return void conn.send({ t: 'debrief', d: provisionalDebrief(m.recorder, m.world, m.slots, conn.playerId, SPECTATE_DELAY) });
       }
       default:

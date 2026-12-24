@@ -1,5 +1,5 @@
 import { voice } from '../voice/voice.js';
-import { h, setHtml, setText } from './format.js';
+import { esc, h, setHtml, setText } from './format.js';
 import { currentKeys, isKey, keyName } from './keys.js';
 import { onTap } from './touch.js';
 
@@ -75,7 +75,7 @@ export function voicePanel(): { el: HTMLElement; dispose(): void } {
       const qPct = Math.round((l?.q ?? 0) * 100);
       const cls = l?.talking ? 'green blink' : qPct === 0 ? 'dim' : '';
       const where = p.info.sameShip ? 'BORDSPRECH' : qPct === 0 ? 'KEINE VERBINDUNG' : `${qPct} %`;
-      return `<div class="row"><span class="${cls}">${l?.talking ? '◉' : '○'} ${p.info.callsign} · ${p.info.ship}</span><span class="${link === 'failed' ? 'red' : 'dim'}">${link === 'failed' ? 'LEITUNG GESTÖRT' : link === 'connecting' ? 'VERBINDE …' : where}</span></div>`;
+      return `<div class="row"><span class="${cls}">${l?.talking ? '◉' : '○'} ${esc(p.info.callsign)} · ${esc(p.info.ship)}</span><span class="${link === 'failed' ? 'red' : 'dim'}">${link === 'failed' ? 'LEITUNG GESTÖRT' : link === 'connecting' ? 'VERBINDE …' : where}</span></div>`;
     }).join('') : '<div class="dim">Noch niemand aus dem Team im Sprechfunk</div>') : '');
     setText(q('#vo-note'), voice.error ?? (voice.joined && st && !st.canTx ? st.reason ?? '' : ''));
   };
