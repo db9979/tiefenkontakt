@@ -33,7 +33,8 @@ select, label:has(select) { display: none !important; }
 .hdr { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #1b7458; padding-bottom: 3px; margin-bottom: 6px; }
 .hdr h2 { margin: 0; font-size: 17px; letter-spacing: 0.04em; }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.part { break-inside: avoid; }
+/* The game styles .part as display: contents */
+.part { display: block; break-inside: avoid; }
 .part > .ttl { font-weight: 700; letter-spacing: 0.06em; margin: 8px 0 2px; color: #1b7458; }
 .ovgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; }
 .ov { display: grid; grid-template-columns: 22mm 1fr; gap: 2px 6px; align-items: center; break-inside: avoid; }
