@@ -123,13 +123,26 @@ export const store = {
   /** Keep the player's own analysis (track, TMA, marks) across reloads of this tab. */
   saveLocal(): void {
     if (!this.matchId) return;
-    sessionStorage.setItem(`tk_state_${this.matchId}`, JSON.stringify({
+    const key = `tk_state_${this.matchId}`;
+    const state = JSON.stringify({
       ownTrack: this.ownTrack.slice(-1800), solutions: [...this.solutions], marks: [...this.marks],
       rangeMarks: [...this.rangeMarks],
       tasSide: [...this.tasSide], selected: this.selected,
       // Bearings of the contacts being worked on (the server resends only its last 3 minutes)
       histories: [...this.histories].filter(([l]) => this.solutions.has(l) || l === this.selected).map(([l, h]) => [l, h.map(packSample)]),
-    }));
+    });
+    try {
+      sessionStorage.setItem(key, state);
+    } catch {
+      // Storage full: make room by dropping what earlier matches left behind, else go without.
+      // It must never throw: leaving the match runs through here too
+      for (const k of Object.keys(sessionStorage)) if (k.startsWith('tk_state_') && k !== key) sessionStorage.removeItem(k);
+      try {
+        sessionStorage.setItem(key, state);
+      } catch {
+        // The analysis just isn't kept over a reload
+      }
+    }
   },
 
   loadLocal(): void {

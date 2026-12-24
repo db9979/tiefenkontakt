@@ -41,9 +41,19 @@ function load(): Record<KeyAction, string> {
   }
 }
 
-/** True when the event is the key bound to `action`. */
+/** Ctrl, Cmd or Alt held with another key: that combination belongs to the browser (Ctrl+R, Cmd+F …). Shift stays ours. */
+function chord(e: KeyboardEvent): boolean {
+  return (e.ctrlKey || e.metaKey || e.altKey) && !/^(Control|Meta|Alt)/.test(e.code);
+}
+
+/** No game shortcuts now: a browser combination, or a window (help, briefing, result …) lies over the game. */
+export function shortcutsOff(e: KeyboardEvent): boolean {
+  return chord(e) || !!document.querySelector('.overlay');
+}
+
+/** True when the event is the key bound to `action` (never as part of a browser combination). */
 export function isKey(e: KeyboardEvent, action: KeyAction): boolean {
-  return e.code === bindings[action];
+  return e.code === bindings[action] && !chord(e);
 }
 
 /** Station index (0-based) for the event, or -1. */

@@ -18,7 +18,7 @@ const MAX_RANGE = 25_000;
 /** lookout: seen from the bridge or through the raised periscope; under: a submerged boat's reconstruction. */
 interface Shot { id: string; bearing: number; range: number; cls: ClassId; startMs: number; mode: 'lookout' | 'under'; sinks: boolean }
 
-export function hitCam(root: HTMLElement): { snap(s: Snapshot): void; frame(s: Snapshot | undefined): void } {
+export function hitCam(root: HTMLElement): { snap(s: Snapshot): void; frame(s: Snapshot | undefined): void; dispose(): void } {
   const box = document.createElement('div');
   box.className = 'hitcam';
   box.innerHTML = `<div class="hd"><span id="hc-t"></span><button id="hc-x" title="Schließen">×</button></div><canvas id="hc-gl"></canvas>`;
@@ -28,6 +28,8 @@ export function hitCam(root: HTMLElement): { snap(s: Snapshot): void; frame(s: S
   let gl: Periscope3D | undefined;
   let uw: UnderwaterScene | undefined;
   let loading = false;
+  /** The match is over: a scene still loading is not built any more. */
+  let dead = false;
   let shot: Shot | undefined;
   let lastAlert = -1;
   box.querySelector<HTMLButtonElement>('#hc-x')!.onclick = () => close();
@@ -65,9 +67,9 @@ export function hitCam(root: HTMLElement): { snap(s: Snapshot): void; frame(s: S
     if (gl || uw || loading) return;
     loading = true;
     const load = mode === 'under'
-      ? import('./sea3d/underwater.js').then((m) => (uw = new m.UnderwaterScene(canvas)))
+      ? import('./sea3d/underwater.js').then((m) => void (dead || (uw = new m.UnderwaterScene(canvas))))
       : import('./periscope3d.js').then((m) => {
-        if (m.Periscope3D.supported()) gl = new m.Periscope3D(canvas, { eye: 18 });
+        if (!dead && m.Periscope3D.supported()) gl = new m.Periscope3D(canvas, { eye: 18 });
       });
     load.then(() => (loading = false)).catch(() => (loading = false));
   }
@@ -125,6 +127,14 @@ export function hitCam(root: HTMLElement): { snap(s: Snapshot): void; frame(s: S
         targets, rain: s.env.rain, hour: s.env.clock, effects: age > 0.4 ? [{ id: shot.id, bearing: shot.bearing, range: shot.range, age: age - 0.4, sinks: shot.sinks }] : [],
         pitchDeg: -0.1,
       });
+    },
+    /** Leaving the match: the free timer would otherwise hold two scenes for another half minute. */
+    dispose() {
+      dead = true;
+      shot = undefined;
+      clearTimeout(freeTimer);
+      freeScenes();
+      box.remove();
     },
   };
 }

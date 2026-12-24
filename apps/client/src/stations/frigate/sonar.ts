@@ -203,6 +203,7 @@ export function frigateSonarStation(): Station {
     dispose() {
       hullBox.dispose();
       towBox.dispose();
+      range.dispose();
       document.removeEventListener('pointerdown', closePop);
     },
   };

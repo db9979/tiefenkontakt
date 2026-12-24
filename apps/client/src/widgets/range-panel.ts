@@ -15,7 +15,7 @@ const hOf = (cv: HTMLCanvasElement) => Number(cv.dataset.h) || HEIGHT;
 const RECOMPUTE_S = 3;
 const OPEN_KEY = 'tk.rangePanel';
 
-export function rangePanel(opts: { height?: () => number } = {}): { el: HTMLElement; update(s: Snapshot): void } {
+export function rangePanel(opts: { height?: () => number } = {}): { el: HTMLElement; update(s: Snapshot): void; dispose(): void } {
   const open = localStorage.getItem(OPEN_KEY) !== '0';
   const el = h(`<div class="panel"><details class="filters" ${open ? 'open' : ''}><summary>REICHWEITENVORHERSAGE <span id="rp-cond" class="dim"></span></summary>
     <canvas id="rp-cv" style="cursor:crosshair"></canvas>
@@ -37,9 +37,10 @@ export function rangePanel(opts: { height?: () => number } = {}): { el: HTMLElem
     cv.dataset.h = String(want);
     return true;
   };
-  window.addEventListener('resize', () => {
+  const onResize = () => {
     if (sizeTo() && details.open && pred) draw(cv, pred, ownDepth);
-  });
+  };
+  window.addEventListener('resize', onResize);
   cv.addEventListener('mousemove', (e) => {
     if (!pred) return;
     const g = geom(cv);
@@ -71,6 +72,9 @@ export function rangePanel(opts: { height?: () => number } = {}): { el: HTMLElem
         `${ref} · ROT: HIER HÖRT ${pred.enemy.name} UNS · ${pred.axis === 'own' ? 'SENKRECHT: EIGENE TIEFE' : 'SENKRECHT: TIEFE DES U-BOOTS'} · WAAGERECHT: ENTFERNUNG`);
       sizeTo();
       draw(cv, pred, ownDepth);
+    },
+    dispose() {
+      window.removeEventListener('resize', onResize);
     },
   };
 }
