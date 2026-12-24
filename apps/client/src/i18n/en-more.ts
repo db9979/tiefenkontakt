@@ -4,7 +4,7 @@ export const EN_MORE: [string, string][] = [
   ['ATOM-U-BOOT', 'NUCLEAR SUBMARINE'], ['DIESEL-U-BOOT', 'DIESEL SUBMARINE'], ['FREGATTE', 'FRIGATE'], ['HANDELSSCHIFF', 'MERCHANT'],
   ['KRIEGSSCHIFF', 'WARSHIP'], ['U-BOOT', 'SUBMARINE'], ['TORPEDO', 'TORPEDO'], ['BIOLOGISCH', 'BIOLOGICAL'], ['UNBEKANNT', 'UNKNOWN'],
   ['UNKLASSIFIZIERT', 'UNCLASSIFIED'], ['Rumpf- und Schleppsonar, Radar, U-Jagd-Raketen', 'Hull and towed sonar, radar, ASW rockets'],
-  ['Schnell, unbegrenzte Ausdauer, laut bei hoher Fahrt', 'Fast, unlimited endurance, loud at high speed'],
+  ['Schnell, unbegrenzte Ausdauer; nie so leise wie ein Batterieboot, laut bei hoher Fahrt', 'Fast, unlimited endurance; never as quiet as a battery boat, loud at high speed'],
   ['Sehr leise, begrenzte Batterie, muss schnorcheln', 'Very quiet, limited battery, must snorkel'],
   ['Frachter (Einwellen-Diesel)', 'Merchant (single-shaft diesel)'], ['Fregatte F-12 (Gasturbine)', 'Frigate F-12 (gas turbine)'],
   ['Schwergewichtstorpedo', 'Heavyweight torpedo'], ['Leichtgewichtstorpedo', 'Lightweight torpedo'], ['Biologisch (Wale)', 'Biological (whales)'],

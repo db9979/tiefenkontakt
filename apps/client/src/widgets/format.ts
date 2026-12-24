@@ -44,13 +44,13 @@ export const CHOICE_LABEL: Record<ClassChoice, string> = {
 
 export const CLASS_NAME: Record<Exclude<ClassId, 'merchant' | NeutralClass>, { title: string; info: string }> = {
   ffg: { title: 'Fregatte F-12', info: 'Rumpf- und Schleppsonar, Radar, U-Jagd-Raketen' },
-  ssn: { title: 'Atom-U-Boot Projekt 9', info: 'Schnell, unbegrenzte Ausdauer, laut bei hoher Fahrt' },
+  ssn: { title: 'Atom-U-Boot Projekt 9', info: 'Schnell, unbegrenzte Ausdauer; nie so leise wie ein Batterieboot, laut bei hoher Fahrt' },
   ssk: { title: 'Diesel-U-Boot Projekt 4', info: 'Sehr leise, begrenzte Batterie, muss schnorcheln' },
   ssc: { title: 'Küsten-U-Boot Projekt 2', info: 'Extrem leise, klein und wendig; 8 Rohre ohne Nachladen, kleine Batterie, 200 m' },
   kor: { title: 'Korvette K-7', info: 'Leise, schnell, wendig; kurzes Schleppsonar, kein Hubschrauber' },
   ffv: { title: 'Fregatte F-30 (VDS)', info: 'Tiefensonar lässt sich unter die Sprungschicht absenken (bis 18 kn); kein Hubschrauber' },
   ssa: { title: 'U-Boot Projekt 6 (AIP)', info: 'Außenluftunabhängig: bis 5 kn ohne Batterieverbrauch, sehr leise; 250 m' },
-  ssw: { title: 'Jagd-U-Boot S-14', info: 'Geleitschutz unter Wasser: jagt die Wölfe vor dem Konvoi; leise, schnell, 400 m. Nur ein Boot pro Team' },
+  ssw: { title: 'Jagd-U-Boot S-14', info: 'Geleitschutz unter Wasser: jagt die Wölfe vor dem Konvoi; schnell, langsam recht leise, 400 m. Nur ein Boot pro Team' },
   ffk: { title: 'Wachschiff Projekt 11', info: 'U-Jagd für das Rudel: Tiefensonar, Raketen, schnell; bindet die Eskorte, jagt deren U-Boot. Nur ein Schiff pro Team' },
 };
 

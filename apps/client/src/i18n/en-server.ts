@@ -93,6 +93,7 @@ export const EN_SERVER_RULES: [RegExp, string][] = [
   [/^Batterie bei (.+) %: bei 4 kn etwa (.+) h getaucht, bei 10 kn etwa (.+) h; Schnorcheln lädt, über 70 % langsamer$/, 'Battery at $1 %: about $2 h submerged at 4 kn, about $3 h at 10 kn; snorkelling charges, more slowly above 70 %'],
   [/^Schleppsonar ausbringen und (.+)$/, 'Stream the towed array and @1'],
   // Alerts
+  [/^FLUGKÖRPERWARNUNG · SEEZIELFLUGKÖRPER STARTET PEILUNG (.+)° · RADAR AN FÜR ABWEHR · DÜPPEL KLAR$/, 'MISSILE WARNING · ANTI-SHIP MISSILE LAUNCHED BEARING $1° · RADAR ON FOR DEFENCE · CHAFF READY'], [/^FLUGKÖRPERWARNUNG · SEEZIELFLUGKÖRPER STARTET PEILUNG (.+)° · DÜPPEL KLAR$/, 'MISSILE WARNING · ANTI-SHIP MISSILE LAUNCHED BEARING $1° · CHAFF READY'],
   [/^FLUGKÖRPERWARNUNG · SEEZIELFLUGKÖRPER STARTET PEILUNG (.+)° · RADAR AN FÜR ABWEHR$/, 'MISSILE WARNING · ANTI-SHIP MISSILE LAUNCHED BEARING $1° · RADAR ON FOR DEFENCE'], [/^FLUGKÖRPERWARNUNG · SEEZIELFLUGKÖRPER STARTET PEILUNG (.+)°$/, 'MISSILE WARNING · ANTI-SHIP MISSILE LAUNCHED BEARING $1°'],
   [/^MINENWARNUNG · MINE PEILUNG (.+)° · (.+)$/, 'MINE WARNING · MINE BEARING $1° · $2'],
   [/^FLUGABWEHR · FLUGKÖRPER ABGEFEUERT · ZIEL PEILUNG (.+)°$/, 'AIR DEFENCE · MISSILE FIRED · TARGET BEARING $1°'], [/^AUSGUCK · RAKETENSTART PEILUNG (.+)° · FLUGABWEHR$/, 'LOOKOUT · MISSILE LAUNCH BEARING $1° · AIR DEFENCE'],
@@ -118,6 +119,7 @@ export const EN_SERVER_RULES: [RegExp, string][] = [
   [/^GEBIET UM PLANQUADRAT (.+) \((.+) KM\) BIS (.+) RÄUMEN$/, 'CLEAR THE AREA AROUND GRID $1 ($2 KM) BY $3'], [/^SEKTOR UM PLANQUADRAT (.+) \((.+) KM\) BIS (.+) ABSUCHEN$/, 'SEARCH THE SECTOR AROUND GRID $1 ($2 KM) BY $3'],
   [/^KONVOI BIS (.+) AUF KURS (.+) DREHEN$/, 'TURN THE CONVOY TO $2 BY $1'], [/^FUNKSTILLE BIS (.+)$/, 'RADIO SILENCE UNTIL $1'],
   // Launch cycles (shared/weapons.ts)
+  [/^Düppelwerfer lädt nach, noch (\d+) s$/, 'Chaff launcher reloading, $1 s to go'],
   [/^(.+) lädt nach, noch (\d+) s$/, '@1 reloading, $2 s to go'],
   // Range prediction (shared/range-predict.ts)
   [/^HÖRT (.+) BIS ~(.+) KM$/, 'HEARS @1 TO ~$2 KM'], [/^HÖRT (.+) (\d+–\d+|\S+) KM JE NACH TIEFE$/, 'HEARS @1 $2 KM BY DEPTH'], [/^BIS ~(.+)$/, 'TO ~$1'],

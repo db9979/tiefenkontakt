@@ -15,7 +15,7 @@ export const EN_SCREENS: [string, string][] = [
   ['SEEGEBIET', 'SEA AREA'], ['JAHRESZEIT', 'SEASON'], ['FRÜHLING', 'SPRING'], ['SOMMER', 'SUMMER'], ['HERBST', 'AUTUMN'], ['WINTER', 'WINTER'], ['MINEN', 'MINES'], ['KIELWASSERTORPEDOS', 'WAKE HOMERS'],
   ['Meerenge', 'Strait'], ['Atom', 'Nuclear'], ['Küste', 'Coastal'], ['Der Gegner taucht öfter unter die Sprungschicht.', 'The enemy goes below the layer more often.'],
   ['Wachschiff', 'Patrol ship'], ['Jagd-U-Boot', 'Hunter submarine'], ['Eingefahren', 'Worked up'], ['Erfahren', 'Experienced'], ['Grün', 'Green'], ['Veteranen', 'Veterans'],
-  ['Geleitschutz unter Wasser: jagt die Wölfe vor dem Konvoi; leise, schnell, 400 m. Nur ein Boot pro Team', 'Underwater escort: hunts the wolves ahead of the convoy; quiet, fast, 400 m. Only one boat per team'],
+  ['Geleitschutz unter Wasser: jagt die Wölfe vor dem Konvoi; schnell, langsam recht leise, 400 m. Nur ein Boot pro Team', 'Underwater escort: hunts the wolves ahead of the convoy; fast, fairly quiet when slow, 400 m. Only one boat per team'],
   ['U-Jagd für das Rudel: Tiefensonar, Raketen, schnell; bindet die Eskorte, jagt deren U-Boot. Nur ein Schiff pro Team', 'ASW for the wolfpack: variable-depth sonar, rockets, fast; ties down the escort, hunts its submarine. Only one ship per team'],
   // The step list of the service record; the Feldzug (own ship, six missions) is the campaign
   ['Kampagne', 'Career path'], ['Dienstbuch und Kampagne', 'Service record and career path'], ['MIT KONTO WERDEN ERGEBNISSE, PUNKTE UND KAMPAGNE GESPEICHERT.', 'WITH AN ACCOUNT, RESULTS, POINTS AND CAREER PATH ARE SAVED.'],
