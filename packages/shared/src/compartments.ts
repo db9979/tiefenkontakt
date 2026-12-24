@@ -87,13 +87,13 @@ const LENGTH: Record<ClassId, number> = {
 
 /**
  * Share of the hull volume that may fill before the ship goes down. Escorts are well
- * subdivided; a submerged boat has almost no reserve, so it rests on its planes and air.
+ * subdivided. A submerged boat has almost no reserve and rests on its planes and air: the water
+ * drags her down long before this limit (flooding.ts). On the surface her blown tanks carry her,
+ * so coming up never lowers the limit (blowing is the right answer to a heavy boat).
  */
 export function reserveBuoyancy(s: Ship): number {
   const spec = CLASSES[s.cls];
-  if (spec.submarine) return s.depth <= 1 ? 0.32 : 0.45;
-  if (isEscort(s.cls)) return 0.45;
-  if (s.cls === 'tanker') return 0.45;
+  if (spec.submarine || isEscort(s.cls) || s.cls === 'tanker') return 0.45;
   if (s.cls === 'fischer' || s.cls === 'schlepper' || s.cls === 'yacht') return 0.3;
   return 0.38;
 }
