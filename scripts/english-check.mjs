@@ -158,7 +158,6 @@ async function account(cdp, web) {
     await sleep(350);
     await tab.ev('(__scan(), true)');
   }
-  await press(tab, '#adv summary');
   await collect(tab, 'match lobby');
   await press(tab, '[data-switch="east"]');
   await sleep(400);

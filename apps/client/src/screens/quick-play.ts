@@ -36,7 +36,7 @@ function rows(list: WeeklyRow[]): string {
  * same for everyone, with its own board per side.
  */
 export function quickPanel(): HTMLElement {
-  const el = h(`<div class="panel" style="margin-top:10px">
+  const el = h(`<div class="panel">
     <div class="hd"><span>Gegen KI spielen</span><span class="dim">ALLEIN · OHNE LOBBY · SOFORT LOS</span></div>
     <div class="row" style="gap:6px;flex-wrap:wrap">
       <span class="dim" title="Zufällige Mission, Tageszeit, Wetter und Lage; die Gegner spielt die KI">ZUFÄLLIGE LAGE</span>

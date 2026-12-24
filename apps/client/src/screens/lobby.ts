@@ -9,7 +9,7 @@ import { campaignPanel } from './campaign.js';
 import { seriesPanel } from './series.js';
 import { quickPanel } from './quick-play.js';
 import { CLASS_NAME, esc, h } from '../widgets/format.js';
-import { missionCards, paintMissionCharts } from '../widgets/mission-cards.js';
+import { missionCards, missionChart, paintMissionCharts } from '../widgets/mission-cards.js';
 import { reserve } from '../widgets/reserve.js';
 import { logout } from './logout.js';
 
@@ -28,7 +28,7 @@ function heroRow(slot: HTMLElement): void {
     if (d) localStorage.setItem(VETERAN, veteran ? '1' : '0');
     slot.hidden = veteran;
   }).catch(() => undefined);
-  slot.innerHTML = `<div class="panel hero" style="margin-bottom:10px;border-color:var(--amber-line)">
+  slot.innerHTML = `<div class="panel hero" style="border-color:var(--amber-line)">
       <div class="hd"><span class="amber">Neu hier?</span><span class="dim">GEFÜHRTE ERSTE FAHRT · SCHRITT FÜR SCHRITT</span></div>
       <div class="grid2">
         <button class="primary on" data-hero="feindfahrt" style="text-align:left;text-transform:none;padding:10px"><div>→ U-Boot lernen</div><div class="dim">Tauchen, Horchen, Lösung, Torpedo</div></button>
@@ -52,10 +52,8 @@ export function lobbyScreen(root: HTMLElement, me: { playerId: string; callsign:
   let matches: MatchSummary[] = [];
   let match = joined;
   let error = '';
-  /** "Erweitert" stays open across lobby re-renders. */
-  let advOpen = false;
 
-  const el = h(`<div class="center"></div>`);
+  const el = h(`<div class="lobby"></div>`);
   root.replaceChildren(el);
 
   let shownList = '';
@@ -83,11 +81,12 @@ export function lobbyScreen(root: HTMLElement, me: { playerId: string; callsign:
       el.dataset.view = 'list';
       shownList = '';
       el.innerHTML = `
-        <div class="title">TIEFENKONTAKT</div>
-        <div class="dim" style="margin-bottom:16px;display:flex;gap:10px;align-items:center">EINGELOGGT ALS ${esc(me.callsign)} <button id="logout" title="Abmelden und zurück zur Anmeldung">Abmelden</button></div>
+        <div class="lob-head"><div class="title">TIEFENKONTAKT</div>
+        <div class="dim lob-me">EINGELOGGT ALS ${esc(me.callsign)} <button id="logout" title="Abmelden und zurück zur Anmeldung">Abmelden</button></div></div>
+        <div class="lob-cols"><div class="lob-col">
         <div id="hero"></div>
         <div id="vs-ai"></div>
-        <div class="panel" style="margin-top:10px">
+        <div class="panel">
           <div class="hd"><span>Mit anderen spielen</span><span class="dim">LOBBY · BIS ZU 6 GEGEN 6</span></div>
           <div class="steps" style="margin-bottom:8px;flex-wrap:wrap">
             <button id="quick" class="on" title="Der offenen Partie mit den passendsten Mitspielern beitreten; gibt es keine, wird eine eröffnet">Offener Partie beitreten</button>
@@ -100,7 +99,8 @@ export function lobbyScreen(root: HTMLElement, me: { playerId: string; callsign:
           </div>
           <div class="err" id="merr"></div>
         </div>
-        <div class="panel" style="margin-top:10px">
+        </div><div class="lob-col">
+        <div class="panel">
           <div class="hd"><span>Ausbildung</span><span class="dim">EINZELSPIELER · MIT ANLEITUNG</span></div>
           <div class="doclinks"><a class="btnlink" href="/handbuch.pdf" download="Tiefenkontakt-Handbuch.pdf" title="Ausführliches Spielerhandbuch zum Drucken (A4, PDF)">HANDBUCH (PDF)</a><a class="btnlink" href="/erkennungsheft.pdf" download="Tiefenkontakt-Erkennungsheft.pdf" title="Alle Klassen zum Ausdrucken: Silhouetten im Maßstab, Akustik, Bedrohung, Radar (A4, PDF)">ERKENNUNGSHEFT (PDF)</a></div>
           <button data-lesson="feindfahrt" class="on" style="width:100%;text-align:left;text-transform:none;margin-bottom:6px" title="Geführte Einsteiger-Mission: Schritt für Schritt vom Tauchen bis zum Torpedoschuss"><div>Erste Feindfahrt · Einstieg mit Anleitung</div><div class="dim">Tiefe und Ruder, Horchen, Kurswechsel und Lösung, Sehrohr, Torpedo, Ablaufen</div></button>
@@ -111,19 +111,21 @@ export function lobbyScreen(root: HTMLElement, me: { playerId: string; callsign:
             <button data-lesson="angriff" style="text-align:left;text-transform:none"><div>3 · Torpedoangriff</div><div class="dim">Schusslösung, Draht, Treffer</div></button>
             <button data-lesson="ujagd" style="text-align:left;text-transform:none"><div>4 · U-Jagd mit Fregatte</div><div class="dim">Schleppsonar, Bojen, Rakete</div></button>
           </div>
-        </div>`;
+        </div>
+        </div><div class="lob-col" id="lob-own"></div></div>`;
+      const own = el.querySelector<HTMLElement>('#lob-own')!;
       el.querySelector('#vs-ai')!.replaceWith(quickPanel());
       heroRow(el.querySelector<HTMLElement>('#hero')!);
       const later = (p: HTMLElement, key: string) => {
-        el.appendChild(p);
+        own.appendChild(p);
         reserve(p, `${sessionStorage.getItem('tk_guest') ? 'g' : 'a'}_${key}`);
       };
       later(careerPanels(), 'career');
       later(campaignPanel(), 'campaign');
       later(seriesPanel(), 'series');
       later(accountPanel(), 'account');
-      el.appendChild(adminPanel());
-      el.appendChild(feedbackAdmin());
+      own.appendChild(adminPanel());
+      own.appendChild(feedbackAdmin());
       el.querySelectorAll<HTMLButtonElement>('[data-lesson]').forEach((b) => {
         b.onclick = () => net.send({ t: 'training', lesson: b.dataset.lesson as 'klassifizieren' | 'tma' | 'angriff' | 'ujagd' | 'feindfahrt' | 'geleitfahrt' });
       });
@@ -136,7 +138,6 @@ export function lobbyScreen(root: HTMLElement, me: { playerId: string; callsign:
       return renderList();
     }
     el.dataset.view = 'match';
-    advOpen = el.querySelector<HTMLDetailsElement>('#adv')?.open ?? advOpen;
     // Keep a half-typed chat line and the focus across re-renders
     const draft = el.querySelector<HTMLInputElement>('#lc-text')?.value ?? '';
     const typing = document.activeElement?.id === 'lc-text';
@@ -151,26 +152,35 @@ export function lobbyScreen(root: HTMLElement, me: { playerId: string; callsign:
     const classes = match.settings.mission === 'duell' ? (['ssk', 'ssn', 'ssc', 'ssa', 'ssw'] as const)
       : mine?.team !== 'west' ? (['ssk', 'ssn', 'ssc', 'ssa', 'ffk'] as const) : (['ffg', 'kor', 'ffv', 'ssw'] as const);
     el.innerHTML = `
-      <div class="hd" style="font-size:1.1667rem"><span>PARTIE „${esc(match.name)}“</span><span>${match.slots.length} SPIELER · KONVOI ${match.settings.merchants} FRACHTER</span></div>
+      <div class="lob-head"><div class="hd" style="font-size:1.1667rem"><span>PARTIE „${esc(match.name)}“</span><span class="dim">${match.slots.length} SPIELER · KONVOI ${match.settings.merchants} FRACHTER</span></div>
       <div class="invite"><span class="dim">${match.settings.private ? 'PRIVATE PARTIE · NUR PER LINK' : 'EINLADEN'}</span>
-        <input id="inv-link" readonly aria-label="${t('Einladungslink')}" value="${esc(`${location.origin}/#join=${match.id}`)}"><button id="inv-copy">Link kopieren</button></div>
-      <div class="grid2" style="margin-bottom:8px">
-        <div class="panel"><div class="hd team-w"><span>Westbund · Geleitschutz</span><button data-switch="west">Wechseln</button></div>${team('west')}</div>
-        <div class="panel"><div class="hd team-e"><span>Ostpakt · Wolfsrudel</span><button data-switch="east">Wechseln</button></div>${team('east')}</div>
-      </div>
-      <div class="cols">
-        <div class="panel"><div class="hd"><span>Deine Schiffsklasse</span>${mine?.crewOf ? '<button id="own-ship">Eigenes Schiff führen</button>' : ''}</div>
-          ${mine?.crewOf ? '<div class="dim" style="margin-bottom:6px">DU FÄHRST ALS BESATZUNG MIT. ALLE AN BORD KÖNNEN JEDE STATION BEDIENEN.</div>' : ''}
-          <div class="grid2">${classes.map((c) => `
-            <button data-cls="${c}" class="${mine?.cls === c ? 'on' : ''}" style="text-align:left;text-transform:none;padding:10px">
-              <div>${CLASS_NAME[c].title}</div>${BEGINNER.has(c) && match!.settings.mission !== 'duell' ? '<div class="amber">EMPFOHLEN FÜR EINSTEIGER</div>' : ''}<div class="dim">${CLASS_NAME[c].info}</div></button>`).join('')}
-          </div></div>
-        <div class="panel"><div class="hd"><span>Einstellungen</span></div>
-          <div class="dim" style="margin:2px 0 4px">MISSION</div>
+        <input id="inv-link" readonly aria-label="${t('Einladungslink')}" value="${esc(`${location.origin}/#join=${match.id}`)}"><button id="inv-copy">Link kopieren</button></div></div>
+      <div class="lob-cols match">
+        <div class="lob-col"><div class="panel grow"><div class="hd"><span>Mission</span></div>
+          ${missionChart(match.settings.mission)}
           ${missionCards(match.settings.mission)}
           <select id="s-mission" style="display:none">
             <option value="groenland">Grönland-Lücke · tief</option><option value="schelf">Schelfmeer · flach</option><option value="fjord">Fjordausfahrt · Kanal</option>
             <option value="duell">U-Boot-Duell</option><option value="hafen">Hafenangriff</option><option value="fuehlung">Fühlung halten</option><option value="meerenge">Meerengen-Durchbruch</option><option value="aufklaerung">Aufklärung</option><option value="eigene">Eigene Mission</option></select>
+        </div></div>
+        <div class="lob-col">
+          <div class="grid2">
+        <div class="panel"><div class="hd team-w"><span>Westbund · Geleitschutz</span><button data-switch="west">Wechseln</button></div>${team('west')}</div>
+        <div class="panel"><div class="hd team-e"><span>Ostpakt · Wolfsrudel</span><button data-switch="east">Wechseln</button></div>${team('east')}</div>
+      </div>
+          <div class="panel"><div class="hd"><span>Deine Schiffsklasse</span>${mine?.crewOf ? '<button id="own-ship">Eigenes Schiff führen</button>' : ''}</div>
+          ${mine?.crewOf ? '<div class="dim" style="margin-bottom:6px">DU FÄHRST ALS BESATZUNG MIT. ALLE AN BORD KÖNNEN JEDE STATION BEDIENEN.</div>' : ''}
+          <div class="grid2">${classes.map((c) => `
+            <button data-cls="${c}" class="${mine?.cls === c ? 'on' : ''}" style="text-align:left;text-transform:none;padding:8px 10px">
+              <div>${CLASS_NAME[c].title}</div>${BEGINNER.has(c) && match!.settings.mission !== 'duell' ? '<div class="amber">EMPFOHLEN FÜR EINSTEIGER</div>' : ''}<div class="dim">${CLASS_NAME[c].info}</div></button>`).join('')}
+          </div></div>
+          <div class="panel lob-chat"><div class="hd"><span>Lobby-Funk</span><span class="dim">VOR DEM START</span></div>
+        <div class="lchat" id="lchat">${(match.chat ?? []).map((l) => `<div><span class="amber">${esc(l.from)}:</span> ${esc(l.text)}</div>`).join('') || '<div class="dim">Noch keine Nachrichten. Taktik absprechen?</div>'}</div>
+        <div style="display:flex;gap:4px;margin-top:6px"><input id="lc-text" maxlength="200" aria-label="${t('Nachricht an die Lobby')}" placeholder="Ich nehme die Nordflanke" style="flex:1;min-width:0"><button id="lc-send">Senden</button></div>
+      </div>
+        </div>
+        <div class="lob-col"><div class="panel grow lob-set"><div class="hd"><span>Einstellungen</span></div>
+          <div class="lob-rows">
           <div id="custom" style="display:none">
             <div class="row"><span class="dim">FRACHTER</span><select id="c-n">${[4, 6, 8, 10, 12].map((v) => `<option value="${v}">${v}</option>`).join('')}</select></div>
             <div class="row"><span class="dim">KONVOIFAHRT</span><select id="c-kn">${[7, 9, 11, 13].map((v) => `<option value="${v}">${v} KN</option>`).join('')}</select></div>
@@ -180,11 +190,12 @@ export function lobbyScreen(root: HTMLElement, me: { playerId: string; callsign:
           <div class="row"><span class="dim">TAGESZEIT</span><select id="s-tod"><option value="tag">Tag</option><option value="daemmerung">Dämmerung</option><option value="nacht">Nacht</option><option value="zufall">Zufall</option></select></div>
           <div class="row"><span class="dim" title="So lange dauert die Partie in echten Minuten; mit Zeitraffer vergeht auf See entsprechend mehr Zeit">EINSATZDAUER</span><select id="s-time">${[20, 30, 40, 60].map((v) => `<option value="${v}">${v} MIN</option>`).join('')}</select></div>
           <div class="row"><span class="dim" title="${AI_LEVEL_HINT}">KI-STUFE</span><select id="s-skill">${AI_LEVELS.map((v) => `<option value="${v}">${AI_LEVEL_LABEL[v]}</option>`).join('')}</select></div>
-          <details id="adv" ${advOpen ? 'open' : ''} style="margin-top:6px"><summary class="dim" style="cursor:pointer" title="Seegebiet, Jahreszeit, Wetter, Seegang, Variation, Zeitraffer, KI und Übungsmodus">ERWEITERT</summary>
+          <div id="adv" class="lob-sub">SEE UND WETTER</div>
           <div class="row"><span class="dim" title="Echte Seegebiete (Tiefen: NOAA ETOPO 2022). Jede Mission spielt in den Gebieten, die zu ihr passen">SEEGEBIET</span><select id="s-area">${areasFor(match.settings.mission).map((id: RegionId) => `<option value="${id}">${esc(REGIONS[id].name)}</option>`).join('')}</select></div>
           <div class="row"><span class="dim" title="Monat der Partie: Sonnenstand (Polarnacht, Mitternachtssonne), Sprungschicht, Nebel und Eis wie im echten Seegebiet">JAHRESZEIT</span><select id="s-season"><option value="zufall">ZUFALL</option><option value="winter">WINTER</option><option value="fruehling">FRÜHLING</option><option value="sommer">SOMMER</option><option value="herbst">HERBST</option></select></div>
           <div class="row"><span class="dim">WETTER</span><select id="s-wx"><option value="wechselhaft">WECHSELHAFT</option><option value="stabil">STABIL</option><option value="zufall">ZUFALL</option></select></div>
           <div class="row"><span class="dim">SEEGANG</span><select id="s-sea">${[1, 2, 3, 4, 5, 6].map((v) => `<option value="${v}">${v}</option>`).join('')}</select></div>
+          <div class="lob-sub">ABLAUF UND KI</div>
           <div class="row"><span class="dim" title="Wartepositionen, Abstände, Route, Konvoifahrt und Seegang (±1) ändern sich von Partie zu Partie">VARIATION</span><select id="s-var"><option value="aus">AUS</option><option value="leicht">GERING</option><option value="stark">STARK</option></select></div>
           ${match.settings.lage !== undefined ? `<div class="row"><span class="dim">LAGE</span><span>#${match.settings.lage} · WIE IN DER LETZTEN PARTIE</span></div>` : ''}
           <div class="row"><span class="dim" title="Wie schnell die Zeit auf See läuft. Die echte Spieldauer bleibt gleich; mit Zeitraffer ist der Weg des Konvois länger und die Lage weiter auseinander">ZEITRAFFER</span><select id="s-scale">${TIME_SCALES.map((n) => `<option value="${n}">${n === 1 ? 'ECHTZEIT' : `${n}×`} · ${seaMinutesFor(match!.settings.timeLimitMin, n)} MIN AUF SEE</option>`).join('')}</select></div>
@@ -192,21 +203,17 @@ export function lobbyScreen(root: HTMLElement, me: { playerId: string; callsign:
           <div class="row"><span class="dim" title="Beide Seiten bekommen von der KI geführte Helfer, jede Partie andere: Zerstörer, Versorger, Truppentransporter, Minensucher, Horchschiff; Lenkwaffen-U-Boot, Kleinst-U-Boot, Aufklärungstrawler">UNTERSTÜTZUNG</span><select id="s-support"><option value="1">JA</option><option value="0">NEIN</option></select></div>
           <div class="row"><span class="dim" title="Wahrheitsansicht, Zeitraffer und Ziele setzen; ohne Wertung">ÜBUNGSMODUS (SANDKASTEN)</span><select id="s-sandbox"><option value="0">NEIN</option><option value="1">JA</option></select></div>
           <div class="row"><span class="dim">SPRUNGSCHICHT</span><span>${match.settings.layerDepth > 0 ? match.settings.layerDepth + ' M' : 'UNBEKANNT · MESSEN'}</span></div>
-          </details>
-
-          <div style="display:flex;gap:6px;margin-top:10px">
-            <button id="ready" class="${mine?.ready ? 'on' : ''}" style="flex:1">${mine?.ready ? 'Bereit ✓' : 'Bereit melden'}</button>
-            <button id="leave">Verlassen</button>
           </div>
-          <div class="dim" style="margin-top:6px">Die Partie startet, sobald alle bereit sind.</div>
-          ${match.settings.fillBots ? '<div class="dim">Beide Seiten werden mit KI-Schiffen gleich stark. Der Einladungslink gilt auch nach dem Start.</div>' : ''}
-        </div>
-      </div>
-      <div class="panel" style="margin-top:8px"><div class="hd"><span>Lobby-Funk</span><span class="dim">VOR DEM START</span></div>
-        <div class="lchat" id="lchat">${(match.chat ?? []).map((l) => `<div><span class="amber">${esc(l.from)}:</span> ${esc(l.text)}</div>`).join('') || '<div class="dim">Noch keine Nachrichten. Taktik absprechen?</div>'}</div>
-        <div style="display:flex;gap:4px;margin-top:6px"><input id="lc-text" maxlength="200" aria-label="${t('Nachricht an die Lobby')}" placeholder="Ich nehme die Nordflanke" style="flex:1;min-width:0"><button id="lc-send">Senden</button></div>
-      </div>
-      <div class="err">${esc(error)}</div>`;
+          <div class="lob-go">
+            <div class="dim">Die Partie startet, sobald alle bereit sind.${match.settings.fillBots ? ' Beide Seiten werden mit KI-Schiffen gleich stark. Der Einladungslink gilt auch nach dem Start.' : ''}</div>
+            <div class="err">${esc(error)}</div>
+            <div class="lob-btns">
+              <button id="ready" class="${mine?.ready ? 'on' : ''}">${mine?.ready ? 'Bereit ✓' : 'Bereit melden'}</button>
+              <button id="leave">Verlassen</button>
+            </div>
+          </div>
+        </div></div>
+      </div>`;
     paintMissionCharts(el, match.settings.custom?.seabed);
     el.querySelector<HTMLButtonElement>('#inv-copy')!.onclick = async (e) => {
       const inp = el.querySelector<HTMLInputElement>('#inv-link')!;

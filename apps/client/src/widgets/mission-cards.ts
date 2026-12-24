@@ -17,9 +17,13 @@ const CARDS: Card[] = [
   { key: 'eigene', title: 'Eigene Mission', info: 'Frei einstellbar', seabed: 'tief', kind: 'custom' },
 ];
 
-/** Chart canvases are drawn at double resolution so lines and labels stay crisp on phones. */
-const W = 320;
-const H = 180;
+/** Size of the chart being drawn: a card, or the chosen mission's large chart. Set per canvas. */
+const CARD_W = 320;
+const CARD_H = 180;
+let W = CARD_W;
+let H = CARD_H;
+/** The small cards show the sea and the symbols only: their name stands over the picture. */
+let plain = false;
 const BLUE = '#85b7eb';
 const RED = '#f09595';
 const ROUTE = 28_000; // convoy route at the default 40 min limit (scenario.routeLength)
@@ -27,8 +31,15 @@ const ROUTE = 28_000; // convoy route at the default 40 min limit (scenario.rout
 /** Mission picker: cards with a small tactical chart of the sea area and the starting situation. */
 export function missionCards(current: MissionKey): string {
   return `<div class="mcards">${CARDS.map((c) => `<button class="mcard ${c.key === current ? 'on' : ''}" data-mission="${c.key}">
-    <canvas data-chart="${c.key}" width="${W}" height="${H}"></canvas>
+    <canvas data-chart="${c.key}" width="${CARD_W}" height="${CARD_H}"></canvas>
     <div class="mcard-t">${esc(c.title)}</div><div class="dim">${esc(c.info)}</div></button>`).join('')}</div>`;
+}
+
+/** The chosen mission large: its chart, name and task. */
+export function missionChart(current: MissionKey): string {
+  const c = CARDS.find((x) => x.key === current)!;
+  return `<div class="mbig"><canvas data-chart="${c.key}" width="${CARD_W * 2}" height="${CARD_H * 2}"></canvas>
+    <div class="mbig-t"><b>${esc(c.title)}</b><span class="dim">${esc(c.info)}</span></div></div>`;
 }
 
 /**
@@ -111,6 +122,7 @@ function upright(ctx: CanvasRenderingContext2D, x: number, y: number): { x: numb
 
 /** Text at a point of the (possibly turned) scene, drawn upright. */
 function label(ctx: CanvasRenderingContext2D, text: string, x0: number, y0: number, color: string, align: CanvasTextAlign = 'left'): void {
+  if (plain) return;
   const { x, y } = upright(ctx, x0, y0);
   ctx.font = '600 15px ui-monospace, Menlo, monospace';
   ctx.textAlign = align;
@@ -318,13 +330,16 @@ export function paintMissionCharts(root: HTMLElement, customSeabed?: SeabedKind)
     const card = CARDS.find((c) => c.key === cv.dataset.chart)!;
     const seabed = card.kind === 'custom' && customSeabed ? customSeabed : card.seabed;
     const v = card.kind === 'harbour' ? HARBOUR : WIDE;
+    W = cv.width;
+    H = cv.height;
+    plain = W === CARD_W;
     const ctx = cv.getContext('2d')!;
     const region = card.kind === 'custom' && customSeabed ? KIND_REGION[customSeabed] : MISSION_REGION[card.key];
     // The real sea area: drawn once its bathymetry is here (the cards repaint when it arrives)
     const ready = !region || ensureGrid(region);
     // North-up: the area's bearing (no snapshot in the lobby, so straight from the region)
     const off = northOffset(region);
-    const key = `${card.kind === 'harbour' ? 'h' : 'w'}|${seabed}|${region ?? ''}|${ready}|${off}`;
+    const key = `${W}|${card.kind === 'harbour' ? 'h' : 'w'}|${seabed}|${region ?? ''}|${ready}|${off}`;
     let sea = charts.get(key);
     if (!sea) charts.set(key, (sea = seaImage(ctx, seabed, v, off, ready ? region : undefined)));
     ctx.putImageData(sea.img, 0, 0);
@@ -344,6 +359,6 @@ export function paintMissionCharts(root: HTMLElement, customSeabed?: SeabedKind)
     else if (card.kind === 'recon') reconScene(ctx, v);
     else convoyScene(ctx, v);
     ctx.restore();
-    if (card.kind === 'custom') label(ctx, '⚙ FREI', 10, 36, '#e8c37a');
+    if (card.kind === 'custom') label(ctx, 'FREI EINSTELLBAR', 10, 36, '#e8c37a');
   });
 }
