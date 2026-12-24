@@ -121,8 +121,15 @@ export function stepIncidents(w: World, dt: number): void {
   // Weather front arrives
   if (st.frontAt !== undefined && w.time >= st.frontAt) {
     st.frontAt = undefined;
+    const wx = w.env.weather;
+    if (wx) {
+      wx.rainUntil = w.time + 1800;
+      if (!wx.dynamic) {
+        wx.seaBefore ??= w.env.seaState;
+        wx.nextChange = wx.rainUntil;
+      }
+    }
     w.env.seaState = Math.min(6, w.env.seaState + 2);
-    if (w.env.weather) w.env.weather.rainUntil = w.time + 1800;
     w.env.rain = true;
   }
   // Nets: tear off towed arrays, foul shallow boats for 20 s

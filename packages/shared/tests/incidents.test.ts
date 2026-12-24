@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createShip, createWorld, installBoats, installIncidents, installWeapons, isConvoyShip, stepWorld, whaleEmitters } from '../src/index.js';
+import { createShip, createWorld, initWeather, installBoats, installIncidents, installWeapons, isConvoyShip, stepWorld, whaleEmitters } from '../src/index.js';
 
 const env = { layerDepth: 0, layerLoss: 0, seaState: 2, light: 1 };
 const run = (w: ReturnType<typeof createWorld>, secs: number) => { for (let i = 0; i < secs * 10; i++) stepWorld(w); };
@@ -31,6 +31,19 @@ describe('incidents at sea', () => {
     expect(whaleEmitters(w).find((e) => e.id === 'W1')?.sig).toBe('bio');
     const n = createShip({ id: 'n1', cls: 'merchant', name: 'N', pos: { x: 0, y: 0 }, heading: 0, team: 'neutral' });
     expect(isConvoyShip(n)).toBe(false);
+  });
+
+  it('in stable weather a front passes: the rain stops and the sea goes back down', () => {
+    const { w } = world();
+    w.env.weather = initWeather(w.env, 12, false);
+    w.env.incidents!.next = 1e9;
+    w.env.incidents!.frontAt = 10;
+    run(w, 60);
+    expect([w.env.rain, w.env.seaState]).toEqual([true, 4]);
+    run(w, 1900);
+    expect(w.env.rain).toBe(false);
+    run(w, 1800);
+    expect(w.env.seaState).toBe(2);
   });
 
   it('something happens every 15 to 30 minutes', () => {

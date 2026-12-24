@@ -1,10 +1,11 @@
 import { currentAt } from './currents.js';
 import { stepFixes } from './navfix.js';
-import { CLASSES } from './classes.js';
+import { CLASSES, isNuclear } from './classes.js';
 import { BAD_CO2, BAD_O2, airOf, crewOf } from './crew.js';
 import { PERISCOPE_DEPTH, mastRaised, type Ship } from './entities.js';
 import { MAST_MAX_KN, isSnorkeling } from './kinematics.js';
 import type { ClassId } from './classes.js';
+import { sideId } from './ids.js';
 import { compsOf } from './compartments.js';
 import { KN, NM, headingVec } from './math.js';
 import type { World } from './world.js';
@@ -92,8 +93,6 @@ const lastLimit = new WeakMap<Ship, number>();
 const valveSaid = new WeakMap<Ship, number>();
 const lastHp = new WeakMap<Ship, number>();
 const lastKnuckle = new WeakMap<Ship, number>();
-/** Last alarm that called battle stations (only when the crew called them itself). */
-const autoBattle = new WeakMap<Ship, number>();
 /** Noise from the crew's work: tubes being reloaded, trim pumps running, crash dive under way. */
 const work = new WeakMap<Ship, { reloading: number; pumping: boolean; crashing: boolean }>();
 
@@ -120,8 +119,8 @@ function reactToEvents(w: World): void {
         if (!c.battle) {
           c.battle = true;
           say(w, s, 'battle', 'GEFECHTSSTATIONEN · ALARM');
-          autoBattle.set(s, w.time);
-        } else if (autoBattle.has(s)) autoBattle.set(s, w.time);
+          c.alarmAt = w.time;
+        } else if (c.alarmAt !== undefined) c.alarmAt = w.time;
       }
       continue;
     }
@@ -140,9 +139,8 @@ function reactToEvents(w: World): void {
 function stepCrew(w: World, s: Ship, dt: number): void {
   const c = crewOf(s);
   // Battle stations the crew called on an alarm end when it has been quiet for a while
-  const since = autoBattle.get(s);
-  if (since !== undefined && (!c.battle || w.time - since > BATTLE_HOLD_S)) {
-    autoBattle.delete(s);
+  if (c.alarmAt !== undefined && (!c.battle || w.time - c.alarmAt > BATTLE_HOLD_S)) {
+    c.alarmAt = undefined;
     if (c.battle) {
       c.battle = false;
       say(w, s, 'battle', 'GEFECHTSSTATIONEN AUFGEHOBEN');
@@ -199,8 +197,8 @@ function stepNav(w: World, s: Ship, dt: number): void {
   })();
   // The boat is set by the current without knowing it: the believed position stays behind
   const cur = currentAt(w.env, s.pos, s.depth, w.time);
-  // An inertial navigator (SSN) drifts only about a third as much
-  const f = s.cls === 'ssn' ? 0.3 : 1;
+  // An inertial navigator (nuclear boats) drifts only about a third as much
+  const f = isNuclear(s.cls) ? 0.3 : 1;
   e.x = Math.max(-DR_MAX, Math.min(DR_MAX, e.x - cur.x * f * dt + w.rng.gauss(0, DR_WALK * f * Math.sqrt(dt))));
   e.y = Math.max(-DR_MAX, Math.min(DR_MAX, e.y - cur.y * f * dt + w.rng.gauss(0, DR_WALK * f * Math.sqrt(dt))));
   // The navigator's estimate grows with the unknown set (about a quarter knot) and the walk
@@ -327,7 +325,7 @@ function stepKnuckles(w: World, s: Ship): void {
   lastKnuckle.set(s, w.time);
   const back = headingVec(s.heading);
   w.weapons.decoys.push({
-    id: `K${w.weapons.nextId++}`, pos: { x: s.pos.x - back.x * 40, y: s.pos.y - back.y * 40 }, depth: spec.submarine ? s.depth : 4,
+    id: sideId(w, 'K', s.team, w.weapons.nextId), pos: { x: s.pos.x - back.x * 40, y: s.pos.y - back.y * 40 }, depth: spec.submarine ? s.depth : 4,
     sl: 0, ts: 12, knuckle: true, expiresAt: w.time + KNUCKLE_LIFE_S,
   });
 }
@@ -361,7 +359,7 @@ export function installBoats(w: World): void {
     if (!CLASSES[s.cls].submarine || s.cls === 'merchant') continue;
     // Last fix about half an hour before the action
     s.lastFixAt ??= w.time - 1800;
-    s.navSigma ??= 60 + 1800 * 0.25 * KN * (s.cls === 'ssn' ? 0.3 : 1);
+    s.navSigma ??= 60 + 1800 * 0.25 * KN * (isNuclear(s.cls) ? 0.3 : 1);
     const a = airOf(s);
     // Boats have usually been down for hours before the action starts
     if (a && a.co2 < 0.5) {

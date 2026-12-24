@@ -44,6 +44,8 @@ export interface Environment {
   mines?: import('./mines.js').MineState;
   /** Anti-ship missiles in flight (antiship.ts). */
   ssm?: import('./antiship.js').SsmState;
+  /** Next number per kind and side of torpedoes, decoys, buoys, mines, orders (ids.ts). */
+  ids?: Record<string, number>;
   /** Match seed (AI commanders' traits are drawn from it). */
   seed?: number;
   /** Mission id and its running state (shadowing time, exit line, weapons tight). */
@@ -81,7 +83,6 @@ const ALPHA_ACTIVE = 1.8;
 /** Steep paths get through the layer close in; its full shadow builds up by this range. */
 const LAYER_FULL_M = 2000;
 const CAVITATION_DB = 15;
-const SNORKEL_DB = 28;
 
 /** The propeller's upper blade tip rides this far above the boat's depth (keel) reading (m). */
 export const PROP_TIP_ABOVE_KEEL_M = 7;
@@ -108,18 +109,25 @@ export function isCavitating(s: Ship): boolean {
   return s.speed / KN > cavitationSpeedKn(s);
 }
 
-/** Broadband radiated source level dB re 1 uPa @ 1 m. */
+/** Are this battery boat's diesels running: on the snorkel, or on the surface (where she always charges)? */
+export function dieselsRunning(s: Ship): boolean {
+  return CLASSES[s.cls].slDiesel !== undefined && (isSnorkeling(s) || s.depth <= 0.5);
+}
+
+/**
+ * Broadband radiated source level dB re 1 uPa @ 1 m: the power sum of the propeller and flow noise
+ * (grows with speed, plus cavitation), the machinery that runs at any speed, and the diesels.
+ * Creeping makes a boat no quieter than her machinery: a nuclear boat stays louder than a battery
+ * boat, and a snorkelling boat is loud at 2 kn too (Urick ch. 10; Ross ch. 9).
+ */
 export function sourceLevel(s: Ship): number {
   const spec = CLASSES[s.cls];
   if (!s.alive) return spec.slBase - 30;
   const kn = Math.max(s.speed / KN, 1);
-  let sl = spec.slBase + spec.slSlope * Math.log10(kn / spec.slRefKn);
-  if (isCavitating(s)) sl += CAVITATION_DB;
-  if (isSnorkeling(s)) sl += SNORKEL_DB;
-  sl += crewNoiseDb(s);
-  // Ships at anchor still run generators and pumps
-  if (s.cls === 'merchant') sl = Math.max(sl, 132);
-  return sl;
+  const way = spec.slBase + spec.slSlope * Math.log10(kn / spec.slRefKn) + (isCavitating(s) ? CAVITATION_DB : 0);
+  // What the crew does (silent running, pumps, a blow) changes the boat's own noise, not the diesels'
+  const sl = dbSum(way, spec.slMachinery) + crewNoiseDb(s);
+  return dieselsRunning(s) ? dbSum(sl, spec.slDiesel!) : sl;
 }
 
 /**
@@ -158,15 +166,20 @@ export function targetStrengthToward(s: Ship, from: Vec2): number {
   return ts + TS_ASPECT_DB * (2 * Math.abs(Math.sin((a * Math.PI) / 180)) - 1);
 }
 
-/** Radiated noise of a running torpedo (dB re 1 uPa @ 1 m). */
+/** Radiated noise of a running torpedo (dB re 1 uPa @ 1 m): it grows with about the sixth power of the speed, like any propeller's. */
 export function torpedoSourceLevel(speedKn: number): number {
-  return 150 + 20 * Math.log10(Math.max(speedKn, 1) / 40);
+  return 150 + 60 * Math.log10(Math.max(speedKn, 1) / 40);
 }
 
 /** Whether source and receiver are on opposite sides of the layer. */
 export function crossesLayer(depthA: number, depthB: number, env: Environment): boolean {
   if (env.layerDepth <= 0) return false;
   return depthA < env.layerDepth !== depthB < env.layerDepth;
+}
+
+/** Shelf seas: what the bottom bounces cost out to a range (dB, one way). */
+function bounceLoss(r: number, bottom: number): number {
+  return bottom < SHALLOW_M ? Math.min(20, (r / 1000) * 0.3 * (SHALLOW_M / Math.max(bottom, 30))) : 0;
 }
 
 /** One-way transmission loss in dB. */
@@ -188,9 +201,10 @@ export function transmissionLoss(
   // Shallow water: bottom bounce fills the shadow (weaker layer)
   const layer = crossesLayer(depthA, depthB, env) ? env.layerLoss * (shallow ? 0.5 : 1) * Math.min(1, r / LAYER_FULL_M) : 0;
   // Surface duct: both above a layer in deep water, sound stays trapped and spreads less
-  const duct = !shallow && env.layerDepth > 30 && depthA < env.layerDepth && depthB < env.layerDepth && r > 3000 ? 2 : 0;
+  // (coming in over 3–5 km, so the level never jumps up with range)
+  const duct = !shallow && env.layerDepth > 30 && depthA < env.layerDepth && depthB < env.layerDepth ? 2 * Math.max(0, Math.min(1, (r - 3000) / 2000)) : 0;
   // Every bottom bounce costs energy: the loss grows with range, the shallower the more
-  const bottomLoss = shallow && r > r0 ? Math.min(20, (r / 1000) * 0.3 * (SHALLOW_M / Math.max(bottom, 30))) : 0;
+  const bottomLoss = r > r0 ? bounceLoss(r, bottom) : 0;
   const near = spread + absorb + layer + bottomLoss - duct;
   // Shelf seas, fjords, harbours and narrows: shallow-water multipath as it was, never a CZ
   if (shallow || areaKind(env.seabed) !== 'open') return near;
@@ -367,17 +381,27 @@ export interface PulseOpts {
   closingKn?: number;
 }
 
+/** Range (m) at which the reverberation is scaled to the measured scattering strengths: beyond it more, inside it less than 30·log r gives. */
+const REVERB_FIT_M = 3500;
+
 /**
  * Reverberation level at a range: the pulse lights up the sea surface (and the bottom in
- * shallow water) and that backscatter competes with the echo. Grows weaker with range
- * (30·log r for a surface-limited cell), stronger with sea state and over a shallow bottom.
+ * shallow water) and that backscatter competes with the echo. It travels the same way out and
+ * back as the echo from `echoDepth`, but without the layer loss (the scatterers lie on the sonar's
+ * side of it), while the lit cell grows with range (10·log r). So against reverberation an echo only ever gets
+ * better on closing. Stronger with sea state and over a shallow bottom.
  */
-export function reverbLevel(sl: number, range: number, env: Environment, bottom: number, o: PulseOpts = {}): number {
+export function reverbLevel(sl: number, range: number, env: Environment, bottom: number, depth: number, echoDepth: number, o: PulseOpts = {}): number {
   const r = Math.max(range, 50);
+  const water = Math.min(bottom, 2000);
+  const tl = transmissionLoss(r, depth, echoDepth, env.layerLoss ? { ...env, layerLoss: 0 } : env, ALPHA_ACTIVE, water);
   // Shallow water: strong bottom backscatter (grazing paths); deep water: surface only, rising with sea state
   const scatter = bottom < SHALLOW_M ? -22 + (SHALLOW_M - bottom) / 40 : -45 + 2 * env.seaState;
+  // Those strengths were set for 30·log r: keep the level at the fit range now that the spreading turns cylindrical
+  const r0 = Math.max(R0_MIN, Math.min(R0_MAX, water));
+  const fit = 20 * Math.log10(REVERB_FIT_M / r0) - 2 * bounceLoss(REVERB_FIT_M, water);
   // Scattering cell ≈ r · (c·τ/2) · beam width; LFM compresses τ, a Doppler-shifted CW echo avoids the band
-  const rl = sl - 30 * Math.log10(r) + scatter + 11.8 - (2 * ALPHA_ACTIVE * r) / 1000;
+  const rl = sl - 2 * tl + 10 * Math.log10(r) + scatter - fit + 11.8;
   // LFM: pulse compression wins about 14 dB against reverberation; CW only when Doppler lifts the echo out of it
   return rl - (o.lfm ? 14 : Math.abs(o.closingKn ?? 0) >= 3 ? 10 : 0);
 }
@@ -390,7 +414,7 @@ export function activeSignalExcess(target: Ship, pinger: Ship, range: number, en
   const tl = transmissionLoss(range, sonarDepth(pinger), target.depth, env, ALPHA_ACTIVE, Math.min(bottom, 2000));
   const nl = dbSum(ambientNoise(env, pinger.pos), hullSelfNoise(pinger));
   const ts = targetStrengthToward(target, pinger.pos);
-  return sl - 2 * tl + ts - dbSum(nl - spec.hull.di, reverbLevel(sl, range, env, bottom, o)) - DT_ACTIVE;
+  return sl - 2 * tl + ts - dbSum(nl - spec.hull.di, reverbLevel(sl, range, env, bottom, sonarDepth(pinger), target.depth, o)) - DT_ACTIVE;
 }
 
 /** Echo excess from a point reflector (knuckle, wreck) with a fixed target strength. */
@@ -398,22 +422,22 @@ export function pointEchoExcess(pinger: Ship, range: number, depth: number, ts: 
   const spec = CLASSES[pinger.cls];
   const sl = spec.hull.activeSl;
   if (sl === undefined) return -Infinity;
-  const tl = transmissionLoss(range, pinger.depth, depth, env, ALPHA_ACTIVE, Math.min(bottom, 2000));
+  const tl = transmissionLoss(range, sonarDepth(pinger), depth, env, ALPHA_ACTIVE, Math.min(bottom, 2000));
   const nl = dbSum(ambientNoise(env, pinger.pos), hullSelfNoise(pinger));
-  return sl - 2 * tl + ts - dbSum(nl - spec.hull.di, reverbLevel(sl, range, env, bottom, { lfm: pinger.pulse === 'lfm' })) - DT_ACTIVE;
+  return sl - 2 * tl + ts - dbSum(nl - spec.hull.di, reverbLevel(sl, range, env, bottom, sonarDepth(pinger), depth, { lfm: pinger.pulse === 'lfm' })) - DT_ACTIVE;
 }
 
 /** Signal excess for a target hearing someone else's ping (counter-detection, one-way). */
-export function pingInterceptExcess(pinger: Ship, listener: Ship, range: number, env: Environment): number {
+export function pingInterceptExcess(pinger: Ship, listener: Ship, range: number, env: Environment, bottom = 3000): number {
   const sl = CLASSES[pinger.cls].hull.activeSl;
   if (sl === undefined) return -Infinity;
-  const tl = transmissionLoss(range, sonarDepth(pinger), listener.depth, env, ALPHA_ACTIVE);
+  const tl = transmissionLoss(range, sonarDepth(pinger), listener.depth, env, ALPHA_ACTIVE, Math.min(bottom, 2000));
   const nl = dbSum(ambientNoise(env, listener.pos), hullSelfNoise(listener));
   return sl - tl - nl - DT_PASSIVE;
 }
 
 /** Velocity of a ship over the water (m/s; going astern points backwards). */
-function velocity(s: Pick<Ship, 'heading' | 'speed' | 'sternway'>): Vec2 {
+export function shipVelocity(s: Pick<Ship, 'heading' | 'speed' | 'sternway'>): Vec2 {
   const v = headingVec(s.heading);
   const way = s.sternway ? -s.speed : s.speed;
   return { x: v.x * way, y: v.y * way };
@@ -424,7 +448,7 @@ export function closingSpeedMps(src: Pick<Ship, 'pos' | 'heading' | 'speed' | 's
   const d = distance(src.pos, rcv.pos);
   if (d < 1) return 0;
   const ux = (rcv.pos.x - src.pos.x) / d, uy = (rcv.pos.y - src.pos.y) / d;
-  const vs = velocity(src), vr = velocity(rcv);
+  const vs = shipVelocity(src), vr = shipVelocity(rcv);
   return (vs.x - vr.x) * ux + (vs.y - vr.y) * uy;
 }
 

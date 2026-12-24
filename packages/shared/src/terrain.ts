@@ -23,16 +23,21 @@ const MAX_SAMPLES = 64;
 const CACHE_Q = 150;
 const cache = new Map<string, Profile>();
 
-/** Profile of the straight path a–b (cached on a coarse grid: positions move little per sweep). */
 // TK_NO_TERRAIN=1 switches the land checks off (A/B balance runs in scripts/bot-arena.ts)
 const OFF = !!(globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TK_NO_TERRAIN;
 
-export function profile(spec: SeabedSpec | undefined, a: Vec2, b: Vec2): Profile {
+/**
+ * Profile of the straight path a–b (cached on a coarse grid: positions move little per sweep).
+ * It is taken between the grid points, not the exact ends: whoever asks first, in this match or
+ * an earlier one of the process, gets the same answer (matches replay exactly from their seed).
+ */
+export function profile(spec: SeabedSpec | undefined, from: Vec2, to: Vec2): Profile {
   if (!spec || OFF) return { minDepth: 3000, maxLand: 0, landM: 0, hills: [] };
   const q = (v: number) => Math.round(v / CACHE_Q);
-  const key = `${spec.seed}|${spec.region ?? spec.kind}|${q(a.x)},${q(a.y)}|${q(b.x)},${q(b.y)}`;
+  const key = `${spec.seed}|${spec.region ?? spec.kind}|${spec.bankY ?? ''}|${q(from.x)},${q(from.y)}|${q(to.x)},${q(to.y)}`;
   const hit = cache.get(key);
   if (hit) return hit;
+  const a = { x: q(from.x) * CACHE_Q, y: q(from.y) * CACHE_Q }, b = { x: q(to.x) * CACHE_Q, y: q(to.y) * CACHE_Q };
   const len = Math.hypot(b.x - a.x, b.y - a.y);
   const n = Math.max(2, Math.min(MAX_SAMPLES, Math.ceil(len / STEP_M)));
   let minDepth = Infinity, maxLand = 0, land = 0;

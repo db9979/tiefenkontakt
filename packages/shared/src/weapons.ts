@@ -1,13 +1,15 @@
 import { havenBlocks } from './haven.js';
 import { currentAt } from './currents.js';
 import { seesTorpedoTrack } from './lookout.js';
-import { crossesLayer, passiveExcessFrom, torpedoSourceLevel, sourceLevelToward, targetStrengthToward } from './acoustics.js';
+import { crossesLayer, passiveExcessFrom, shipVelocity, sonarDepth, torpedoSourceLevel, sourceLevelToward, targetStrengthToward } from './acoustics.js';
 import { CLASSES, isEscort } from './classes.js';
 import type { Ship } from './entities.js';
 import { applyHitDamage, crippleIfMerchant, reloadFactor, weaponsBroken } from './damage.js';
+import { sideId } from './ids.js';
 import { createLoadout, stepReload, type Loadout } from './loadout.js';
 import { KN, angleDiff, approach, bearing, clamp, distance, headingVec, wrap360, type Vec2 } from './math.js';
 import { depthAt } from './seabed.js';
+import { soundPathDepth, terrainLossDb } from './terrain.js';
 import { towedArrayDepth, towedArrayReady } from './sensors.js';
 import { measureLayer, type World } from './world.js';
 import { recordWakes, steerWake, type WakePt, type WakeSeeker } from './wake-homing.js';
@@ -31,6 +33,8 @@ export interface Torpedo extends WireState, WakeSeeker {
   mode: SeekerMode;
   run: number; // m travelled
   maxRun: number;
+  /** Course ordered over the wire, until the torpedo has turned onto it (its seeker waits meanwhile). */
+  course?: number;
   homingOn?: string; // target or decoy id
   /** Heavyweights: fuel left in metres at the reference speed (heavyRange). */
   fuel?: number;
@@ -73,6 +77,7 @@ export interface WeaponsState {
   decoys: Decoy[];
   pending: DelayedEffect[];
   loadouts: Map<string, Loadout>;
+  /** Shared id counter of old saves (ids.ts counts per side now). */
   nextId: number;
   /** Surface ships' recent tracks, for wake-homing torpedoes. */
   wakes?: Map<string, WakePt[]>;
@@ -84,7 +89,13 @@ const SPEC: Record<TorpedoKind, { speedKn: number; maxRun: number; damage: numbe
 };
 const SEEKER_HALF_ANGLE = 45;
 const HIT_RADIUS = 35;
-const ALERT_RANGE = 8_000;
+/**
+ * Range (m) within which a crew recognises the noise as a torpedo and raises the alarm: 8 km at 40 kn
+ * and faster, 5,2 km at 30, 4 km at 25. A slow run is not only quieter, it also warns later.
+ */
+export function torpedoAlertRange(speedKn: number): number {
+  return 8000 * Math.min(1, (speedKn / 40) ** 1.5);
+}
 const ROCKET_MAX_RANGE = 18_000;
 /** Inside this the rocket's trajectory can't bring the torpedo down (and it would land on the own wake). */
 const ROCKET_MIN_RANGE = 1800;
@@ -110,6 +121,12 @@ export const MORTAR_MIN = 400;
 export const MORTAR_MAX = 800;
 const MORTAR_CHARGES = 6;
 const MORTAR_LATERAL = 40;
+/**
+ * Time a launcher needs before its next shot (s): the ASROC box trains, arms and settles the next
+ * round (about 15 s), the mortar's barrels are reloaded from the hoist (Limbo and RBU-6000 class,
+ * 45 s a salvo), a boat's signal ejector is drained and loaded with the next noisemaker (10 s).
+ */
+export const LAUNCH_CYCLE_S = { rocket: 15, mortar: 45, decoy: 10 } as const;
 const MORTAR_FLIGHT_S = 8;
 /** Sink rate of the mortar charges (m/s): Limbo about 13, RBU-6000 about 11.5. */
 export const DC_SINK_RATE = 12;
@@ -117,7 +134,10 @@ const DC_LETHAL = 20;
 const DC_DAMAGE_R = 60;
 /** Lightweight search: one circle (8°/s) at each of the two depths in turn. */
 const LIGHT_CIRCLE_S = 45;
-/** ASW lightweights ignore anything shallower (surface ships, towed decoys): no attacks on the own escort. */
+/**
+ * ASW lightweights ignore anything shallower (towed decoys, a surfaced boat) and every surface
+ * ship by class: a deep draught (tanker 20 m) is no boat. No attacks on the own escort or convoy.
+ */
 const LIGHT_CEILING = 10;
 /** Torpedoes keep this clearance above the seabed. */
 const BOTTOM_CLEARANCE = 10;
@@ -233,7 +253,7 @@ export function fireTorpedo(w: World, shooter: Ship, o: FireOptions): Torpedo | 
   // The wake homer runs one speed (no wire to order the sprint); lightweights always one
   const transitKn = kind === 'heavy' && !wake ? clamp(o.transitKn ?? attackKn, HEAVY_MIN_KN, sp.speedKn) : attackKn;
   const t: Torpedo = {
-    id: `T${st.nextId++}`, kind, ownerId: shooter.id, pos: { ...shooter.pos },
+    id: sideId(w, 'T', shooter.team, st.nextId), kind, ownerId: shooter.id, pos: { ...shooter.pos },
     depth: Math.max(shooter.depth, 10), heading: wrap360(o.heading),
     speedKn: transitKn,
     searchDepth: o.searchDepth ?? (kind === 'heavy' ? shooter.depth : 100),
@@ -309,11 +329,11 @@ export function dropXbt(w: World, ship: Ship): true | string {
   return true;
 }
 
-/** Wire-guided course correction. */
+/** Wire-guided course correction: the torpedo turns onto it at its own turn rate. */
 export function steerTorpedo(w: World, shooter: Ship, torpId: string, heading: number, enableAfter?: number): boolean {
   const t = ws(w).torpedoes.find((x) => x.id === torpId && x.ownerId === shooter.id);
   if (!t || !t.wire) return false;
-  t.heading = wrap360(heading);
+  t.course = wrap360(heading);
   t.homingOn = undefined;
   t.searchCourse = undefined;
   if (enableAfter !== undefined) {
@@ -323,15 +343,30 @@ export function steerTorpedo(w: World, shooter: Ship, torpId: string, heading: n
   return true;
 }
 
+const LAUNCHER_NAME = { rocket: 'Raketenwerfer', mortar: 'Werfer', decoy: 'Täuschkörperausstoß' } as const;
+
+/** Why this launcher can't fire yet (still reloading), or undefined; `fired` starts the next cycle. */
+function launcherBusy(w: World, l: Loadout, k: keyof typeof LAUNCH_CYCLE_S): string | undefined {
+  const left = (l.ready?.[k] ?? 0) - w.time;
+  return left > 0.05 ? `${LAUNCHER_NAME[k]} lädt nach, noch ${Math.ceil(left)} s` : undefined;
+}
+function fired(w: World, l: Loadout, k: keyof typeof LAUNCH_CYCLE_S): void {
+  (l.ready ??= {})[k] = w.time + LAUNCH_CYCLE_S[k];
+}
+
 export function launchAswRocket(w: World, shooter: Ship, aim: Vec2): true | string {
   const l = ws(w).loadouts.get(shooter.id);
   if (!l || l.rockets <= 0) return 'Keine Raketen';
+  if (weaponsBroken(shooter)) return 'Waffenanlage ausgefallen';
+  const busy = launcherBusy(w, l, 'rocket');
+  if (busy) return busy;
   const r = distance(shooter.pos, aim);
   if (r > ROCKET_MAX_RANGE) return 'Ziel außer Reichweite';
   if (r < ROCKET_MIN_RANGE) return 'Ziel zu nah: U-Jagd-Rakete erst ab 1,8 km';
   const haven = havenBlocks(w, shooter.team, aim);
   if (haven) return haven;
   l.rockets -= 1;
+  fired(w, l, 'rocket');
   w.events.push({ kind: 'weapon', time: w.time, sourceId: shooter.id, what: 'rocket' });
   // The rocket's ballistics and the parachute scatter the drop point around the aim, more the further out
   const sd = rocketScatterM(r);
@@ -347,6 +382,9 @@ export function launchAswRocket(w: World, shooter: Ship, aim: Vec2): true | stri
 export function dropDepthCharge(w: World, shooter: Ship, depth: number): true | string {
   const l = ws(w).loadouts.get(shooter.id);
   if (!l || l.depthCharges <= 0) return 'Werfer leer';
+  if (weaponsBroken(shooter)) return 'Waffenanlage ausgefallen';
+  const busy = launcherBusy(w, l, 'mortar');
+  if (busy) return busy;
   const ahead = headingVec(shooter.heading);
   const side = headingVec(shooter.heading + 90);
   const mid = (MORTAR_MIN + MORTAR_MAX) / 2;
@@ -354,6 +392,7 @@ export function dropDepthCharge(w: World, shooter: Ship, depth: number): true | 
   const haven = havenBlocks(w, shooter.team, centre);
   if (haven) return haven;
   l.depthCharges -= 1;
+  fired(w, l, 'mortar');
   w.events.push({ kind: 'weapon', time: w.time, sourceId: shooter.id, what: 'dc' });
   const d = clamp(depth, 20, 400);
   for (let i = 0; i < MORTAR_CHARGES; i++) {
@@ -369,8 +408,11 @@ export function launchNoisemaker(w: World, ship: Ship): true | string {
   const st = ws(w);
   const l = st.loadouts.get(ship.id);
   if (!l || l.noisemakers <= 0) return 'Keine Täuschkörper';
+  const busy = launcherBusy(w, l, 'decoy');
+  if (busy) return busy;
   l.noisemakers -= 1;
-  st.decoys.push({ id: `D${st.nextId++}`, pos: { ...ship.pos }, depth: ship.depth, sl: 150, expiresAt: w.time + 240 });
+  fired(w, l, 'decoy');
+  st.decoys.push({ id: sideId(w, 'D', ship.team, st.nextId), pos: { ...ship.pos }, depth: ship.depth, sl: 150, expiresAt: w.time + 240 });
   return true;
 }
 
@@ -378,11 +420,12 @@ export function setTowedDecoy(w: World, ship: Ship, on: boolean): void {
   const st = ws(w);
   const l = st.loadouts.get(ship.id);
   if (!l || !isEscort(ship.cls)) return;
+  if (on && st.decoys.some((d) => d.towedBy === ship.id)) return; // already streaming: the same decoy stays out
   l.towedDecoy = on;
   // Mirrored on the ship: its noise in the own sonars and the 25 kn tow limit (acoustics, kinematics)
   ship.nixie = on || undefined;
   st.decoys = st.decoys.filter((d) => d.towedBy !== ship.id);
-  if (on) st.decoys.push({ id: `D${st.nextId++}`, pos: { ...ship.pos }, depth: 5, sl: 155, expiresAt: Number.MAX_SAFE_INTEGER, towedBy: ship.id });
+  if (on) st.decoys.push({ id: sideId(w, 'D', ship.team, st.nextId), pos: { ...ship.pos }, depth: 5, sl: 155, expiresAt: Number.MAX_SAFE_INTEGER, towedBy: ship.id });
 }
 
 interface Candidate {
@@ -415,11 +458,6 @@ export function leadBearing(from: Vec2, speedMs: number, pos: Vec2, vel: Vec2): 
   return bearing(from, { x: pos.x + vel.x * tHit, y: pos.y + vel.y * tHit });
 }
 
-function velocityOf(s: Ship): Vec2 {
-  const v = headingVec(s.heading);
-  return { x: v.x * s.speed, y: v.y * s.speed };
-}
-
 function seek(w: World, t: Torpedo): Candidate | undefined {
   const st = ws(w);
   let best: Candidate | undefined;
@@ -438,12 +476,13 @@ function seek(w: World, t: Torpedo): Candidate | undefined {
     if (!s.alive) continue;
     // Anti-circular-run: a torpedo never homes on the boat that fired it
     if (s.id === t.ownerId) continue;
-    consider(s.id, s.pos, velocityOf(s), s.depth, sourceLevelToward(s, t.pos), targetStrengthToward(s, t.pos), 1, false);
+    if (t.kind === 'light' && !CLASSES[s.cls].submarine) continue;
+    consider(s.id, s.pos, shipVelocity(s), s.depth, sourceLevelToward(s, t.pos), targetStrengthToward(s, t.pos), 1, false);
   }
   for (const d of st.decoys) {
     if (t.rejected?.includes(d.id)) continue;
     const tower = d.towedBy ? w.ships.find((s) => s.id === d.towedBy) : undefined;
-    consider(d.id, d.pos, tower ? velocityOf(tower) : { x: 0, y: 0 }, d.depth, d.sl, d.ts ?? 20, d.knuckle ? 1 : 1.3, true);
+    consider(d.id, d.pos, tower ? shipVelocity(tower) : { x: 0, y: 0 }, d.depth, d.sl, d.ts ?? 20, d.knuckle ? 1 : 1.3, true);
   }
   return best;
 }
@@ -519,15 +558,25 @@ function stepWakeHomer(w: World, t: Torpedo, dt: number): boolean {
   return true;
 }
 
+/** The heading after one step of at most `max` degrees toward `want` (exactly `want` once it is within reach). */
+function turnToward(heading: number, want: number, max: number): number {
+  const d = angleDiff(heading, want);
+  return Math.abs(d) <= max ? want : wrap360(heading + Math.sign(d) * max);
+}
+
 function stepTorpedo(w: World, t: Torpedo, dt: number): boolean {
   const sp = SPEC[t.kind];
   stepTorpedoWire(w, t, dt);
   // Two-speed run: the sprint starts when the seeker opens
   if (t.attackKn !== undefined && t.speedKn !== t.attackKn && t.run >= t.enableAfter) t.speedKn = t.attackKn;
+  if (t.course !== undefined) {
+    t.heading = turnToward(t.heading, t.course, sp.turn * dt);
+    if (t.heading === t.course) t.course = undefined;
+  }
   if (t.mode === 'wake') {
     if (t.run < t.enableAfter) t.depth = approach(t.depth, t.searchDepth, 5 * dt);
     else if (!stepWakeHomer(w, t, dt)) return false;
-  } else if (t.run >= t.enableAfter) {
+  } else if (t.run >= t.enableAfter && t.course === undefined) {
     const c = seek(w, t);
     const r = c ? distance(t.pos, c.pos) : Infinity;
     // A decoy is unmasked when the torpedo runs through it, or earlier by an active seeker (no hull echo)
@@ -590,7 +639,7 @@ function stepTorpedo(w: World, t: Torpedo, dt: number): boolean {
   for (const s of w.ships) {
     if (!s.alive || t.alerted.includes(s.id) || s.cls === 'merchant') continue;
     const r = distance(s.pos, t.pos);
-    if (r < ALERT_RANGE && (r < ALERT_CLOSE || hearsTorpedo(w, s, t, r) || seesTorpedoTrack(s, r, w.env))) {
+    if (r < torpedoAlertRange(t.speedKn) && (r < ALERT_CLOSE || hearsTorpedo(w, s, t, r) || seesTorpedoTrack(s, r, w.env))) {
       t.alerted.push(s.id);
       w.events.push({ kind: 'torpedo_alert', time: w.time, shipId: s.id, bearing: bearing(s.pos, t.pos) });
     }
@@ -600,11 +649,13 @@ function stepTorpedo(w: World, t: Torpedo, dt: number): boolean {
 
 /** Whether a ship's own sonar can hear the torpedo (hull array outside the baffles, or a settled towed array). */
 function hearsTorpedo(w: World, s: Ship, t: Torpedo, r: number): boolean {
-  const sl = torpedoSourceLevel(t.speedKn);
+  // The same path as for every other noise source: real water depth, land and sills in between
+  const bottom = soundPathDepth(w.env.seabed, s.pos, t.pos);
+  const sl = torpedoSourceLevel(t.speedKn) - terrainLossDb(w.env.seabed, t.pos, t.depth, s.pos, sonarDepth(s));
   const spec = CLASSES[s.cls];
   const rel = Math.abs(angleDiff(s.heading, bearing(s.pos, t.pos)));
-  if (spec.hull.di > 0 && rel < 180 - spec.hull.baffleHalfAngle && passiveExcessFrom(sl, t.depth, s, r, 'hull', w.env) > 0) return true;
-  return towedArrayReady(s, w.time) && passiveExcessFrom(sl, t.depth, s, r, 'towed', w.env, towedArrayDepth(s)) > 0;
+  if (spec.hull.di > 0 && rel < 180 - spec.hull.baffleHalfAngle && passiveExcessFrom(sl, t.depth, s, r, 'hull', w.env, sonarDepth(s), bottom) > 0) return true;
+  return towedArrayReady(s, w.time) && passiveExcessFrom(sl, t.depth, s, r, 'towed', w.env, Math.min(towedArrayDepth(s), bottom - 10), bottom) > 0;
 }
 
 /**
@@ -616,7 +667,7 @@ export function dropLightweight(w: World, ownerId: string, pos: Vec2): void {
   const owner = w.ships.find((s) => s.id === ownerId);
   const depths = lightSearchDepths(owner?.btLayer);
   st.torpedoes.push({
-    id: `T${st.nextId++}`, kind: 'light', ownerId, pos: { ...pos }, depth: 10,
+    id: sideId(w, 'T', owner?.team, st.nextId), kind: 'light', ownerId, pos: { ...pos }, depth: 10,
     heading: w.rng.range(0, 360), speedKn: SPEC.light.speedKn, searchDepth: depths[0], searchDepths: depths, enableAfter: 0,
     mode: 'active', run: 0, maxRun: SPEC.light.maxRun, wire: false, launchedAt: w.time, alerted: [ownerId],
   });

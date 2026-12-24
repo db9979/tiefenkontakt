@@ -47,6 +47,10 @@ export interface ClassSpec {
   slBase: number;
   slRefKn: number;
   slSlope: number;
+  /** Machinery noise that does not go down with speed (dB): reactor pumps and turbo-generators, ships' diesel generators, a battery boat's fans and pumps. */
+  slMachinery: number;
+  /** Battery boats: radiated noise (dB) of the diesels whenever they run, snorkelling or surfaced, whatever the speed. */
+  slDiesel?: number;
   /** Cavitation inception speed with the propeller tip at the surface (kn); it grows with √(static pressure), acoustics.ts cavitationSpeedAt. */
   cavKn?: number;
   targetStrength: number; // dB, for active sonar
@@ -64,7 +68,7 @@ export const CLASSES: Record<ClassId, ClassSpec> = {
   ssn: {
     id: 'ssn', name: 'Atom-U-Boot Projekt 9', team: 'east', submarine: true, tonnage: 7000,
     maxSpeedKn: 31, accel: 0.055, turnRateDeg: 1.8, turnRadius: 450, maxDepth: 400, depthRate: 1.5, planeAngleDeg: 15, draft: 0,
-    slBase: 125, slRefKn: 5, slSlope: 50, cavKn: 5.5,
+    slBase: 125, slRefKn: 5, slSlope: 50, slMachinery: 118, cavKn: 5.5,
     targetStrength: 15,
     hull: { di: 16, baffleHalfAngle: 30, selfNoiseBase: 58, selfNoiseRefKn: 5, activeSl: 215 },
     towed: { di: 22, selfNoise: 48, maxSpeedKn: 12, maxLength: 600, settleTime: 60 },
@@ -73,7 +77,7 @@ export const CLASSES: Record<ClassId, ClassSpec> = {
   ssk: {
     id: 'ssk', name: 'Diesel-U-Boot Projekt 4', team: 'east', submarine: true, tonnage: 3000,
     maxSpeedKn: 19, accel: 0.05, turnRateDeg: 2, turnRadius: 300, maxDepth: 300, depthRate: 1.2, planeAngleDeg: 15, draft: 0,
-    slBase: 115, slRefKn: 4, slSlope: 50, cavKn: 4.5,
+    slBase: 115, slRefKn: 4, slSlope: 50, slMachinery: 94, slDiesel: 148, cavKn: 4.5,
     targetStrength: 12,
     hull: { di: 15, baffleHalfAngle: 30, selfNoiseBase: 55, selfNoiseRefKn: 4, activeSl: 210 },
     battery: { capacityKnH: 80 },
@@ -82,7 +86,7 @@ export const CLASSES: Record<ClassId, ClassSpec> = {
   ffg: {
     id: 'ffg', name: 'Fregatte F-12', team: 'west', submarine: false, tonnage: 4100,
     maxSpeedKn: 29, accel: 0.13, turnRateDeg: 2.2, turnRadius: 400, maxDepth: 0, depthRate: 0, draft: 6,
-    slBase: 150, slRefKn: 15, slSlope: 45,
+    slBase: 150, slRefKn: 15, slSlope: 45, slMachinery: 128,
     targetStrength: 25,
     hull: { di: 15, baffleHalfAngle: 30, selfNoiseBase: 72, selfNoiseRefKn: 15, activeSl: 225 },
     towed: { di: 24, selfNoise: 48, maxSpeedKn: 14, maxLength: 1200, settleTime: 60 },
@@ -91,7 +95,7 @@ export const CLASSES: Record<ClassId, ClassSpec> = {
   ssc: {
     id: 'ssc', name: 'Küsten-U-Boot Projekt 2', team: 'east', submarine: true, tonnage: 500,
     maxSpeedKn: 17, accel: 0.06, turnRateDeg: 2.6, turnRadius: 200, maxDepth: 200, depthRate: 1.2, planeAngleDeg: 15, draft: 0,
-    slBase: 108, slRefKn: 4, slSlope: 50, cavKn: 4,
+    slBase: 108, slRefKn: 4, slSlope: 50, slMachinery: 90, slDiesel: 142, cavKn: 4,
     targetStrength: 8,
     hull: { di: 12, baffleHalfAngle: 35, selfNoiseBase: 54, selfNoiseRefKn: 4, activeSl: 205 },
     battery: { capacityKnH: 45 },
@@ -100,7 +104,7 @@ export const CLASSES: Record<ClassId, ClassSpec> = {
   kor: {
     id: 'kor', name: 'Korvette K-7', team: 'west', submarine: false, tonnage: 1000,
     maxSpeedKn: 30, accel: 0.15, turnRateDeg: 2.8, turnRadius: 300, maxDepth: 0, depthRate: 0, draft: 4,
-    slBase: 142, slRefKn: 15, slSlope: 45,
+    slBase: 142, slRefKn: 15, slSlope: 45, slMachinery: 122,
     targetStrength: 21,
     hull: { di: 14, baffleHalfAngle: 30, selfNoiseBase: 68, selfNoiseRefKn: 15, activeSl: 220 },
     towed: { di: 20, selfNoise: 50, maxSpeedKn: 14, maxLength: 600, settleTime: 45 },
@@ -109,7 +113,7 @@ export const CLASSES: Record<ClassId, ClassSpec> = {
   ssa: {
     id: 'ssa', name: 'U-Boot Projekt 6 (AIP)', team: 'east', submarine: true, tonnage: 1600,
     maxSpeedKn: 20, accel: 0.05, turnRateDeg: 2.2, turnRadius: 260, maxDepth: 250, depthRate: 1.2, planeAngleDeg: 15, draft: 0,
-    slBase: 111, slRefKn: 4, slSlope: 50, cavKn: 4.8,
+    slBase: 111, slRefKn: 4, slSlope: 50, slMachinery: 92, slDiesel: 145, cavKn: 4.8,
     targetStrength: 10,
     hull: { di: 15, baffleHalfAngle: 30, selfNoiseBase: 54, selfNoiseRefKn: 4, activeSl: 208 },
     battery: { capacityKnH: 60 },
@@ -119,7 +123,7 @@ export const CLASSES: Record<ClassId, ClassSpec> = {
   ffv: {
     id: 'ffv', name: 'Fregatte F-30 (VDS)', team: 'west', submarine: false, tonnage: 2900,
     maxSpeedKn: 28, accel: 0.13, turnRateDeg: 2.2, turnRadius: 420, maxDepth: 0, depthRate: 0, draft: 6,
-    slBase: 146, slRefKn: 15, slSlope: 45,
+    slBase: 146, slRefKn: 15, slSlope: 45, slMachinery: 124,
     targetStrength: 25,
     hull: { di: 16, baffleHalfAngle: 30, selfNoiseBase: 70, selfNoiseRefKn: 15, activeSl: 226 },
     towed: { di: 24, selfNoise: 48, maxSpeedKn: 14, maxLength: 1200, settleTime: 60 },
@@ -131,7 +135,7 @@ export const CLASSES: Record<ClassId, ClassSpec> = {
   ssw: {
     id: 'ssw', name: 'Jagd-U-Boot S-14', team: 'west', submarine: true, tonnage: 4800,
     maxSpeedKn: 30, accel: 0.055, turnRateDeg: 1.9, turnRadius: 420, maxDepth: 400, depthRate: 1.5, planeAngleDeg: 15, draft: 0,
-    slBase: 119, slRefKn: 5, slSlope: 50, cavKn: 6,
+    slBase: 119, slRefKn: 5, slSlope: 50, slMachinery: 111, cavKn: 6,
     targetStrength: 13,
     hull: { di: 17, baffleHalfAngle: 30, selfNoiseBase: 56, selfNoiseRefKn: 5, activeSl: 215 },
     towed: { di: 23, selfNoise: 47, maxSpeedKn: 12, maxLength: 800, settleTime: 60 },
@@ -140,7 +144,7 @@ export const CLASSES: Record<ClassId, ClassSpec> = {
   ffk: {
     id: 'ffk', name: 'Wachschiff Projekt 11', team: 'east', submarine: false, tonnage: 3500,
     maxSpeedKn: 32, accel: 0.14, turnRateDeg: 2.3, turnRadius: 430, maxDepth: 0, depthRate: 0, draft: 5,
-    slBase: 152, slRefKn: 15, slSlope: 45,
+    slBase: 152, slRefKn: 15, slSlope: 45, slMachinery: 130,
     targetStrength: 25,
     hull: { di: 15, baffleHalfAngle: 30, selfNoiseBase: 72, selfNoiseRefKn: 15, activeSl: 224 },
     vds: { maxDepth: 150, maxSpeedKn: 18 },
@@ -149,7 +153,7 @@ export const CLASSES: Record<ClassId, ClassSpec> = {
   fischer: {
     id: 'fischer', name: 'Fischtrawler', team: 'neutral', submarine: false, tonnage: 900,
     maxSpeedKn: 11, accel: 0.04, turnRateDeg: 2, turnRadius: 150, maxDepth: 0, depthRate: 0, draft: 4,
-    slBase: 152, slRefKn: 8, slSlope: 35,
+    slBase: 152, slRefKn: 8, slSlope: 35, slMachinery: 122,
     targetStrength: 20,
     hull: { di: 0, baffleHalfAngle: 180, selfNoiseBase: 90, selfNoiseRefKn: 8 },
     hp: 50,
@@ -158,37 +162,37 @@ export const CLASSES: Record<ClassId, ClassSpec> = {
   tanker: {
     id: 'tanker', name: 'Supertanker', team: 'neutral', submarine: false, tonnage: 280000,
     maxSpeedKn: 15, accel: 0.008, turnRadius: 1400, turnRateDeg: 0.35, maxDepth: 0, depthRate: 0, draft: 20,
-    slBase: 174, slRefKn: 14, slSlope: 40, targetStrength: 40,
+    slBase: 174, slRefKn: 14, slSlope: 40, slMachinery: 138, targetStrength: 40,
     hull: { di: 0, baffleHalfAngle: 180, selfNoiseBase: 95, selfNoiseRefKn: 14 }, hp: 320,
   },
   container: {
     id: 'container', name: 'Containerschiff', team: 'neutral', submarine: false, tonnage: 40000,
     maxSpeedKn: 23, accel: 0.02, turnRadius: 800, turnRateDeg: 0.7, maxDepth: 0, depthRate: 0, draft: 11,
-    slBase: 170, slRefKn: 20, slSlope: 40, targetStrength: 34,
+    slBase: 170, slRefKn: 20, slSlope: 40, slMachinery: 136, targetStrength: 34,
     hull: { di: 0, baffleHalfAngle: 180, selfNoiseBase: 92, selfNoiseRefKn: 20 }, hp: 170,
   },
   faehre: {
     id: 'faehre', name: 'RoRo-Fähre', team: 'neutral', submarine: false, tonnage: 14000,
     maxSpeedKn: 21, accel: 0.03, turnRadius: 450, turnRateDeg: 1, maxDepth: 0, depthRate: 0, draft: 6,
-    slBase: 164, slRefKn: 18, slSlope: 40, targetStrength: 31,
+    slBase: 164, slRefKn: 18, slSlope: 40, slMachinery: 136, targetStrength: 31,
     hull: { di: 0, baffleHalfAngle: 180, selfNoiseBase: 90, selfNoiseRefKn: 18 }, hp: 140,
   },
   schlepper: {
     id: 'schlepper', name: 'Hochseeschlepper', team: 'neutral', submarine: false, tonnage: 1600,
     maxSpeedKn: 15, accel: 0.06, turnRadius: 120, turnRateDeg: 3, maxDepth: 0, depthRate: 0, draft: 5,
-    slBase: 158, slRefKn: 10, slSlope: 35, targetStrength: 20,
+    slBase: 158, slRefKn: 10, slSlope: 35, slMachinery: 126, targetStrength: 20,
     hull: { di: 0, baffleHalfAngle: 180, selfNoiseBase: 90, selfNoiseRefKn: 10 }, hp: 60,
   },
   yacht: {
     id: 'yacht', name: 'Segelyacht', team: 'neutral', submarine: false, tonnage: 25,
     maxSpeedKn: 8, accel: 0.05, turnRadius: 30, turnRateDeg: 4, maxDepth: 0, depthRate: 0, draft: 2,
-    slBase: 122, slRefKn: 6, slSlope: 45, targetStrength: 6,
+    slBase: 122, slRefKn: 6, slSlope: 45, slMachinery: 90, targetStrength: 6,
     hull: { di: 0, baffleHalfAngle: 180, selfNoiseBase: 80, selfNoiseRefKn: 6 }, hp: 10,
   },
   merchant: {
     id: 'merchant', name: 'Frachter', team: 'west', submarine: false, tonnage: 12000,
     maxSpeedKn: 14, accel: 0.03, turnRateDeg: 0.8, turnRadius: 350, maxDepth: 0, depthRate: 0, draft: 9,
-    slBase: 160, slRefKn: 10, slSlope: 40,
+    slBase: 160, slRefKn: 10, slSlope: 40, slMachinery: 132,
     targetStrength: 30,
     hull: { di: 0, baffleHalfAngle: 180, selfNoiseBase: 90, selfNoiseRefKn: 10 },
     hp: 110,
@@ -207,4 +211,9 @@ export function isEscort(cls: ClassId): boolean {
 /** Carries a helicopter (dipping sonar, sonobuoys, helo torpedoes). */
 export function hasHelicopter(cls: ClassId): boolean {
   return cls === 'ffg';
+}
+
+/** Nuclear boat: a submarine without a propulsion battery. */
+export function isNuclear(cls: ClassId): boolean {
+  return CLASSES[cls].submarine && !CLASSES[cls].battery;
 }

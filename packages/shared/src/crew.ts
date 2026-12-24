@@ -15,6 +15,8 @@ export interface CrewState {
   morale: number;
   wounded: number;
   battle: boolean;
+  /** Last alarm (sim time) while battle stations are up because the crew called them itself; unset when the captain ordered them. */
+  alarmAt?: number;
   silent: boolean;
   /** Experience of a campaign crew, 0 green … 1 veteran (absent = ordinary crew). */
   xp?: number;

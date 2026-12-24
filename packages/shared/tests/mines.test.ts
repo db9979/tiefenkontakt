@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MINE_ARM_S, MINE_DETECT_M, createConvoy, createShip, createWorld, installWeapons, knownMines, layMine, mineStateOf, mineSystem,
+  MINE_ARM_S, MINE_BOTTOM_MAX, MINE_DETECT_M, MOORED_DEPTH, createConvoy, createShip, createWorld, installWeapons, knownMines, layMine, mineStateOf, mineSystem,
   minesFor, steerClear, headingVec, stepConvoy, triggerRadius, type Ship, type World,
 } from '../src/index.js';
 
@@ -39,6 +39,16 @@ describe('naval mines', () => {
     const ssn = createShip({ id: 'n', cls: 'ssn', name: 'N', team: 'east', pos: { x: 0, y: 0 }, heading: 0, depth: 40 });
     const w2 = scene([ssn]);
     expect(layMine(w2, ssn)).toMatch(/Keine Minen/);
+  });
+
+  it('a mine in any water it can be laid in fires under every escort class passing over it', () => {
+    for (const cls of ['ffg', 'kor', 'ffv', 'ffk'] as const) for (const depth of [MINE_BOTTOM_MAX, MOORED_DEPTH]) {
+      const f = createShip({ id: 'f', cls, name: 'F', pos: { x: 15, y: 9000 }, heading: 0 });
+      const w = scene([f]);
+      mineStateOf(w).mines.push({ id: 'M1', ownerId: 'u', team: 'east', pos: { x: 0, y: 9000 }, depth, bottom: depth === MINE_BOTTOM_MAX, laidAt: 0, armedAt: 0, known: ['east'] });
+      tick(w, 1);
+      expect(f.hp).toBeLessThan(createShip({ id: 'x', cls, name: 'X', pos: { x: 0, y: 0 }, heading: 0 }).hp);
+    }
   });
 
   it('arms after a delay, then any ship passing inside the trigger radius sets it off (convoy, neutral, own side)', () => {

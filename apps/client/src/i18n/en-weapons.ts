@@ -66,6 +66,8 @@ export const EN_WEAPONS_PHRASES: [RegExp, string][] = [
   [/FEUERLEITUNG FÜHRT NUR (\d+)/g, 'FIRE CONTROL GUIDES ONLY $1'], [/BEFOHLENER KURS (\d+)° WEG BRICHT DRAHT/g, 'ORDERED COURSE $1° AWAY BREAKS THE WIRE'],
   [/BEFOHLENE FAHRT (\d+) KN/g, 'ORDERED SPEED $1 KN'], [/KURSWECHSEL (\d+)°\/MIN/g, 'TURNING $1°/MIN'], [/\bFAHRT (\d+) KN/g, 'SPEED $1 KN'],
   [/TORPEDO (\d+)° AB BUG/g, 'TORPEDO $1° OFF THE BOW'], [/DRAHT: MAX\. /g, 'WIRE: MAX. '], [/\bMAX\. (\d+)°\/MIN/g, 'MAX. $1°/MIN'],
+  [/^Raketenwerfer lädt nach, noch (\d+) s$/, 'Rocket launcher reloading, $1 s to go'], [/^Werfer lädt nach, noch (\d+) s$/, 'Mortar reloading, $1 s to go'],
+  [/^Täuschkörperausstoß lädt nach, noch (\d+) s$/, 'Decoy ejector reloading, $1 s to go'],
   [/^REICHW\. /, 'REACH '], [/(\d+) KN AB SUCHKOPF/g, '$1 KN FROM SEEKER ON'], [/^KIELWASSER \((\d+)\)$/, 'WAKE ($1)'],
   [/^Draht gefährdet: /, 'Wire at risk: '], [/ · SINKT (\d+) M\/S$/, ' · SINKS $1 M/S'],
   [/^LEICHTGEWICHTSTORPEDO, FLUGZEIT CA\. (\d+) S, STREUUNG ETWA (\d+) M\. SUCHT ÜBER UND UNTER DER GEMESSENEN SCHICHT\.$/, 'LIGHTWEIGHT TORPEDO, FLIGHT ABOUT $1 S, SCATTER ABOUT $2 M. SEARCHES ABOVE AND BELOW THE MEASURED LAYER.'],

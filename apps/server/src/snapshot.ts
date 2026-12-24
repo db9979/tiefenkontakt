@@ -265,7 +265,7 @@ export function buildSnapshot(
   const shifted = CLASSES[own.cls].submarine && (dr.x !== 0 || dr.y !== 0);
   const torpedoes = (w.weapons?.torpedoes ?? [])
     .filter((t) => t.ownerId === own.id && t.wire)
-    .map((t) => ({ id: t.id, x: t.pos.x + dr.x, y: t.pos.y + dr.y, depth: t.depth, heading: t.heading, wire: t.wire, homing: !!t.homingOn, run: t.run, leftS: Math.round(runTimeLeft(t)),
+    .map((t) => ({ id: t.id, x: t.pos.x + dr.x, y: t.pos.y + dr.y, depth: t.depth, heading: t.course ?? t.heading, wire: t.wire, homing: !!t.homingOn, run: t.run, leftS: Math.round(runTimeLeft(t)),
       wireWarn: t.wireWarn, attackKn: t.attackKn !== undefined && t.speedKn !== t.attackKn ? t.attackKn : undefined }));
   // F16: torpedoes whose wire broke (or that left without one) stay on the wire panel a while
   const wireLost = (w.weapons?.torpedoes ?? [])

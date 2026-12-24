@@ -50,13 +50,18 @@ describe('towed array sides', () => {
 });
 
 describe('active pulses', () => {
-  function pingOnce(pulse: 'cw' | 'lfm', targetKn: number, seed: number) {
+  function pingOnce(pulse: 'cw' | 'lfm', targetKn: number, seed: number, sternway = false) {
     const ffg = createShip({ id: 'f', cls: 'ffg', name: 'F', pos: { x: 0, y: 0 }, heading: 0, speedKn: 10 });
     ffg.activeSonar = true;
     ffg.pulse = pulse;
     const sub: Ship = createShip({ id: 'u', cls: 'ssk', name: 'U', pos: { x: 0, y: 3000 }, heading: 180, speedKn: targetKn, depth: 60 });
+    sub.sternway = sternway;
     return runSensors({ ships: [ffg, sub], env, time: 1000, rng: new Rng(seed) }).find((d) => d.sensor === 'active');
   }
+
+  it('a target going astern opens the range: its Doppler is down', () => {
+    expect(pingOnce('cw', 6, 1, true)!.dopplerKn!).toBeLessThan(-4);
+  });
 
   it('CW measures Doppler, LFM measures range precisely', () => {
     const cw = pingOnce('cw', 6, 1)!;
@@ -127,6 +132,24 @@ describe('masking', () => {
       return n;
     };
     expect(heard(0)).toBeLessThan(heard(5000));
+  });
+
+  it('a towed array below the layer is not deafened by the convoy above it', () => {
+    // The array hangs well below the layer: the merchants' noise loses it on the way down, as their contacts do
+    const looks = (convoy: boolean) => {
+      let n = 0;
+      for (let i = 0; i < 100; i++) {
+        const f = createShip({ id: 'f', cls: 'ffg', name: 'F', pos: { x: 0, y: 0 }, heading: 0, speedKn: 8 });
+        f.towedLength = 900;
+        const u = createShip({ id: 'u', cls: 'ssn', name: 'U', pos: { x: 8000, y: 0 }, heading: 0, speedKn: 10, depth: 150, team: 'east' });
+        const ms = [0, 1, 2].map((k) => createShip({ id: `m${k}`, cls: 'merchant', name: 'M', pos: { x: (5000 + 900 * k) * 0.966, y: (5000 + 900 * k) * 0.259 }, heading: 0, speedKn: 9 }));
+        const env = { layerDepth: 80, layerLoss: 12, seaState: 3 };
+        if (runSensors({ ships: [f, u, ...(convoy ? ms : [])], env, time: 1000 + 7 * i, rng: new Rng(i + 1) }).some((d) => d.observerId === 'f' && d.targetId === 'u' && d.sensor === 'towed')) n++;
+      }
+      return n;
+    };
+    expect(looks(false)).toBeGreaterThan(90);
+    expect(looks(true)).toBeGreaterThan(60);
   });
 });
 

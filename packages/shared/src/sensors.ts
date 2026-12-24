@@ -2,6 +2,7 @@ import { towedGeometryDepth } from './towed-geometry.js';
 import {
   activeSignalExcess,
   bearingSigma,
+  dieselsRunning,
   isCavitating,
   passiveExcessFrom,
   passiveSignalExcess,
@@ -12,6 +13,7 @@ import {
   sourceLevelToward,
   transmissionLoss,
   closingSpeedMps,
+  shipVelocity,
   sonarDepth,
 } from './acoustics.js';
 import { isBroaching, isSnorkeling } from './kinematics.js';
@@ -23,11 +25,11 @@ import { SHALLOW_M } from './seabed.js';
 import { bottomFeatures } from './bottom-echo.js';
 import { lineOfSight, soundPathDepth as pathDepth, terrainLossDb } from './terrain.js';
 import { metVisibility } from './weather.js';
-import { CLASSES, type ClassId } from './classes.js';
+import { CLASSES, isNuclear, type ClassId } from './classes.js';
 import { RECOG } from './recognition.js';
 import type { Ship } from './entities.js';
 import { isAtPeriscopeDepth, mastExposed, mastRaised } from './entities.js';
-import { KN, NM, angleDiff, bearing, dbSum, distance, headingVec, wrap360, type Vec2 } from './math.js';
+import { KN, NM, angleDiff, bearing, dbSum, distance, wrap360, type Vec2 } from './math.js';
 import type { Rng } from './rng.js';
 import { emitterSpec, esmLevel, esmTrend, shipEmitter } from './emitters.js';
 import { ICE_MASK_DB, iceCover, inSquall, sightPenalty } from './met.js';
@@ -293,32 +295,40 @@ export function towedArrayReady(s: Ship, now: number): boolean {
 
 /** Narrowband processing gain of a towed array on a target with strong tonals (dB). */
 export const TOWED_NB_GAIN_DB = 8;
+/** The same on a nuclear boat running quietly: her turbo-generators and pumps give weak, steady lines (dB). */
+export const TOWED_NB_NUCLEAR_DB = 3;
 
 /**
- * Does the target give the towed array's narrowband processing tonals to lock on? Surface ships
- * (diesels, turbines, generators) always; a submarine only while it snorkels, runs its diesels
- * surfaced, pumps or works noisily (crewNoiseDb > 0), cavitates or blows tanks. A battery boat
- * creeping quietly offers none.
+ * Does the target give the towed array's narrowband processing strong tonals to lock on? Surface
+ * ships (diesels, turbines, generators) always; a submarine only while her diesels run, she pumps
+ * or works noisily (crewNoiseDb > 0), cavitates or blows tanks.
  */
 export function tonalTarget(t: Ship): boolean {
-  const spec = CLASSES[t.cls];
-  if (!spec.submarine) return true;
-  const dieselSurfaced = !!spec.battery && t.depth <= 0.5;
-  return isSnorkeling(t) || dieselSurfaced || crewNoiseDb(t) > 0 || isCavitating(t) || !!t.blowing;
+  if (!CLASSES[t.cls].submarine) return true;
+  return dieselsRunning(t) || crewNoiseDb(t) > 0 || isCavitating(t) || !!t.blowing;
 }
 
-/** Received broadband level of every other loud source at an observer (computed once per sweep). */
+/** Narrowband gain (dB) on this target: full on strong tonals, partial on a nuclear boat, none on a battery boat creeping quietly. */
+export function towedGainDb(t: Ship): number {
+  if (tonalTarget(t)) return TOWED_NB_GAIN_DB;
+  return isNuclear(t.cls) ? TOWED_NB_NUCLEAR_DB : 0;
+}
+
+/** Received broadband level of every other loud source at one of the observer's arrays (computed once per sweep). */
 interface Heard { id: string; b: number; rl: number }
 const BEAM_HALF = { hull: 8, towed: 5 } as const;
 const MASK_FLOOR_DB = 25;
 
-function heardSources(obs: Ship, ctx: SensorContext): Heard[] {
+/** The array hears at its own depth: a towed array or a lowered sonar body below the layer has the ships above it muffled. */
+function heardSources(obs: Ship, ctx: SensorContext, depth: number): Heard[] {
   const out: Heard[] = [];
   for (const s of ctx.ships) {
     if (s === obs || !s.alive) continue;
     const r = distance(obs.pos, s.pos);
-    const rl = sourceLevelToward(s, obs.pos) - transmissionLoss(r, s.depth, obs.depth, ctx.env, undefined, pathDepth(ctx.env.seabed, obs.pos, s.pos)) -
-      terrainLossDb(ctx.env.seabed, s.pos, s.depth, obs.pos, obs.depth);
+    const bottom = pathDepth(ctx.env.seabed, obs.pos, s.pos);
+    const at = Math.min(depth, Math.max(obs.depth, bottom - 10));
+    const rl = sourceLevelToward(s, obs.pos) - transmissionLoss(r, s.depth, at, ctx.env, undefined, bottom) -
+      terrainLossDb(ctx.env.seabed, s.pos, s.depth, obs.pos, sonarDepth(obs));
     out.push({ id: s.id, b: bearing(obs.pos, s.pos), rl });
   }
   return out;
@@ -348,7 +358,14 @@ function maskingLoss(obs: Ship, tgtId: string, tgtB: number, heard: Heard[], arr
   return dbSum(n, 10 * Math.log10(sum)) - n;
 }
 
-const heardCache = new WeakMap<Ship, { t: number; heard: Heard[] }>();
+const heardCache = new WeakMap<Ship, { t: number } & Partial<Record<'hull' | 'towed', Heard[]>>>();
+
+/** What this array of the observer hears of the other ships in this sweep. */
+function heardBy(obs: Ship, ctx: SensorContext, array: 'hull' | 'towed'): Heard[] {
+  let c = heardCache.get(obs);
+  if (!c || c.t !== ctx.time) heardCache.set(obs, (c = { t: ctx.time }));
+  return (c[array] ??= heardSources(obs, ctx, array === 'hull' ? sonarDepth(obs) : towedArrayDepth(obs)));
+}
 
 /** Hull arrays look out and down only to about 30°: a target steeper below the hull is in the blind cone. */
 const BLIND_TAN = Math.tan((30 * Math.PI) / 180);
@@ -382,13 +399,10 @@ function passive(obs: Ship, tgt: Ship, ctx: SensorContext, out: Detection[]): vo
   // Land and sills in between: an island is a wall, a sill lets only the sound near its crest over
   const adj = crewSonarDb(obs) - knuckleLoss(obs.pos, tgt.pos, ctx.knuckles) - ICE_MASK_DB * iceCover(ctx.env.met, tgt.pos) -
     terrainLossDb(ctx.env.seabed, tgt.pos, tgt.depth, obs.pos, sonarDepth(obs));
-  let cache = heardCache.get(obs);
-  if (!cache || cache.t !== ctx.time) heardCache.set(obs, (cache = { t: ctx.time, heard: heardSources(obs, ctx) }));
-  const heard = cache.heard;
 
   if (spec.hull.di > 0 && Math.abs(rel) < 180 - spec.hull.baffleHalfAngle && !belowHull(obs, tgt, range)) {
     const se = passiveSignalExcess(tgt, obs, range, 'hull', ctx.env, sonarDepth(obs), bottom) + fading(`${obs.id}|${tgt.id}|h`, ctx.time) +
-      ctx.rng.gauss(0, SE_FLUCTUATION) + adj - maskingLoss(obs, tgt.id, trueB, heard, 'hull', ctx.env) - domeQuenchDb(obs, ctx.env.seaState);
+      ctx.rng.gauss(0, SE_FLUCTUATION) + adj - maskingLoss(obs, tgt.id, trueB, heardBy(obs, ctx, 'hull'), 'hull', ctx.env) - domeQuenchDb(obs, ctx.env.seaState);
     if (se > 0 && !(domeDropoutP(obs, ctx.env.seaState) > 0 && ctx.rng.next() < domeDropoutP(obs, ctx.env.seaState))) {
       out.push({
         observerId: obs.id, targetId: tgt.id, sensor: 'hull', time: ctx.time,
@@ -398,22 +412,15 @@ function passive(obs: Ship, tgt: Ship, ctx: SensorContext, out: Detection[]): vo
   }
 
   if (towedArrayReady(obs, ctx.time)) {
-    const endfire = Math.abs(rel) < 20 || Math.abs(rel) > 160 ? 10 : 0;
     const se =
       passiveSignalExcess(tgt, obs, range, 'towed', ctx.env, Math.min(towedArrayDepth(obs), bottom - 10), bottom) -
-      endfire + (tonalTarget(tgt) ? TOWED_NB_GAIN_DB : 0) +
+      endfireDb(rel) + towedGainDb(tgt) +
       fading(`${obs.id}|${tgt.id}|t`, ctx.time) +
-      ctx.rng.gauss(0, SE_FLUCTUATION) + adj - maskingLoss(obs, tgt.id, trueB, heard, 'towed', ctx.env);
+      ctx.rng.gauss(0, SE_FLUCTUATION) + adj - maskingLoss(obs, tgt.id, trueB, heardBy(obs, ctx, 'towed'), 'towed', ctx.env);
     if (se > 0) {
-      // A line array measures only the angle to its axis: report starboard side first, port as mirror.
-      // Its error (fast and slow) grows toward endfire as 1 / sin θ
-      const k = towedErrorFactor(rel);
-      const measuredRel = Math.abs(rel + k * (ctx.rng.gauss(0, bearingSigma(se)) + biasOf(ctx, obs.id, tgt.id, 'towed')));
-      const b = wrap360(obs.heading + measuredRel);
-      const alt = wrap360(obs.heading - measuredRel);
       out.push({
         observerId: obs.id, targetId: tgt.id, sensor: 'towed', time: ctx.time,
-        bearing: b, bearingAlt: alt, se, evidence: shipEvidence(tgt, se, ctx, obs),
+        ...towedBearings(obs, tgt.id, rel, se, ctx), se, evidence: shipEvidence(tgt, se, ctx, obs),
       });
     }
   }
@@ -425,23 +432,41 @@ function shipEvidence(tgt: Ship, se: number, ctx: SensorContext, obs?: Ship): Ev
   return measureEvidence(sigKeyOf(tgt.cls), tgt.speed / KN, se, { cavitating: isCavitating(tgt), snorkel: isSnorkeling(tgt), closingMps }, ctx.rng);
 }
 
-/** Passive looks at torpedoes and other emitters (hull array only, no towed self-noise model needed). */
+/** What a line array reports for a true bearing: the angle to its axis only, starboard first and port as the mirror; its error grows toward endfire as 1 / sin θ. */
+function towedBearings(obs: Ship, tgtId: string, rel: number, se: number, ctx: SensorContext): { bearing: number; bearingAlt: number } {
+  const off = Math.abs(rel + towedErrorFactor(rel) * (ctx.rng.gauss(0, bearingSigma(se)) + biasOf(ctx, obs.id, tgtId, 'towed')));
+  return { bearing: wrap360(obs.heading + off), bearingAlt: wrap360(obs.heading - off) };
+}
+
+/** Loss of a line array toward its own axis (dB). */
+const endfireDb = (rel: number): number => (Math.abs(rel) < 20 || Math.abs(rel) > 160 ? 10 : 0);
+
+/** Passive looks at torpedoes and other emitters: hull array outside the baffles, and a settled towed array. */
 function passiveEmitters(obs: Ship, ctx: SensorContext, out: Detection[]): void {
   const spec = CLASSES[obs.cls];
-  if (spec.hull.di <= 0) return;
+  const towed = towedArrayReady(obs, ctx.time);
+  if (spec.hull.di <= 0 && !towed) return;
   for (const e of ctx.emitters ?? []) {
     if (e.ownerId === obs.id) continue;
     const range = distance(obs.pos, e.pos);
     const trueB = bearing(obs.pos, e.pos);
-    if (Math.abs(angleDiff(obs.heading, trueB)) >= 180 - spec.hull.baffleHalfAngle) continue;
-    const se = passiveExcessFrom(e.sl, e.depth, obs, range, 'hull', ctx.env) + ctx.rng.gauss(0, SE_FLUCTUATION) -
-      terrainLossDb(ctx.env.seabed, e.pos, e.depth, obs.pos, sonarDepth(obs)) - domeQuenchDb(obs, ctx.env.seaState);
-    if (se <= 0) continue;
-    out.push({
-      observerId: obs.id, targetId: e.id, sensor: 'hull', time: ctx.time,
-      bearing: noisyBearing(trueB, se, ctx.rng, biasOf(ctx, obs.id, e.id, 'hull')), se,
+    const rel = angleDiff(obs.heading, trueB);
+    const bottom = pathDepth(ctx.env.seabed, obs.pos, e.pos);
+    const land = terrainLossDb(ctx.env.seabed, e.pos, e.depth, obs.pos, sonarDepth(obs));
+    const heard = (se: number) => ({
+      observerId: obs.id, targetId: e.id, time: ctx.time, se,
       evidence: measureEvidence(e.sig, e.speedKn, se, { cavitating: true }, ctx.rng),
     });
+    if (spec.hull.di > 0 && Math.abs(rel) < 180 - spec.hull.baffleHalfAngle) {
+      const se = passiveExcessFrom(e.sl, e.depth, obs, range, 'hull', ctx.env, sonarDepth(obs), bottom) + ctx.rng.gauss(0, SE_FLUCTUATION) -
+        land - domeQuenchDb(obs, ctx.env.seaState);
+      if (se > 0) out.push({ sensor: 'hull', bearing: noisyBearing(trueB, se, ctx.rng, biasOf(ctx, obs.id, e.id, 'hull')), ...heard(se) });
+    }
+    if (towed) {
+      const se = passiveExcessFrom(e.sl, e.depth, obs, range, 'towed', ctx.env, Math.min(towedArrayDepth(obs), bottom - 10), bottom) +
+        ctx.rng.gauss(0, SE_FLUCTUATION) - land - endfireDb(rel);
+      if (se > 0) out.push({ sensor: 'towed', ...towedBearings(obs, e.id, rel, se, ctx), ...heard(se) });
+    }
   }
 }
 
@@ -461,8 +486,8 @@ function ping(pinger: Ship, ctx: SensorContext, out: Detection[]): void {
     const bottom = pathDepth(ctx.env.seabed, pinger.pos, tgt.pos);
     // Radial speed of the target toward the pinger (positive = closing): a CW echo with Doppler escapes reverberation
     const los = { x: (pinger.pos.x - tgt.pos.x) / Math.max(range, 1), y: (pinger.pos.y - tgt.pos.y) / Math.max(range, 1) };
-    const tv = headingVec(tgt.heading);
-    const closing = ((tv.x * los.x + tv.y * los.y) * tgt.speed) / KN;
+    const tv = shipVelocity(tgt);
+    const closing = (tv.x * los.x + tv.y * los.y) / KN;
     const se = activeSignalExcess(tgt, pinger, range, ctx.env, bottom, { lfm, closingKn: closing }) + ctx.rng.gauss(0, 2) -
       2 * knuckleLoss(pinger.pos, tgt.pos, ctx.knuckles) + crewSonarDb(pinger) - 2 * terrainLossDb(ctx.env.seabed, pinger.pos, sonarDepth(pinger), tgt.pos, tgt.depth) - quench;
     if (se > 0 && !lost && range <= scale && !inBaffles && !belowHull(pinger, tgt, range)) {
@@ -474,7 +499,7 @@ function ping(pinger: Ship, ctx: SensorContext, out: Detection[]): void {
       });
     }
     if (CLASSES[tgt.cls].hull.di > 0) {
-      const ie = pingInterceptExcess(pinger, tgt, range, ctx.env) - terrainLossDb(ctx.env.seabed, pinger.pos, sonarDepth(pinger), tgt.pos, tgt.depth);
+      const ie = pingInterceptExcess(pinger, tgt, range, ctx.env, bottom) - terrainLossDb(ctx.env.seabed, pinger.pos, sonarDepth(pinger), tgt.pos, tgt.depth);
       if (ie > 0) {
         out.push({
           observerId: tgt.id, targetId: pinger.id, sensor: 'intercept', time: ctx.time,

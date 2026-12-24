@@ -102,6 +102,36 @@ describe('FLASH order delivery', () => {
   });
 });
 
+describe('FLASH orders in a mixed side', () => {
+  /** The same worlds with a corvette beside the boat (east) or a boat beside the frigate (west). */
+  const mixed = (kind: OrderKind, team: 'west' | 'east', at: number) => {
+    const r = withOrder(kind, team, at, 2400, 20);
+    const boat = team === 'east' ? r.u : createShip({ id: 'uw', cls: 'ssw', name: 'UW', pos: { x: -20_000, y: 0 }, heading: 0, speedKn: 3, depth: 20, team });
+    const ship = team === 'west' ? r.f : createShip({ id: 'k', cls: 'kor', name: 'K', pos: { x: -20_000, y: 0 }, heading: 0, speedKn: 3, team });
+    r.w.ships.push(team === 'east' ? ship : boat);
+    boat.order.depth = 20;
+    return { w: r.w, boat, ship };
+  };
+
+  it('the patrol ship reads it at once, the boat with the broadcast', () => {
+    const { w, boat, ship } = mixed('sitrep', 'east', BROADCAST_FIRST_S);
+    run(w, BROADCAST_FIRST_S + 80);
+    const o = w.env.orders!.orders[0]!;
+    expect(o.readAt[ship.id]).toBeCloseTo(BROADCAST_FIRST_S, 0);
+    expect(o.readAt[boat.id]).toBeGreaterThanOrEqual(BROADCAST_FIRST_S + 60);
+  });
+
+  it('an order between two broadcasts reaches the boat with the next one, not the last', () => {
+    const { w, boat, ship } = mixed('search', 'west', BROADCAST_FIRST_S + 400);
+    run(w, BROADCAST_FIRST_S + 420);
+    const o = w.env.orders!.orders[0]!;
+    expect(o.readAt[ship.id]).toBeDefined();
+    expect(o.readAt[boat.id]).toBeUndefined();
+    run(w, BROADCAST_EVERY_S - 420 + 80);
+    expect(o.readAt[boat.id]).toBeGreaterThanOrEqual(BROADCAST_FIRST_S + BROADCAST_EVERY_S + 60);
+  });
+});
+
 describe('FLASH order checks', () => {
   it('radio silence: kept until the deadline is fulfilled, broken is missed', () => {
     const kept = withOrder('silence', 'west', 10, 300);

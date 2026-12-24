@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   PERISCOPE_DEPTH, createShip, createWorld, crewOf, fireTorpedo, installBoats, installWeapons, stepWorld, type Environment, type World,
+  restoreWorld, saveWorld,
 } from '../src/index.js';
 
 const env: Environment = { layerDepth: 0, layerLoss: 0, seaState: 2, light: 1 };
@@ -60,6 +61,15 @@ describe('crew simplifications (C16)', () => {
     expect(w.events.some((e) => e.kind === 'boat' && e.what === 'battle')).toBe(true);
     run(w, 1300);
     expect(crewOf(u).battle).toBe(false);
+  });
+
+  it('a restored match still stands them down', () => {
+    const { w } = world();
+    w.events.push({ kind: 'torpedo_alert', time: w.time, shipId: 'u', bearing: 90 });
+    run(w, 1);
+    const copy = restoreWorld(JSON.parse(JSON.stringify(saveWorld(w))));
+    run(copy, 1300);
+    expect(crewOf(copy.ships[0]!).battle).toBe(false);
   });
 
   it('battle stations the captain called himself stay', () => {

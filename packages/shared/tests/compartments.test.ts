@@ -127,6 +127,18 @@ describe('compartments: trim, list and sinking', () => {
     expect(blown.depth).toBeLessThan(60);
   });
 
+  it('a boat heavy with water that blows and surfaces is not lost by coming up', () => {
+    const s = ship('ssk', 15);
+    const w = createWorld([s], 1);
+    installBoats(w);
+    for (const x of compsOf(s)) x.flood = 0.38;
+    s.order.speedKn = 8;
+    expect(emergencyBlow(w, s)).toBe(true);
+    for (let i = 0; i < 600; i++) stepWorld(w);
+    expect(s.depth).toBeLessThan(1);
+    expect(s.alive).toBe(true);
+  });
+
   it('a submarine sinks when too much of her is flooded', () => {
     const s = ship('ssn', 80);
     for (const i of [0, 1, 2]) compsOf(s)[i]!.flood = 1;
