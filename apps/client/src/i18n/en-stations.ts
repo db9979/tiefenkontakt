@@ -83,7 +83,7 @@ export const EN_STATIONS: [string, string][] = [
     'Hull and towed array stacked. Stream the towed array (long = below the layer), let it settle after every course change. Tab “Active”: single ping, CW/LFM; “VDS/BT”: measure the layer, variable-depth sonar, mine avoidance.'],
   ['Kontakt wählen, dann „Rakete auf Ziel“ oder Rechtsklick auf die Karte und „U-Jagd-Rakete hierher“. Rohre, Werfer und Täuschkörper-Schleppe als Karten daneben.',
     'Select a contact, then “Rocket on target” or right-click the map and “ASW rocket here”. Tubes, thrower and towed decoy as cards beside it.'],
-  ['Radar findet aufgetauchte Boote und Masten. ESM-Peilungen erscheinen als rote Striche am Rand des Radarschirms und in der Liste. Daneben die Luftabwehr.',
+  ['Radar findet aufgetauchte Boote und Masten. ESM-Peilungen erscheinen als rote Striche am Rand des Radarschirms und in der Liste. Daneben die Flugabwehr.',
     'Radar finds surfaced boats and masts. ESM bearings show as red strokes on the rim of the radar screen and in the list. Air defence beside it.'],
   ['Rechtsklick auf die Karte oder Reiter „Hubschrauber“ in der OPZ (Fregatte): Bojen (Linie, Sperre, Kreis, Keil), Tauchsonar, MAD, Angriff; die Tiefe folgt der gemessenen Schicht. Start und Landung nur auf Flugkurs (Wind höchstens 30° vom Bug, Schiff ohne Drehung, bis Seegang 5): „FLUGKURS STEUERN“.',
     'Right-click the map or tab “Helicopter” in the CIC (frigate): buoys (line, barrier, circle, wedge), dipping sonar, MAD, attack; the depth follows the measured layer. Launch and recovery only on a flying course (wind at most 30° off the bow, ship not turning, up to sea state 5): “STEER FLYING COURSE”.'],

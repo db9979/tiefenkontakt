@@ -131,8 +131,10 @@ export function radarEsmStation(): Station {
       btnState(el.querySelector<HTMLElement>('#radar'), { on, tone: on ? 'warn' : undefined });
       el.querySelector('#rs')!.textContent = on ? `SENDET · ${RPM} U/MIN` : 'STANDBY';
       const emit = el.querySelector<HTMLElement>('#emit')!;
-      emit.textContent = on ? '● ABSTRAHLUNG' : '○ STILL';
-      emit.className = on ? 'red blink' : 'dim';
+      // The jammer is on the air like a radar
+      const heard = on || !!s.soft?.jam;
+      emit.textContent = heard ? '● ABSTRAHLUNG' : '○ STILL';
+      emit.className = heard ? 'red blink' : 'dim';
       const radar = s.contacts.filter((c) => c.via === 'own' && c.sensors.includes('radar') && s.time - c.lastSeen < 30);
       const friends = radar.filter((c) => s.friendlies.some((f) => {
         const v = headingVec(c.bearing);
@@ -143,8 +145,8 @@ export function radarEsmStation(): Station {
         <div class="row"><span class="dim">BEREICH / ANTENNE</span><span>${rangeNm} SM · ${RPM} U/MIN</span></div>
         <div class="row"><span class="dim">ECHOS</span><span>${radar.length} · DAVON EIGENE ${friends.length}</span></div>
         <div class="row"><span class="dim">SEEGANG-STÖRUNG</span><span>${['GERING', 'GERING', 'MÄSSIG', 'MÄSSIG', 'STARK', 'STARK', 'SEHR STARK'][s.env.seaState] ?? '—'}${s.env.rain ? ' · REGEN' : ''}</span></div>
-        <div class="row"><span class="dim">GEGNER-ESM HÖRT UNS</span><span class="${on ? 'amber' : 'dim'}">${on ? `BIS ${ESM_HEARS_NM} SM` : '—'}</span></div>
-        <div class="dim" style="margin-top:6px;line-height:1.5">${on ? `RADARWARNER DER U-BOOTE HÖREN UNS BIS ${ESM_HEARS_NM} SM. SCHNORCHEL UND SEHROHRE ZEIGT DAS RADAR NUR AUF KURZE DISTANZ.` : 'OHNE RADAR BLEIBT DIE FREGATTE STILL. KURZ EINSCHALTEN, LAGE AUFNEHMEN, WIEDER AUS.'}</div>`);
+        <div class="row"><span class="dim">GEGNER-ESM HÖRT UNS</span><span class="${heard ? 'amber' : 'dim'}">${heard ? `BIS ${ESM_HEARS_NM} SM` : '—'}</span></div>
+        <div class="dim" style="margin-top:6px;line-height:1.5">${on ? `RADARWARNER DER U-BOOTE HÖREN UNS BIS ${ESM_HEARS_NM} SM. SCHNORCHEL UND SEHROHRE ZEIGT DAS RADAR NUR AUF KURZE DISTANZ.` : heard ? 'DER STÖRSENDER STRAHLT WIE EIN RADAR: DER GEGNER KANN IHN ANPEILEN.' : 'OHNE RADAR BLEIBT DIE FREGATTE STILL. KURZ EINSCHALTEN, LAGE AUFNEHMEN, WIEDER AUS.'}</div>`);
       const esm = s.contacts.filter((c) => c.sensors.includes('esm')).sort((a, b) => b.lastSeen - a.lastSeen);
       const airEsm = (s.planes ?? []).filter((p) => p.via.includes('esm'));
       const airRows = airEsm.map((p) => esmRow('✈', p.bearing, 'JETZT', p.emitter, p.esmLvl, p.esmTrend, esmTone(p.emitter))).join('');

@@ -54,11 +54,12 @@ export const EN_STEPS: [string, string][] = [
   ['Radar einschalten, um aufgetauchte Boote und Masten zu finden. Es verrät das Schiff: der Gegner peilt es an.', 'Switch on the radar to find surfaced boats and masts. It gives the ship away: the enemy takes its bearing.'],
   ['Klick auf ein Echo wählt den Kontakt.', 'Clicking an echo selects the contact.'],
   ['ESM-Liste ansehen: Radar- und Funkpeilungen, auch als Striche am Rand des Radarschirms.', 'Check the ESM list: radar and radio bearings, also shown as marks at the edge of the radar screen.'],
-  ['Flugzeug im Anflug: in der Luftabwehr daneben das Ziel wählen.', 'Aircraft approaching: select the target in the air defence panel beside it.'],
+  ['Flugzeug im Anflug: in der Flugabwehr daneben das Ziel wählen. Gegen Seezielflugkörper dort „Düppel“ und „Störsender“.', 'Aircraft approaching: select the target in the air defence panel beside it. Against anti-ship missiles, use “Chaff” and “Jammer” there.'],
   ['Mit „Auf Meldung“ dorthin schwenken, wo der Ausguck etwas gesehen hat, oder ziehen und selbst suchen.', 'Swing to where the lookout saw something with “To report”, or drag and search yourself.'],
   ['Mit dem Fernglas nach Sehrohrfahnen, Schnorcheln und Torpedolaufbahnen suchen.', 'Search with the binoculars for periscope wakes, snorkels and torpedo tracks.'],
   ['Klasse zuweisen: „Erkennung“ öffnet das Erkennungsheft.', 'Assign the class: “Recognition” opens the recognition book.'],
   ['Nachts und bei Seegang ist kaum etwas zu sehen: dann mehr auf Sonar und Radar achten.', 'At night and in a seaway there is little to see: rely more on sonar and radar.'],
   ['Blatt', 'Blade'],
   ['Hubschrauber ▸', 'Helicopter ▸'],
+  ['DER STÖRSENDER STRAHLT WIE EIN RADAR: DER GEGNER KANN IHN ANPEILEN.', 'THE JAMMER IS ON THE AIR LIKE A RADAR: THE ENEMY CAN TAKE ITS BEARING.'],
 ];

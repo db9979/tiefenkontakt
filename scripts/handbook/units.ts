@@ -1,4 +1,4 @@
-import { BIO_KINDS, BIO_SOURCE, CLASSES, cavitationSpeedAt, createShip, EMITTERS, SAM_SPECS, SIGNATURES, SSM_SPECS, candidateNames, createLoadout, sourceLevel, type BioKind, type ClassId } from '@tk/shared';
+import { BIO_KINDS, BIO_SOURCE, CLASSES, cavitationSpeedAt, createShip, EMITTERS, SAM_SPECS, CHAFF_ROUNDS, SIGNATURES, SSM_SPECS, candidateNames, createLoadout, sourceLevel, type BioKind, type ClassId } from '@tk/shared';
 
 /**
  * Unit reference cards for the handbook, generated from the game's own class tables so the
@@ -30,7 +30,7 @@ const CARDS: Card[] = [
   },
   {
     cls: 'ffk', side: 'Ostpakt', role: 'Wachschiff im Rudel (gemischter Platz)',
-    text: 'Schnelles U-Jagd-Schiff mit Tiefensonar und Raketen, ohne Hubschrauber, laut (Gasturbinen). Es läuft dem Rudel voraus, bindet die Eskorte und jagt deren U-Boot. Dazu trägt es acht Seezielflugkörper (6–40 km): Sie fliegen dicht über dem Wasser, der Suchkopf öffnet 9 km vor dem Zielpunkt und nimmt das größte Echo im Kegel, auch ein neutrales Schiff. Eskorten mit Radar wehren mit Flugabwehrraketen ab, aus der Nähe mit den Geschützen. Höchstens eines pro Team; um die eigenen Boote gilt das Sperrgebiet.',
+    text: 'Schnelles U-Jagd-Schiff mit Tiefensonar und Raketen, ohne Hubschrauber, laut (Gasturbinen). Es läuft dem Rudel voraus, bindet die Eskorte und jagt deren U-Boot. Dazu trägt es acht Seezielflugkörper (6–40 km): Sie fliegen dicht über dem Wasser, der Suchkopf öffnet 9 km vor dem Zielpunkt und nimmt das größte Echo im Kegel, auch ein neutrales Schiff. Eskorten mit Radar wehren mit Flugabwehrraketen ab, aus der Nähe mit den Geschützen; Düppel und Störsender lenken sie ab (Kapitel 6). Höchstens eines pro Team; um die eigenen Boote gilt das Sperrgebiet.',
     tips: ['Laut und auffällig sein lohnt sich: Jede Eskorte, die dich jagt, fehlt am Konvoi.', 'Das Tiefensonar unter die Schicht senken und das Jagd-U-Boot des Westbunds suchen.', 'Die eigenen Boote sind still und meist unbekannt: Erst schießen, wenn der Kontakt sicher feindlich ist.', 'Flugkörper kurz mit Radar zielen und dann abschalten: Der Start und das Radar verraten das Schiff. Mehrere Runden kurz nacheinander überlasten die Abwehr.'],
   },
   {
@@ -108,6 +108,7 @@ export function unitCards(): string {
       l.mines ? `${l.mines} Minen` : '',
       SSM_SPECS[c.cls] ? `${SSM_SPECS[c.cls]!.magazine} Seezielflugkörper` : '',
       SAM_SPECS[c.cls] ? `${SAM_SPECS[c.cls]!.magazine} Flugabwehrraketen` : '',
+      CHAFF_ROUNDS[c.cls] ? `${CHAFF_ROUNDS[c.cls]} Düppelsalven` : '',
       l.rockets ? `${l.rockets} U-Jagd-Raketen` : '',
       l.depthCharges ? `${l.depthCharges} Werfersalven` : '',
       l.noisemakers ? `${l.noisemakers} Täuschkörper` : '',

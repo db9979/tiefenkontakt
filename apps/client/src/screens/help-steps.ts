@@ -55,7 +55,7 @@ export const STATION_STEPS: Record<StationId, readonly string[]> = {
     'Radar einschalten, um aufgetauchte Boote und Masten zu finden. Es verrät das Schiff: der Gegner peilt es an.',
     'Klick auf ein Echo wählt den Kontakt.',
     'ESM-Liste ansehen: Radar- und Funkpeilungen, auch als Striche am Rand des Radarschirms.',
-    'Flugzeug im Anflug: in der Luftabwehr daneben das Ziel wählen.',
+    'Flugzeug im Anflug: in der Flugabwehr daneben das Ziel wählen. Gegen Seezielflugkörper dort „Düppel“ und „Störsender“.',
   ],
   bruecke: [
     'Mit „Auf Meldung“ dorthin schwenken, wo der Ausguck etwas gesehen hat, oder ziehen und selbst suchen.',

@@ -50,6 +50,20 @@ Abschnitt dieser Datei und das Docker-Image `ghcr.io/db9979/tiefenkontakt:X.Y.Z`
 - Wechselt ein Kommandant die Seite, bekommt seine Besatzung eigene Schiffe. Volle Teams bleiben voll.
 - Siege ohne Gegner zählen nicht mehr für die Wertung. Eine neu gestartete Kampagnenmission umgeht den Abbruch nicht mehr.
 
+### Simulation
+- U-Boote: Ein schnorchelndes Boot ist auch bei 2 kn laut. Atom-U-Boote werden nie so leise wie ein Boot auf Batterie und
+  navigieren alle mit Trägheitsnavigation.
+- Torpedos sind langsam viel leiser und werden später gehört (25 kn auf etwa 4 km, 40 kn auf etwa 8 km).
+- Das Schleppsonar hört unter der Sprungschicht am Konvoilärm vorbei und peilt auch Torpedos.
+- Grundminen liegen nur bis 40 m Wassertiefe, tiefer sind sie verankert. Nach einer Wetterfront beruhigt sich die See wieder.
+- **Düppel und Störsender** für Geleitschiffe und Wachschiff gegen Seezielflugkörper (Tafel „Flugabwehr“).
+
+### KI und Balance
+- KI-Schiffe laufen nicht mehr auf Land auf und bleiben nicht mehr vor der Küste liegen.
+- KI-Geleit prüft vor jedem Schuss, ob neutrale Schiffe in der Nähe sind. U-Boote halten Abstand zum Grund und zum
+  eigenen Rudel. Den Konvoi kennt die KI nur mit dem Fehler der Luftaufklärung.
+- Startlinien im Schelfmeer und im Hafen neu abgestimmt.
+
 ### Bedienung und Anzeige
 - Zweite Partie im selben Fenster: Der Ton ist nicht mehr übersteuert, und nichts bleibt von der vorigen Partie stehen.
 - Ein Fehler in Ton, Ansagen oder einer Tafel hält das Lagebild nicht mehr an.

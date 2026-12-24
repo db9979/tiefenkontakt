@@ -129,7 +129,8 @@ export function airDefPanel(): { el: HTMLElement; update(): void } {
         const raid = !!s.ssm?.missiles.some((m) => !m.done && !m.team);
         ch.disabled = sk.left <= 0 || (sk.readyInS ?? 0) > 0;
         ch.textContent = sk.left <= 0 ? 'Keine Düppel mehr' : sk.readyInS ? `Düppel lädt ${sk.readyInS} s` : `Düppel · ${sk.left}`;
-        ch.classList.toggle('armed', raid && !ch.disabled);
+        ch.classList.toggle('primary', raid && !ch.disabled);
+        ch.classList.toggle('on', raid && !ch.disabled);
         const jam = q<HTMLButtonElement>('#ad-jam');
         jam.classList.toggle('on', !!sk.jam);
         jam.setAttribute('aria-pressed', String(!!sk.jam));
