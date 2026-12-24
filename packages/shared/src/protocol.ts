@@ -7,6 +7,7 @@ import type { DamageState, ShipSystem } from './damage.js';
 import type { CompartmentView, WreckView } from './compartments.js';
 import type { ClassChoice } from './signatures.js';
 import type { StationId } from './stations.js';
+import type { AimNote, ShipPicture } from './picture.js';
 
 /**
  * The AI's level (lobby and quick play: KI-STUFE). VETERAN keeps its old key 'schwer' so saved
@@ -79,10 +80,10 @@ export type ClientMsg =
   | { t: 'mad'; bearing: number; range: number }
   | { t: 'towed'; length: number }
   /** salvo: 1–4 torpedoes fanned about heading, spread degrees apart (default one). */
-  | { t: 'fire'; heading: number; enableAfter: number; mode: SeekerMode; searchDepth: number; speedKn: number; transitKn?: number; salvo?: number; spread?: number }
+  | { t: 'fire'; heading: number; enableAfter: number; mode: SeekerMode; searchDepth: number; speedKn: number; transitKn?: number; salvo?: number; spread?: number; aim?: AimNote }
   | { t: 'steer'; torpId: string; heading: number }
-  | { t: 'rocket'; bearing: number; range: number }
-  | { t: 'ssm'; bearing: number; range: number }
+  | { t: 'rocket'; bearing: number; range: number; aim?: AimNote }
+  | { t: 'ssm'; bearing: number; range: number; aim?: AimNote }
   | { t: 'dc'; depth: number }
   | { t: 'noisemaker' }
   /** Chaff salvo against anti-ship missiles (escorts). */
@@ -597,6 +598,8 @@ export interface Debrief {
   provisional?: boolean;
   /** How clear the result was: klar, knapp (close) or remis (a draw in all but the rules). */
   band?: 'klar' | 'knapp' | 'remis';
+  /** What each ship's crew held, by ship id (players' ships and their datalink mates; not in shared replays). */
+  picture?: Record<string, ShipPicture>;
 }
 
 export interface PlayerStats {

@@ -1,6 +1,7 @@
 import type { Debrief, PlayerSlot, Ship, World } from '@tk/shared';
 import type { Recorder } from './recorder.js';
 import { spectateView } from './match-io.js';
+import { cutPicture } from './picture.js';
 
 /**
  * After the own ship sank: go aboard a living teammate's ship as crew (every station can be
@@ -29,6 +30,11 @@ export function boardable(slots: PlayerSlot[], slot: PlayerSlot, shipOf: (player
 /** The debrief so far for a sunk player: truth cut off `delayS` ago (nothing to relay to the team), own figures included. */
 export function provisionalDebrief(recorder: Recorder, w: World, slots: PlayerSlot[], playerId: string, delayS: number): Debrief {
   const view = spectateView(recorder, w, slots, delayS);
-  const own = recorder.debrief(w, slots, { winner: 'west', reason: '' }).stats.filter((s) => s.playerId === playerId).map((s) => ({ ...s, won: false }));
-  return { ...view, stats: own, reason: 'Partie läuft noch', provisional: true };
+  const full = recorder.debrief(w, slots, { winner: 'west', reason: '' });
+  const own = full.stats.filter((s) => s.playerId === playerId).map((s) => ({ ...s, won: false }));
+  // What the own ship knew, up to the same moment as the truth
+  const slot = slots.find((s) => s.playerId === playerId);
+  const mates = new Set(w.ships.filter((s) => s.team === slot?.team).map((s) => s.id));
+  const picture = cutPicture(full.picture, `p_${slot?.crewOf ?? playerId}`, mates, w.time - delayS);
+  return { ...view, stats: own, picture, reason: 'Partie läuft noch', provisional: true };
 }

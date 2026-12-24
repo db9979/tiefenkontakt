@@ -495,6 +495,7 @@ export class Match {
     if (!map) this.classes.set(key, (map = new Map()));
     // Graded against the truth (server only); the players see it on this track alone
     this.recorder.ident(key, tid, choice === 'unknown' ? undefined : cls);
+    this.recorder.mark(w, ship.id, tid, label, choice, cls);
     setMark(map, markKey(bookOwner.id, local), choice, cls);
     return undefined;
   }

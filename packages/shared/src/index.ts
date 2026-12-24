@@ -69,3 +69,4 @@ export * from './range-predict.js';
 export * from './sea-acoustics.js';
 export * from './stations.js';
 export * from './ids.js';
+export * from './picture.js';
