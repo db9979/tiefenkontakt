@@ -15,8 +15,8 @@ const SUB_HOWTO: Record<SubStationId, string> = {
   zentrale: 'Der Platz des Kommandanten: Koppeltisch und Tiefenprofil (Klick = Tiefe), Kacheln für Tiefe, Trimm, Batterie und Schnorchel, die häufigsten Befehle (Sehrohrtiefe, unter die Schicht, Alarmtauchen, Ruhe im Boot, Schnorcheln), Navigation mit Echolot, Tiefenalarme und Minen.',
 };
 const FRIGATE_HOWTO: Record<FrigateStationId, string> = {
-  opz: 'Lagekarte mit allen Kontakten, darüber der Stand aller U-Jagd-Mittel. Rechtsklick vor den Konvoi, „Hubschrauber ▸“: Bojen legen, Tauchsonar, MAD. Reiter: Kontakte, Verband (Konvoi umleiten), Hubschrauber (Aufträge zum gewählten Kontakt).',
-  sonar: 'Rumpf- und Schleppsonar übereinander. Schleppsonar ausbringen (lang = unter der Sprungschicht), nach jeder Kursänderung stabilisieren. Reiter „Aktiv“: Einzelping, CW/LFM; „VDS/BT“: Sprungschicht messen, Tiefensonar, Minenmeiden.',
+  opz: 'Lagekarte mit allen Kontakten, darüber der Stand aller U-Jagd-Mittel. Rechtsklick vor den Konvoi, „Hubschrauber ▸“: Bojen legen, Tauchsonar, MAD. Rechts daneben alles zugleich: Kontakte, gewählter Kontakt, Verband (Konvoi umleiten), Hubschrauber (Aufträge, auch auf die Karte ziehbar).',
+  sonar: 'Rumpf- und Schleppsonar übereinander. Schleppsonar ausbringen (lang = unter der Sprungschicht), nach jeder Kursänderung stabilisieren. Reiter „Aktiv“: Einzelping, CW/LFM; „BT/Reichweite“: Sprungschicht messen, Tiefensonar, Minenmeiden.',
   waffen: 'Kontakt wählen, dann „Rakete auf Ziel“ oder Rechtsklick auf die Karte und „U-Jagd-Rakete hierher“. Rohre, Werfer und Täuschkörper-Schleppe als Karten daneben.',
   radar: 'Radar findet aufgetauchte Boote und Masten. ESM-Peilungen erscheinen als rote Striche am Rand des Radarschirms und in der Liste. Daneben die Flugabwehr.',
   bruecke: 'Ausguck und Fernglas: Sehrohr-Fahnen, Schnorchel und Torpedolaufbahnen mit eigenen Augen. Nachts und bei Seegang kaum Sicht.',
@@ -79,9 +79,9 @@ export function helpOverlay(submarine: boolean, station?: StationId): void {
     ${station ? stepsBlock(station) : ''}
     <h3>${coarsePointer() ? 'BEDIENUNG' : 'MAUS'}</h3>
     <table>
-      <tr><td>Karte</td><td>${touchText('Ziehen verschiebt, Rad oder + − zoomt, das Fadenkreuz zentriert. Linksklick wählt einen Kontakt. Rechtsklick öffnet Aktionen: Kurs, Waffen, TMA.')}</td></tr>
+      <tr><td>Karte</td><td>${touchText('Ziehen verschiebt, vom eigenen Schiff aus gezogen setzt es den Kurs; Hubschrauber und KI-Geleit lassen sich ebenso ziehen. Rad oder + − zoomt, das Fadenkreuz zentriert. Linksklick wählt einen Kontakt, Zeigen nennt seine Daten. Rechtsklick öffnet Aktionen: Kurs, Waffen, TMA.')}</td></tr>
       <tr><td>Kompass</td><td>Klicken oder ziehen setzt den Kurs. Gelb = befohlen, blau = aktuell.</td></tr>
-      <tr><td>Fahrt / Tiefe</td><td>Fahrt mit der Telegrafenleiste (links achteraus, rechts voraus) oder −1/+1 kn; Tiefe mit dem Schieberegler.</td></tr>
+      <tr><td>Fahrt / Tiefe</td><td>Fahrt mit dem Maschinentelegrafen (Hebel ziehen oder Mausrad) oder −1/+1 kn; Tiefe mit dem Schieberegler. Das Mausrad dreht auch Kompass, Drehknöpfe und Regler.</td></tr>
       <tr><td>Wasserfall / Radar</td><td>Klick auf eine Spur oder ein Echo wählt den Kontakt.</td></tr>
       <tr><td>Sehrohr</td><td>Waagrecht ziehen dreht das Sehrohr, Klick auf ein Schiff wählt es.</td></tr>
     </table>
@@ -104,7 +104,7 @@ export function helpOverlay(submarine: boolean, station?: StationId): void {
       <tr><td>Täuschkörper</td><td>Ein schwerer Torpedo durchläuft ihn, erkennt die Täuschung und sucht neu: abdrehen und Tiefe wechseln. Leichte U-Jagd-Torpedos verbrauchen sich daran.</td></tr>
       <tr><td>Abstrahlung</td><td>Schiffe sind von achtern am lautesten und von vorn am leisesten; querab gibt das stärkste Aktiv-Echo. Torpedos im toten Winkel achtern hört man erst spät.</td></tr>
       <tr><td>Transienten</td><td>Rohrfluten und Abschuss sind weit hörbar und warnen vor einem Schuss.</td></tr>
-      <tr><td>Hubschrauber</td><td>${touchText('Rechtsklick auf die Karte oder Reiter „Hubschrauber“ in der OPZ (Fregatte): Bojen (Linie, Sperre, Kreis, Keil), Tauchsonar, MAD, Angriff; die Tiefe folgt der gemessenen Schicht. Start und Landung nur auf Flugkurs (Wind höchstens 30° vom Bug, Schiff ohne Drehung, bis Seegang 5): „FLUGKURS STEUERN“.')}</td></tr>
+      <tr><td>Hubschrauber</td><td>${touchText('Rechtsklick auf die Karte oder Feld „Hubschrauber“ in der OPZ (Auftragsknopf auf die Karte ziehen): Bojen (Linie, Sperre, Kreis, Keil), Tauchsonar, MAD, Angriff; die Tiefe folgt der gemessenen Schicht. Start und Landung nur auf Flugkurs (Wind höchstens 30° vom Bug, Schiff ohne Drehung, bis Seegang 5): „FLUGKURS STEUERN“.')}</td></tr>
       <tr><td>Schäden</td><td>Treffer beschädigen Antrieb, Sonar, Waffen und verursachen Wassereinbruch. Klick in der Schadensabwehr legt die Reparatur-Priorität fest.</td></tr>
       <tr><td>Besatzung</td><td>In der Lobby bei einem Teamkameraden „Mitfahren“: ihr bedient gemeinsam ein Schiff.</td></tr>
       <tr><td>KI</td><td>Ein Team ohne Spieler wird von der KI übernommen; du kannst also allein spielen.</td></tr>

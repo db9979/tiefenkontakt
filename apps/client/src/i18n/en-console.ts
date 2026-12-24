@@ -30,11 +30,12 @@ export const EN_CONSOLE: [string, string][] = [
   ['Sonarbojen: an Bord + im Magazin', 'Sonobuoys: on board + in the magazine'],
   ['Ziel: gewählter Kontakt oder ein Punkt auf der Karte (Rechtsklick)', 'Target: the selected contact or a point on the chart (right-click)'],
   ['SPUR IM WASSERFALL ODER ZEILE DER KONTAKTLISTE ANKLICKEN', 'CLICK A TRACE IN THE WATERFALL OR A LINE OF THE CONTACT LIST'],
+  ['Schicht nicht gemessen: Bathythermograph werfen (Sonar · BT/Reichweite)', 'Layer not measured: drop a bathythermograph (Sonar · BT/Range)'],
   // Hover card and right-click menu
   ['KURS / FAHRT', 'COURSE / SPEED'], ['GEHALTEN', 'HELD'], ['MELDUNG', 'REPORT'], ['Klasse zuweisen ▸', 'Assign class ▸'], ['Auf der Karte zeigen', 'Show on the chart'],
 ];
 export const EN_CONSOLE_RULES: [RegExp, string][] = [
   [/^Taste (\d+) · Rechtsklick: eigener Bildschirm$/, 'Key $1 · right-click: a monitor of its own'],
-  [/^VOR (\d+) S$/, '$1 S AGO'], [/^VOR (\d+)$/, '$1 AGO'], [/^LFZ (.+)$/, 'ACFT $1'], [/^KURS (\d+)°$/, 'COURSE $1°'],
+  [/^VOR (\d+) S$/, '$1 S AGO'], [/^VOR (\d+)$/, '$1 AGO'], [/^LFZ (.+)$/, 'ACFT $1'], [/^NEUER KURS (\d+)°$/, 'NEW COURSE $1°'],
   [/^Kurs auf (.+) \((.+)°\)$/, 'Course to $1 ($2°)'], [/^Zeitraffer (\d+)×$/, 'Fast-forward $1×'], [/^Zeitraffer 0–10$/, 'Fast-forward 0–10'],
 ];

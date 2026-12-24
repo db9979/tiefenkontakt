@@ -28,23 +28,23 @@ html:not([data-theme='light']) body:not(.noroom):not(.redlight) :is(.game, .seco
 }
 
 /* Control room: rigged for red */
-:is(.game, .second)[data-room='zentrale'] { --lamp: rgba(190, 40, 24, 0.34); --bg: #120504; --panel: #130807; --panel2: #1e0d0a; --key: #291310; --line: #37191a; --line2: #552a23;
+html:not([data-theme='light']) body:not(.noroom):not(.redlight) :is(.game, .second)[data-room='zentrale'] { --lamp: rgba(190, 40, 24, 0.34); --bg: #120504; --panel: #130807; --panel2: #1e0d0a; --key: #291310; --line: #37191a; --line2: #552a23;
   --g: #e39a78; --g2: #f3d6c6; --dim: #b0897a; --screw: #6b4238; --track: #2a1310; --well: #170907; }
 /* Sonar rooms: dimmed, amber-green lamps over the screens */
-:is(.game, .second):is([data-room='horch'], [data-room='sonar']) { --lamp: rgba(170, 150, 40, 0.16); --bg: #070803; --panel: #0a0c06; --panel2: #12150a; --key: #1a1e0e; --line: #262b15; --line2: #3f4622;
+html:not([data-theme='light']) body:not(.noroom):not(.redlight) :is(.game, .second):is([data-room='horch'], [data-room='sonar']) { --lamp: rgba(170, 150, 40, 0.16); --bg: #070803; --panel: #0a0c06; --panel2: #12150a; --key: #1a1e0e; --line: #262b15; --line2: #3f4622;
   --g: #b4c95e; --g2: #dfe6b4; --dim: #939a6c; --screw: #585e38; --track: #1d210f; --well: #0c0f06; }
 /* Operations room and weapons: blue light under the ceiling */
-:is(.game, .second):is([data-room='opz'], [data-room='waffen'], [data-room='karte']) { --lamp: rgba(40, 100, 190, 0.28); --bg: #03070d; --panel: #070d14; --panel2: #0c1520; --key: #122030; --line: #17293b; --line2: #294258;
+html:not([data-theme='light']) body:not(.noroom):not(.redlight) :is(.game, .second):is([data-room='opz'], [data-room='waffen'], [data-room='karte']) { --lamp: rgba(40, 100, 190, 0.28); --bg: #03070d; --panel: #070d14; --panel2: #0c1520; --key: #122030; --line: #17293b; --line2: #294258;
   --g: #62bfce; --g2: #bfe2ea; --dim: #7c9baa; --screw: #42586a; --track: #102132; --well: #081019; }
 /* Radar room: orange plot lamps */
-:is(.game, .second)[data-room='radar'] { --lamp: rgba(190, 110, 30, 0.18); --bg: #090603; --panel: #0e0b07; --panel2: #18120b; --key: #211a10; --line: #30261a; --line2: #4c3d29;
+html:not([data-theme='light']) body:not(.noroom):not(.redlight) :is(.game, .second)[data-room='radar'] { --lamp: rgba(190, 110, 30, 0.18); --bg: #090603; --panel: #0e0b07; --panel2: #18120b; --key: #211a10; --line: #30261a; --line2: #4c3d29;
   --g: #d6b06c; --g2: #ecdcbc; --dim: #a39070; --screw: #665540; --track: #241b10; --well: #110d07; }
 /* Fire control keeps the console green. Bridge and periscope: what falls in from outside */
-:is(.game, .second)[data-room='feuerleitung'] { --lamp: rgba(60, 140, 110, 0.14); --panel2: #0c1311; --key: #111b18; --screw: #42504c; }
-:is(.game, .second):is([data-room='bruecke'], [data-room='sehrohr']) { --lamp: rgba(120, 60, 40, 0.16); --bg: #040607; --panel: #090c0e; --panel2: #0f1417; --key: #151c20; --line: #1e272b; --line2: #334046;
+html:not([data-theme='light']) body:not(.noroom):not(.redlight) :is(.game, .second)[data-room='feuerleitung'] { --lamp: rgba(60, 140, 110, 0.14); --panel2: #0c1311; --key: #111b18; --screw: #42504c; }
+html:not([data-theme='light']) body:not(.noroom):not(.redlight) :is(.game, .second):is([data-room='bruecke'], [data-room='sehrohr']) { --lamp: rgba(120, 60, 40, 0.16); --bg: #040607; --panel: #090c0e; --panel2: #0f1417; --key: #151c20; --line: #1e272b; --line2: #334046;
   --g: #8dbac0; --g2: #cfdfe2; --dim: #81959a; --screw: #4a585c; --track: #17201f; --well: #0a0e10; }
-:is(.game, .second)[data-room='bruecke'][data-light='dusk'] { --lamp: rgba(200, 140, 110, 0.32); --bg: #14191d; --panel: #13191d; --panel2: #1e272c; --key: #26323a; --line: #2f3c43; --line2: #47575f; --dim: #97abb0; }
-:is(.game, .second)[data-room='bruecke'][data-light='day'] { --lamp: rgba(205, 225, 235, 0.55); --bg: #46545b; --panel: #1f292e; --panel2: #2f3c43; --key: #3a4951; --line: #42525a; --line2: #60727b;
+html:not([data-theme='light']) body:not(.noroom):not(.redlight) :is(.game, .second)[data-room='bruecke'][data-light='dusk'] { --lamp: rgba(200, 140, 110, 0.32); --bg: #14191d; --panel: #13191d; --panel2: #1e272c; --key: #26323a; --line: #2f3c43; --line2: #47575f; --dim: #97abb0; }
+html:not([data-theme='light']) body:not(.noroom):not(.redlight) :is(.game, .second)[data-room='bruecke'][data-light='day'] { --lamp: rgba(205, 225, 235, 0.55); --bg: #46545b; --panel: #1f292e; --panel2: #2f3c43; --key: #3a4951; --line: #42525a; --line2: #60727b;
   --g: #a8d8dc; --g2: #eef6f7; --dim: #b1c3c8; --screw: #8b9ca3; --track: #35434a; --well: #1b2428; }
 html:not([data-theme='light']) body:not(.noroom):not(.redlight) .game[data-room='bruecke'] > .topbar { background: var(--panel); border-radius: 4px; box-shadow: 0 0 0 4px var(--panel); }
 html:not([data-theme='light']) body:not(.noroom):not(.redlight) .game[data-room] .assist { background: var(--panel); }

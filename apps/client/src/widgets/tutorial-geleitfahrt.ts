@@ -36,7 +36,7 @@ export const FIRST_ESCORT_STEPS: Lesson & { sequential: true } = {
     {
       station: 'opz', where: 'Sonarboje', target: '#plot',
       do: 'Rechtsklick in die Karte etwa 2 SM vor das eigene Schiff (Richtung Osten), dann „Hubschrauber ▸“ und „Bojenlinie hier“.',
-      why: 'Der Bordhubschrauber legt die Bojen quer vor den Konvoi; sie hören dort, wo er gleich hinfährt. Er startet nach 2 Minuten Startvorbereitung, wenn das Schiff eine Minute ruhig auf Flugkurs liegt (Wind höchstens 30° vom Bug). Meldet das Flugdeck „FLUGKURS NÖTIG“: Reiter „Hubschrauber“, „FLUGKURS STEUERN“.',
+      why: 'Der Bordhubschrauber legt die Bojen quer vor den Konvoi; sie hören dort, wo er gleich hinfährt. Er startet nach 2 Minuten Startvorbereitung, wenn das Schiff eine Minute ruhig auf Flugkurs liegt (Wind höchstens 30° vom Bug). Meldet das Flugdeck „FLUGKURS NÖTIG“: Feld „Hubschrauber“, „FLUGKURS STEUERN“.',
       done: (s) => (s.air?.buoys.length ?? 0) > 0,
     },
     {
@@ -46,14 +46,14 @@ export const FIRST_ESCORT_STEPS: Lesson & { sequential: true } = {
       done: () => !!store.selectedContact(),
     },
     {
-      station: 'sonar', where: 'Klassifizieren', target: '[data-ptab="ana"]',
-      do: 'Reiter „Analyse“: LOFAR-Grundton und DEMON-Linien markieren, dann „U-Boot“.',
+      station: 'sonar', where: 'Klassifizieren', target: '#ana',
+      do: 'In den Bildern daneben LOFAR-Grundton und DEMON-Linien markieren, dann „U-Boot“.',
       why: 'Die Klassenbibliothek vergleicht die Linien. Ein langsamer Kontakt ohne die tiefen Linien eines Frachters ist ein U-Boot.',
       done: (s) => !!sub(s),
     },
     {
-      station: 'opz', where: 'Konvoi warnen', target: '[data-ptab="group"]',
-      do: 'Reiter „Verband“, Feld „Konvoi umleiten“: den Konvoi vom U-Boot weg versetzen.',
+      station: 'opz', where: 'Konvoi warnen', target: '#group-slot',
+      do: 'Feld „Verband“, Zeile „Umleiten“: den Konvoi vom U-Boot weg versetzen.',
       why: 'Das U-Boot steht vor dem Geleitzug. Steht es nördlich, also an Backbord des Konvois: „2 ▶“. Alternativ eine Funkmeldung an den Konvoi (Reiter „Funk“).',
       done: (s) => (s.own.convoyOffset ?? 0) !== 0 || s.radio.some((r) => r.from === s.own.name),
     },
@@ -65,7 +65,7 @@ export const FIRST_ESCORT_STEPS: Lesson & { sequential: true } = {
     },
     {
       station: 'waffen', where: 'Rakete', target: '#rocket',
-      do: 'Den U-Boot-Kontakt wählen und „Rakete auf Ziel“.',
+      do: 'Den U-Boot-Kontakt wählen und „Rakete auf Ziel“: der erste Druck öffnet die Schutzkappe, der zweite schießt.',
       why: 'Sie zielt auf die frische Ortung (nicht älter als 45 s, sonst erneut pingen). Flugzeit 5 s plus 1 s je 300 m, auf 5 SM also etwa 35 s.',
       done: (s) => s.own.loadout.rockets < ROCKETS,
     },

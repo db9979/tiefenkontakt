@@ -516,7 +516,7 @@ export class Plot {
     ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(m.x, m.y); ctx.stroke();
     ctx.beginPath(); ctx.arc(m.x, m.y, 5, 0, 7); ctx.stroke();
     const dist = chartDist(distance(s.own, wp), !CLASSES[s.own.cls].submarine);
-    chartLabel(ctx, d.kind === 'course' ? `KURS ${deg3(trueDeg(bearing(s.own, wp)))}°` : `${d.name} · ${dist}`, m.x + 12, m.y - 10, 24);
+    chartLabel(ctx, d.kind === 'course' ? `NEUER KURS ${deg3(trueDeg(bearing(s.own, wp)))}°` : `${d.name} · ${dist}`, m.x + 12, m.y - 10, 24);
     ctx.restore();
   }
 

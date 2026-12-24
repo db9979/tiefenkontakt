@@ -121,7 +121,7 @@ body.phone-view .langbtn { display: none; }
 .tg-case { fill: #0b1311; stroke: #3a4a45; }
 .tg [data-tel] { cursor: pointer; }
 .tg [data-tel] > path { fill: #101c19; stroke: #2f413b; }
-.tg [data-tel] > text { fill: var(--g2); font: 600 10.5px var(--mono, ui-monospace, Menlo, monospace); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.tg [data-tel] > text { fill: #cfe9df; font: 600 10.5px var(--mono, ui-monospace, Menlo, monospace); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .tg .ast > text { fill: #fac775; }
 .tg [data-tel]:hover > path { fill: #1a2f29; }
 .tg [data-tel]:focus-visible { outline: none; }
@@ -166,7 +166,7 @@ body.nocaps button.capped::before { display: none; }
 .zc-half { display: flex; flex-direction: column; gap: var(--gap, 8px); min-width: 0; min-height: 0; }
 .zc-half:last-child { flex: 1; }
 .zc-half > .panel, .zc-half > .tiles { margin: 0; }
-@media (max-height: 860px) {
+@media (max-height: 940px) {
   .st.two.sub-central { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.4fr); }
   .sub-central .zc-right { flex-direction: row !important; }
   .sub-central .zc-half { flex: 1 1 0; }
@@ -188,3 +188,8 @@ body.nocaps button.capped::before { display: none; }
   .opz-side .panel { padding-top: 3px; padding-bottom: 3px; }
   .opz-cmd .hp-tasks > button { min-height: 22px; }
 }
+
+/* The drawn switch shows on and off: its written tag goes where the word would be cut */
+@media (max-width: 1499px) { .st-col button.sw { letter-spacing: 0; padding-left: 5px; padding-right: 5px; } .st-col button.sw::before { margin-right: 5px; } }
+@media (max-width: 1350px) { .st-col button.sw:is([data-bst='AN'], [data-bst='AUS'], [data-bst='ON'], [data-bst='OFF'])::after { display: none; } .st-col button.sw { font-size: var(--fs-cap); } }
+#alarms .row, #alarms > div { padding-top: 1px; padding-bottom: 1px; }

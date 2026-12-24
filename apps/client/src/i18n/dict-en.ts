@@ -33,6 +33,6 @@ export const dict = new Map<string, string>([...EN_STOPS, ...EN_PLOT, ...CAPITAL
 export const canvasDict = new Map<string, string>(EN_CANVAS);
 export const PHRASES = [...EN_WIDGETS_PHRASES, ...EN_STATIONS_PHRASES, ...EN_ESCORT_PHRASES, ...EN_HELO_PHRASES, ...EN_WEAPONS_PHRASES, ...EN_PACING_PHRASES, ...EN_RECOG_PHRASES, ...EN_RANGE_PHRASES, ...EN_RANKS_PHRASES, ...EN_DAMAGE_PHRASES, ...EN_UX_PHRASES, ...EN_PHRASES, ...EN_MORE_PHRASES];
 /** Rules for whole texts, tried before the phrases. */
-export const RULES: Rule[] = [...EN_CONSOLE_RULES, ...EN_PLOT_RULES, ...EN_SCREENS_RULES, ...EN_SERVER_RULES, ...EN_RADIO_RULES, ...EN_PLACES_RULES];
+export const RULES: Rule[] = [...EN_PLOT_RULES, ...EN_SCREENS_RULES, ...EN_SERVER_RULES, ...EN_RADIO_RULES, ...EN_PLACES_RULES, ...EN_CONSOLE_RULES];
 export const RADIO_RULES: Rule[] = EN_RADIO_RULES;
 export const IN_ROW = EN_IN_ROW;

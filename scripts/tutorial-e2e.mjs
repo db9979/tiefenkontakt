@@ -123,6 +123,13 @@ async function untilDone(tab, lesson, n, timeoutMs, what) {
 
 const station = (tab, re) => tab.click('#tabs button', re);
 /** Open a tab of a tabbed station panel (Horchraum, Sonar, OPZ): contacts, analysis, active, group … */
+/** A weapon button under its safety cover: the first press opens it, the second fires. */
+const fireButton = async (tab, sel) => {
+  await tab.click(sel);
+  await waitFor(`${sel} uncapped`, () => tab.ev(`document.querySelector('${sel}').classList.contains('uncapped')`), 5000);
+  await sleep(300);
+  await tab.click(sel);
+};
 const paneTab = async (tab, id) => {
   await tab.click(`#station [data-ptab="${id}"]`);
   await sleep(300);
@@ -178,7 +185,7 @@ async function torpedoShot(tab, early) {
   const en = Number(await tab.ev(`document.querySelector('#t-en').value`));
   if (early) await tab.ev(`(() => { const f = document.querySelector('#t-en'); f.value = String(Math.max(500, Math.round(Number(f.value) / 2 / 250) * 250)); return true; })()`);
   const n = await tab.ev(`__tk.store.snap.own.loadout.tubes.filter((t) => t.loaded).length`);
-  await tab.click('#fire');
+  await fireButton(tab, '#fire');
   // A guarded FEUER (weak solution: "GÜTE UNTER 50 % – NOCHMAL") wants a second press within 3 s, as the lesson says
   await sleep(800);
   const guard = await tab.ev(`(() => { const b = document.querySelector('#fire'); return b.dataset.guard ? b.dataset.bst ?? '?' : ''; })()`);
@@ -308,13 +315,11 @@ async function geleitfahrt(tab) {
   await untilDone(tab, L, 5, 20_000, `contact ${label} selected`);
   // The contact list re-renders while clicking: make sure the class goes to the contact we found
   await tab.ev(`__tk.store.selected = ${JSON.stringify(label)}; true`);
-  await paneTab(tab, 'ana');
   await tab.click('#station [data-cls="submarine"]');
   await untilDone(tab, L, 6, 20_000, 'classified as submarine');
   const wrong = await tab.ev(`__tk.store.snap.contacts.filter((c) => c.assigned === 'submarine' && c.label !== ${JSON.stringify(label)}).map((c) => c.label)`);
   if (wrong.length) throw new Error(`classified the wrong contact (${wrong.join(', ')} instead of ${label})`);
   await station(tab, /OPZ/);
-  await paneTab(tab, 'group');
   await tab.click('[data-detour="3704"]');
   await untilDone(tab, L, 7, 20_000, 'convoy diverted');
   await station(tab, /Sonar/);
@@ -324,7 +329,7 @@ async function geleitfahrt(tab) {
   await untilDone(tab, L, 8, 20_000, 'range from the LFM ping');
   await station(tab, /Waffen/);
   await waitFor('sub selected', () => tab.ev(`__tk.store.selectedContact()?.assigned === 'submarine' || (__tk.store.selected = __tk.store.snap.contacts.find((c) => c.assigned === 'submarine')?.label, false)`), 10_000);
-  await tab.click('#rocket');
+  await fireButton(tab, '#rocket');
   await untilDone(tab, L, 9, 20_000, 'ASW rocket away');
   // The lightweight can miss: the lesson says to ping again and fire another rocket
   for (let shot = 1; ; shot++) {
@@ -342,7 +347,7 @@ async function geleitfahrt(tab) {
     await pingUntil(tab, () => tab.ev(`(() => { const s = __tk.store.snap; const c = s.contacts.find((x) => x.assigned === 'submarine'); return !!c && c.sensors.includes('active') && c.range !== undefined && s.time - c.lastSeen < 10; })()`), 'fresh ping fix');
     await station(tab, /Waffen/);
     await waitFor('sub selected', () => tab.ev(`__tk.store.selectedContact()?.assigned === 'submarine' || (__tk.store.selected = __tk.store.snap.contacts.find((c) => c.assigned === 'submarine')?.label, false)`), 10_000);
-    await tab.click('#rocket');
+    await fireButton(tab, '#rocket');
     await waitFor('rocket away', () => tab.ev(`__tk.store.snap.own.loadout.rockets < ${rockets}`), 20_000);
   }
   log(L, '✓ 10 hit');

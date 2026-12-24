@@ -74,8 +74,8 @@ export const FIRST_PATROL_STEPS: Lesson & { sequential: true } = {
     },
     {
       station: 'feuerleitung', where: 'Torpedo', target: '#calc',
-      do: 'Mast einfahren, „Lösung übernehmen“, dann „Feuer“.',
-      why: '„Lösung übernehmen“ programmiert Schusskurs und Suchkopf-Distanz aus der Lösung. Zeigt FEUER „GÜTE UNTER 50 % – NOCHMAL“, ist die Lösung schwach: noch einmal drücken oder erst nachbessern.',
+      do: 'Mast einfahren, „Lösung übernehmen“, dann „Feuer“: der erste Druck öffnet die Schutzkappe, der zweite schießt.',
+      why: '„Lösung übernehmen“ programmiert Schusskurs und Suchkopf-Distanz aus der Lösung. Zeigt FEUER „GÜTE UNTER 50 % – NOCHMAL“, ist die Lösung schwach: trotzdem weiterdrücken oder erst nachbessern.',
       done: (s) => s.torpedoes.length > 0,
     },
     {

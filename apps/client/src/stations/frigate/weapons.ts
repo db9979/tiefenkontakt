@@ -153,7 +153,7 @@ export function weaponsStation(): Station {
       const tdep = q('#tdep');
       setHtml(tdep, s.env.layerDepth ? `${above} / ${below} M` : s.env.noLayer ? `${above} / ${below} M · KEINE SCHICHT` : `${above} / ${below} M · <span class="amber">OHNE BT</span>`);
       tdep.title = s.env.layerDepth ? `Über und unter der gemessenen Schicht (${s.env.layerDepth} m)` : s.env.noLayer ? 'Hier keine Sprungschicht: das Wasser ist bis zum Grund durchmischt'
-        : 'Schicht nicht gemessen: Bathythermograph werfen (Sonar · VDS/BT)';
+        : 'Schicht nicht gemessen: Bathythermograph werfen (Sonar · BT/Reichweite)';
       // Mortar: is the target in the field the salvo covers (400–800 m, within a few degrees of the bow)?
       const rel = a ? Math.abs(angleDiff(s.own.heading, a.bearing)) : undefined;
       const inField = a && rel !== undefined && rel < 8 && a.range >= MORTAR_MIN - 40 && a.range <= MORTAR_MAX + 40;
