@@ -43,6 +43,13 @@ const TEMPLATES: Record<ClassId, Omit<Loadout, 'tubes'> & { tubeCount: number }>
   ffv: { heavy: 0, light: 10, rockets: 8, depthCharges: 6, noisemakers: 0, tubeCount: 6, reloadTime: 900, towedDecoy: false, xbt: 8 },
   ssa: { heavy: 8, light: 0, rockets: 0, depthCharges: 0, noisemakers: 6, tubeCount: 4, reloadTime: 120, towedDecoy: false, xbt: 0, mines: 4 },
   fischer: NONE, tanker: NONE, container: NONE, faehre: NONE, schlepper: NONE, yacht: NONE,
+  kreuz: NONE, forsch: NONE, kuemo: NONE, eisbr: NONE, aor: NONE, trp: NONE, msc: NONE, srv: NONE, agi: NONE,
+  // Adams type: ASROC box and two triple tubes, no mortar
+  ddg: { heavy: 0, light: 6, rockets: 8, depthCharges: 0, noisemakers: 0, tubeCount: 6, reloadTime: 900, towedDecoy: false, xbt: 6 },
+  // Charlie type: missiles (antiship.ts) and a small torpedo load for self-defence and stragglers
+  ssg: { heavy: 6, light: 0, rockets: 0, depthCharges: 0, noisemakers: 6, tubeCount: 4, reloadTime: 120, towedDecoy: false, xbt: 0 },
+  // Midget: two tubes, nothing to reload, two mines
+  ssd: { heavy: 2, light: 0, rockets: 0, depthCharges: 0, noisemakers: 2, tubeCount: 2, reloadTime: 600, towedDecoy: false, xbt: 0, mines: 2 },
   ffg: { heavy: 0, light: 8, rockets: 8, depthCharges: 6, noisemakers: 0, tubeCount: 6, reloadTime: 900, towedDecoy: false, xbt: 8 },
   merchant: { heavy: 0, light: 0, rockets: 0, depthCharges: 0, noisemakers: 0, tubeCount: 0, reloadTime: 0, towedDecoy: false, xbt: 0 },
 };

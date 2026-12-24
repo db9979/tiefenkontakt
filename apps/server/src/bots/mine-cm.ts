@@ -11,7 +11,7 @@ import {
   setConvoyOffset,
   type Ship,
   type Vec2,
-  type World,
+  type World, isCargo,
 } from '@tk/shared';
 
 /**
@@ -132,7 +132,7 @@ export function detourDecision(inp: DetourInput): number | undefined {
 export function leadDetour(w: World, team: 'west' | 'east', ai: Ship[]): void {
   const c = w.convoy;
   const lead = [...ai].sort((a, b) => a.id.localeCompare(b.id))[0];
-  if (!c || !lead || !w.ships.some((s) => s.alive && s.cls === 'merchant' && s.team === team)) return;
+  if (!c || !lead || !w.ships.some((s) => s.alive && isCargo(s.cls) && s.team === team)) return;
   const legTo = c.waypoints[c.wpIndex];
   const legFrom = c.waypoints[c.wpIndex - 1] ?? c.origin ?? c.guide;
   if (!legTo) return;

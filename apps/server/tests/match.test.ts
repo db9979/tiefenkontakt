@@ -1,3 +1,4 @@
+import { isCargo } from '@tk/shared';
 import { describe, expect, it } from 'vitest';
 import { SEA_TIME_FACTOR, type ServerMsg, type Snapshot } from '@tk/shared';
 import { parseClientMsg } from '../src/input.js';
@@ -67,7 +68,7 @@ describe('match lifecycle', () => {
   it('surface ships see the convoy over datalink', () => {
     const { m, west } = setup();
     for (let i = 0; i < 20; i++) m.tick();
-    expect(lastSnap(west)!.friendlies.filter((f) => f.cls === 'merchant')).toHaveLength(8);
+    expect(lastSnap(west)!.friendlies.filter((f) => isCargo(f.cls))).toHaveLength(8);
   });
 
   it('submarine radio needs the mast and is DF-able by the escort', () => {
@@ -436,7 +437,7 @@ describe('new missions', () => {
     const harbor = buildScenario(slots, { ...DEFAULT_SETTINGS, mission: 'hafen' }, 3);
     expect(harbor.ships.filter((s) => s.cls === 'merchant').every((s) => s.order.speedKn === 0)).toBe(true);
     const own = buildScenario(slots, { ...DEFAULT_SETTINGS, mission: 'eigene', merchants: 4, custom: { convoyKn: 12, seabed: 'schelf', subFrac: 0.3 } }, 3);
-    expect(own.ships.filter((s) => s.cls === 'merchant')).toHaveLength(4);
+    expect(own.ships.filter((s) => isCargo(s.cls))).toHaveLength(4);
     expect(own.convoy?.baseSpeedKn).toBe(12);
     expect(own.env.seabed?.kind).toBe('schelf');
   });

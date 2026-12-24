@@ -71,6 +71,7 @@ const TURBINE: Partial<Record<ClassId, { from: number; max: number; hz: number; 
   ffk: { from: 0, max: 28, hz: 1000, k: 1 },
   kor: { from: 18, max: 30, hz: 1250, k: 1 },
   ffv: { from: 0, max: 28, hz: 520, k: 0.45 },
+  ddg: { from: 0, max: 33, hz: 560, k: 0.5 },
 };
 export function turbine(cls: ClassId, kn: number, alive = true): { level: number; hz: number } {
   const t = TURBINE[cls];

@@ -35,8 +35,9 @@ import {
   SEA_TIME_FACTOR,
   startBatteryPct,
   REFERENCE_SEA_S,
-  seaMinutesFor,
+  seaMinutesFor, isCargo,
 } from '@tk/shared';
+import { rollSupport, supportShips, valueName, valueSlot } from './support.js';
 import { loadBathymetry } from './bathy-load.js';
 import type { LessonId } from './lessons.js';
 import { rollVariation, type LobbyChoice, type Variation } from './variation.js';
@@ -124,6 +125,8 @@ export interface ScenarioSettings {
   merchants: number;
   /** Fill a team without players with AI captains. */
   fillBots: boolean;
+  /** Supporting units of both sides, computer only (support.ts). */
+  support?: boolean;
   botSkill: 'leicht' | 'normal' | 'schwer';
   weather: 'wechselhaft' | 'stabil' | 'zufall';
   /** Season of the match: unset or zufall = a month drawn from the seed. */
@@ -146,7 +149,7 @@ export interface ScenarioSettings {
 }
 
 /** layerDepth 0 = random per match (80-170 m); nobody knows it until measured. */
-export const DEFAULT_SETTINGS: ScenarioSettings = { mission: 'groenland', timeOfDay: 'tag', timeScale: 1, layerDepth: 0, seaState: 3, timeLimitMin: 40, merchants: 8, fillBots: true, botSkill: 'normal', weather: 'wechselhaft', variation: 'leicht' };
+export const DEFAULT_SETTINGS: ScenarioSettings = { mission: 'groenland', timeOfDay: 'tag', timeScale: 1, layerDepth: 0, seaState: 3, timeLimitMin: 40, merchants: 8, fillBots: true, support: true, botSkill: 'normal', weather: 'wechselhaft', variation: 'leicht' };
 
 /** Minutes at sea of a match: fixed at the start, else the lobby's real minutes × time scale. */
 export function seaMinutes(s: ScenarioSettings): number {
@@ -254,13 +257,15 @@ export function buildScenario(slots: PlayerSlot[], settings: ScenarioSettings, s
   // A faster or slower convoy gets a longer or shorter passage: the time under the boats stays the same
   const route = routeLength(settings) * (convoyKn / baseKn);
   const merchants: Ship[] = [];
+  const extra = rollSupport(settings, seed);
   const nMerchants = mission === 'duell' || mission === 'meerenge' ? 0 : settings.merchants;
   const tod: TimeOfDay = settings.timeOfDay === 'zufall' ? 'tag' : settings.timeOfDay;
   const sp = v.spacing;
   for (let i = 0; i < nMerchants; i++) {
     const anchored = mission === 'hafen';
+    const value = extra.value && i === valueSlot(nMerchants) ? extra.value : undefined;
     const m = createShip({
-      id: `m${i + 1}`, cls: 'merchant', name: `Frachter ${i + 1}`,
+      id: `m${i + 1}`, cls: value ?? 'merchant', name: value ? valueName(value) : `Frachter ${i + 1}`,
       pos: anchored ? { x: ((i % 4) - 1.5) * 600, y: 3000 + Math.floor(i / 4) * 700 } : { x: ((i % 3) - 1) * sp, y: -Math.floor(i / 3) * sp },
       heading: 0, speedKn: anchored ? 0 : convoyKn,
     });
@@ -301,6 +306,8 @@ export function buildScenario(slots: PlayerSlot[], settings: ScenarioSettings, s
       speedKn: surface ? 12 : 4, depth: surface ? undefined : 80,
     }));
   });
+
+  ships.push(...supportShips(extra.units, { route, packY: route * (custom ? custom.subFrac : g.subFrac), spread: MISSIONS[mission].subSpread * g.spread, convoyKn }, seed));
 
   // Sea area: the lobby's choice if the mission can be played there, else its home area
   const region: RegionId = settings.area && areasFor(mission).includes(settings.area) ? settings.area
@@ -343,10 +350,10 @@ export function buildScenario(slots: PlayerSlot[], settings: ScenarioSettings, s
   // AI crews steer clear of shoals on their own (players get the navigator's warnings)
   for (const p of [...west, ...east]) if (p.bot) { const sh = ships.find((x) => x.playerId === p.playerId); if (sh) sh.autoNav = sh.ai = true; }
   // On the real coasts a start position may fall on land or in the shallows: move it to the nearest water deep enough
-  for (const s of ships) s.pos = toWater(w.env.seabed, s.pos, CLASSES[s.cls].submarine ? 45 : s.cls === 'merchant' ? 14 : 10);
+  for (const s of ships) s.pos = toWater(w.env.seabed, s.pos, CLASSES[s.cls].submarine ? 45 : isCargo(s.cls) ? 14 : 10);
   // Subs start safely above the bottom in shallow missions
   for (const s of ships) {
-    if (s.depth > 10 && s.cls !== 'merchant') {
+    if (CLASSES[s.cls].submarine) {
       const bottom = depthAt(w.env.seabed, s.pos.x, s.pos.y);
       s.depth = s.order.depth = Math.max(18, Math.min(s.depth, bottom - 30));
     }

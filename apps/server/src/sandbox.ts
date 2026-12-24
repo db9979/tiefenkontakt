@@ -1,6 +1,6 @@
 import {
   CLASSES, KN, NEUTRAL_CLASSES, createLoadout, createShip, depthAt, headingVec, isConvoyShip,
-  type ClassId, type SandboxClientMsg, type ServerMsg, type TruthView, type World,
+  type ClassId, type SandboxClientMsg, type ServerMsg, type TruthView, type World, isCargo,
 } from '@tk/shared';
 import type { Conn, Match } from './match.js';
 
@@ -130,7 +130,7 @@ export class SandboxHub {
     const neutral = (NEUTRAL_CLASSES as readonly string[]).includes(cls);
     const enemy = own.team === 'west' ? 'east' : 'west';
     // Spawned merchants sail on their own (neutral), not in the convoy formation
-    const team = neutral || cls === 'merchant' ? 'neutral' : enemy;
+    const team = neutral || isCargo(cls) ? 'neutral' : enemy;
     const bottom = w.env.seabed ? depthAt(w.env.seabed, pos.x, pos.y) : 3000;
     const depth = spec.submarine ? Math.max(18, Math.min(msg.depth ?? 60, spec.maxDepth, bottom - 25)) : undefined;
     const ship = createShip({

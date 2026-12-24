@@ -1,5 +1,5 @@
 import { sideId } from './ids.js';
-import { CLASSES, isEscort, type Team } from './classes.js';
+import { CLASSES, type Team, isCargo, huntsMines } from './classes.js';
 import type { Ship } from './entities.js';
 import { KN, angleDiff, bearing, clamp, distance, headingVec, wrap360, type Vec2 } from './math.js';
 import { depthAt } from './seabed.js';
@@ -66,6 +66,8 @@ export function minesLeft(w: World, s: Ship): number {
 
 /** Influence radius (m): a big hull's magnetic and acoustic signature reaches further. */
 export function triggerRadius(s: Ship): number {
+  // A minehunter is built without steel: she has to pass right over one
+  if (s.cls === 'msc') return 12;
   return clamp(30 + 12 * Math.log10(Math.max(10, CLASSES[s.cls].tonnage) / 100), 25, 90);
 }
 
@@ -105,7 +107,7 @@ export function layMine(w: World, s: Ship): true | string {
 
 /** Range at which an escort's mine-avoidance sonar finds this mine (0 = not now). */
 export function mineDetectRange(w: World, s: Ship, m: Mine): number {
-  if (!s.alive || !isEscort(s.cls)) return 0;
+  if (!s.alive || !huntsMines(s.cls)) return 0;
   const kn = s.speed / KN;
   const hf = s.mineAvoid && kn <= MINE_AVOID_MAX_KN;
   if (!hf && !s.activeSonar) return 0;
@@ -149,7 +151,7 @@ export function mineSystem(w: World, dt: number): void {
   if (st.detectAccum < 1) return;
   st.detectAccum = 0;
   for (const s of w.ships) {
-    if (!s.alive || !(s.activeSonar || s.mineAvoid) || !isEscort(s.cls)) continue;
+    if (!s.alive || !(s.activeSonar || s.mineAvoid) || !huntsMines(s.cls)) continue;
     for (const m of st.mines) {
       if (m.known.includes(s.team)) continue;
       const d = distance(s.pos, m.pos);
@@ -161,7 +163,7 @@ export function mineSystem(w: World, dt: number): void {
   }
   // The convoy is routed around the mines its escorts know of
   if (w.convoy) {
-    const team = w.ships.find((s) => s.cls === 'merchant')?.team;
+    const team = w.ships.find((s) => isCargo(s.cls) && s.team !== 'neutral')?.team;
     w.convoy.hazards = team ? knownMines(w, team) : [];
   }
 }

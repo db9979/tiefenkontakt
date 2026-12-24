@@ -1,4 +1,4 @@
-import { CLASSES, KN, MINE_LAY_MAX_KN, MINE_MAX_WATER, MINE_MIN_WATER, angleDiff, depthAt, headingVec, layMine, minesLeft, targetPosAt, wrap360, bearing as bearingTo, type ContactTrack, type Ship, type World } from '@tk/shared';
+import { CLASSES, KN, MINE_LAY_MAX_KN, MINE_MAX_WATER, MINE_MIN_WATER, angleDiff, depthAt, headingVec, layMine, minesLeft, targetPosAt, wrap360, bearing as bearingTo, type ContactTrack, type Ship, type World, isCargo } from '@tk/shared';
 import { STRAIT_GUARD_Y } from '../scenario.js';
 import { commandFix } from './convoy-estimate.js';
 import { maxSafeDepth, solveFor, type BotMemory } from './common.js';
@@ -69,7 +69,7 @@ function learnLine(w: World, m: BotMemory, me: Ship, target?: ContactTrack): voi
   // to her on the plot. An own fix lies on a column already
   let col = 0;
   if (!fix) {
-    const team = w.ships.filter((x) => x.alive && x.cls === 'merchant' && x.team !== 'neutral');
+    const team = w.ships.filter((x) => x.alive && isCargo(x.cls) && x.team !== 'neutral');
     if (!team.length) return;
     const ahead = headingVec(c.guideHeading);
     const mine = (me.pos.x - origin.x) * v.y - (me.pos.y - origin.y) * v.x;

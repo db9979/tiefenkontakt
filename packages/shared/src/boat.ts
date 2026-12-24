@@ -1,6 +1,6 @@
 import { currentAt } from './currents.js';
 import { stepFixes } from './navfix.js';
-import { CLASSES, isNuclear } from './classes.js';
+import { CLASSES, isNuclear, isCargo } from './classes.js';
 import { BAD_CO2, BAD_O2, airOf, crewOf } from './crew.js';
 import { PERISCOPE_DEPTH, mastRaised, type Ship } from './entities.js';
 import { MAST_MAX_KN, isSnorkeling } from './kinematics.js';
@@ -115,7 +115,7 @@ function reactToEvents(w: World): void {
     // An alarm (torpedo in the water, a hit) sends the crew to battle stations on its own
     if ((e.kind === 'torpedo_alert' || e.kind === 'hit') && e.shipId) {
       const s = w.ships.find((x) => x.id === e.shipId);
-      if (s?.alive && s.cls !== 'merchant' && s.team !== 'neutral') {
+      if (s?.alive && !isCargo(s.cls) && s.team !== 'neutral') {
         const c = crewOf(s);
         if (!c.battle) {
           c.battle = true;
@@ -128,7 +128,7 @@ function reactToEvents(w: World): void {
     if (e.kind !== 'sunk') continue;
     const victim = w.ships.find((x) => x.id === e.shipId);
     for (const s of w.ships) {
-      if (!s.alive || s.cls === 'merchant' || !victim) continue;
+      if (!s.alive || isCargo(s.cls) || !victim) continue;
       const c = crewOf(s);
       if (e.byId === s.id) c.morale = Math.min(1, c.morale + 0.12);
       else if (victim.team === s.team) c.morale = Math.max(0, c.morale - 0.06);
@@ -342,7 +342,7 @@ export function boatSystem(w: World, dt: number): void {
   stepAntiShip(w, dt);
   stepChaff(w);
   for (const s of w.ships) {
-    if (!s.alive || s.cls === 'merchant' || s.team === 'neutral') continue;
+    if (!s.alive || isCargo(s.cls) || s.team === 'neutral') continue;
     stepCrew(w, s, dt);
     stepAir(w, s, dt);
     stepNav(w, s, dt);
@@ -358,7 +358,7 @@ export function installBoats(w: World): void {
   if (!w.systems.includes(boatSystem)) w.systems.push(boatSystem);
   cursor.set(w, w.events.length);
   for (const s of w.ships) {
-    if (!CLASSES[s.cls].submarine || s.cls === 'merchant') continue;
+    if (!CLASSES[s.cls].submarine) continue;
     // Last fix about half an hour before the action
     s.lastFixAt ??= w.time - 1800;
     s.navSigma ??= 60 + 1800 * 0.25 * KN * (isNuclear(s.cls) ? 0.3 : 1);

@@ -1,4 +1,4 @@
-import { PERISCOPE_DEPTH, KN, MAST_MAX_KN, distance, fireSalvo, headingVec, wrap360, type ContactTrack, type Ship, type World } from '@tk/shared';
+import { PERISCOPE_DEPTH, KN, MAST_MAX_KN, distance, fireSalvo, headingVec, wrap360, type ContactTrack, type Ship, type World, isConvoyShip } from '@tk/shared';
 import { HARBOUR_ANCHORAGE } from '../scenario.js';
 import { neutralsKnown, runLimit, runTraffic, shotFouled } from './clearance.js';
 import { SKILL, isNeutral, traceShot, voted, type BotMemory, type BotSkill } from './common.js';
@@ -12,7 +12,7 @@ import { PEEK_LOOK_S } from './sub.js';
  * its own contact book (periscope, radar: with range), the centre of what it plotted. Never truth.
  */
 function anchorageOf(w: World, m: BotMemory, s: Ship): { x: number; y: number } | undefined {
-  if (!w.ships.some((x) => x.cls === 'merchant')) return undefined;
+  if (!w.ships.some(isConvoyShip)) return undefined;
   const held = anchored(w, m, s, 1800);
   if (!held.length) return HARBOUR_ANCHORAGE;
   const ps = held.map((t) => plotted(m, s, t));

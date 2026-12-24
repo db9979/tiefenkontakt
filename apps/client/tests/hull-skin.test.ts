@@ -11,7 +11,7 @@ const { mastTop } = await import('../src/widgets/sea3d/hull-size.js');
 const { SplitImage } = await import('../src/widgets/split-image.js');
 const { ownMaterial } = await import('../src/widgets/sea3d/model-life.js');
 
-const SHIPS: ClassId[] = ['ffg', 'ffv', 'ffk', 'kor', 'merchant', 'tanker', 'container', 'faehre', 'fischer', 'schlepper', 'yacht'];
+const SHIPS: ClassId[] = ['ffg', 'ffv', 'ffk', 'kor', 'merchant', 'tanker', 'container', 'faehre', 'fischer', 'schlepper', 'yacht', 'ddg', 'aor', 'trp', 'msc', 'srv', 'agi', 'kreuz', 'forsch', 'kuemo', 'eisbr'];
 
 describe('ship models', () => {
   it.each(SHIPS)('%s: a wash along her waterline, finite and close to the hull', (cls) => {

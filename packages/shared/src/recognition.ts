@@ -36,11 +36,23 @@ export const RECOG: Record<ClassId, RecogEntry> = {
   faehre: { length: 150, beam: 27.6, mast: 31, group: 'neutral', cues: 'Hoher kastenförmiger Aufbau über fast die ganze Länge, viele Fensterreihen, Heckklappe' },
   fischer: { length: 42, beam: 11.2, mast: 17, group: 'neutral', cues: 'Klein, Aufbau vorn, Heckaufschleppe und Galgen achtern, Masten mit Ladegeschirr' },
   schlepper: { length: 35, beam: 12.2, mast: 14, group: 'neutral', cues: 'Kurz und breit, hoher Aufbau vorn, langes flaches Achterdeck mit Schlepphaken' },
+  ddg: { length: 133, beam: 16.3, mast: 30, group: 'warship', cues: 'Zwei Schornsteine, zwei einzelne Geschütztürme (vorn und achtern), Doppelarmstarter auf dem Achterdeck, kein Hangar' },
+  msc: { length: 47, beam: 9.8, mast: 16, group: 'warship', cues: 'Klein, heller Holzrumpf, hoher Bug, Aufbau vorn, großes freies Arbeitsdeck mit Kabeltrommel und Kränen achtern' },
+  srv: { length: 68, beam: 14.3, mast: 22, group: 'warship', cues: 'Weißer, breiter Rumpf, kastiger Aufbau vorn, große Winde für die Schleppantenne auf dem Achterdeck, sehr langsam' },
+  agi: { length: 54, beam: 10.1, mast: 20, group: 'warship', cues: 'Sieht aus wie ein Trawler, aber Antennen, Kugelhauben und Rahmenpeiler an beiden Masten; kein Netz, kein Galgen' },
+  aor: { length: 180, beam: 27.5, mast: 29, group: 'convoy', cues: 'Groß und grau, mehrere Querportale mit Schläuchen über dem Deck, Aufbau und Hubschrauberdeck achtern' },
+  trp: { length: 160, beam: 23.6, mast: 30, group: 'convoy', cues: 'Grauer Fahrgastdampfer: langer Aufbau mittschiffs, ein breiter Schornstein, Rettungsboote in langer Reihe' },
+  ssg: { length: 97, beam: 13.6, mast: 10, group: 'submarine', cues: 'Hoher, breiter Bug mit Klappen der Flugkörperrohre, langer niedriger Turm vor der Mitte, einfaches Seitenruder ohne Gondel' },
+  ssd: { length: 29, beam: 4.6, mast: 5, group: 'submarine', cues: 'Winzig, glatter Rumpf, kleiner Turm mittschiffs, Schraube in einem Ring' },
+  kreuz: { length: 190, beam: 30.4, mast: 37, group: 'neutral', cues: 'Ganz weiß, viele Decks mit Balkonen und Rettungsbooten, breiter Schornstein achtern, hell erleuchtet bei Nacht' },
+  forsch: { length: 85, beam: 16.2, mast: 26, group: 'neutral', cues: 'Weiße Aufbauten vorn, A-Rahmen am Heck, Kran und Container auf dem Arbeitsdeck, viele Antennen' },
+  kuemo: { length: 72, beam: 12.1, mast: 15, group: 'neutral', cues: 'Klein und niedrig, ein langer Laderaum, Brückenhaus ganz achtern' },
+  eisbr: { length: 122, beam: 25.9, mast: 32, group: 'neutral', cues: 'Schwarzer, sehr breiter Rumpf mit schräg weichendem Bug, hoher orangefarbener oder heller Aufbau, Hubschrauberdeck achtern' },
   yacht: { length: 13, beam: 4.2, mast: 17, group: 'neutral', cues: 'Winzig, ein Mast mit Segeln, kaum Freibord' },
 };
 
 /** Surfaced submarines: hull depth below the waterline as built in the models (m). */
-const SUB_DRAUGHT: Partial<Record<ClassId, number>> = { ssw: 6.1, ssn: 7.8, ssk: 6.6, ssa: 4.1, ssc: 5.1 };
+const SUB_DRAUGHT: Partial<Record<ClassId, number>> = { ssw: 6.1, ssn: 7.8, ssk: 6.6, ssa: 4.1, ssc: 5.1, ssg: 7.2, ssd: 3.4 };
 
 /** Draught below the waterline (m): the class draught, for surfaced submarines the model's hull depth. */
 export function recogDraught(cls: ClassId): number {
@@ -64,6 +76,18 @@ export const CONFUSION: Record<ClassId, [ClassId, string][]> = {
   faehre: [['container', 'Containerschiff: offene Stapel, Brücke achtern'], ['merchant', 'Frachter: kleiner, Ladebäume, niedriger Aufbau']],
   fischer: [['schlepper', 'Schlepper: kürzer und breiter, Schlepphaken, kein Galgen'], ['kor', 'Korvette: länger und flacher, Waffen vorn und achtern']],
   schlepper: [['fischer', 'Trawler: länger, Galgen und Heckaufschleppe achtern']],
+  ddg: [['ffg', 'F-12: ein Schornstein, Hangar und Landedeck achtern'], ['ffk', 'Wachschiff: beide Türme achtern, schräge Vierfachstarter mittschiffs']],
+  msc: [['fischer', 'Trawler: Galgen und Netztrommel, dunkler Rumpf'], ['kor', 'Korvette: länger und niedriger, Werfer auf der Back']],
+  srv: [['forsch', 'Forschungsschiff: A-Rahmen und Kran am Heck, fährt schneller'], ['schlepper', 'Schlepper: halb so lang, tiefes Achterdeck']],
+  agi: [['fischer', 'Trawler: Netz und Galgen, nur ein Radar, keine Antennenhauben'], ['forsch', 'Forschungsschiff: weiß, A-Rahmen am Heck']],
+  aor: [['tanker', 'Tanker: keine Portale, viel länger und flacher'], ['merchant', 'Frachter: kürzer, Luken und Ladebäume statt Schlauchportalen']],
+  trp: [['kreuz', 'Kreuzfahrtschiff: weiß, Schornstein achtern, bei Nacht hell'], ['faehre', 'Fähre: Kastenaufbau über die ganze Länge, Heckklappe']],
+  ssg: [['ssn', 'Projekt 9: runder Bug, Gondel auf dem Seitenruder'], ['ssk', 'Projekt 4: viel kürzer, Turm mittschiffs']],
+  ssd: [['ssc', 'Projekt 2: fast doppelt so lang, höherer schmaler Turm']],
+  kreuz: [['faehre', 'Fähre: kürzer, Heckklappe, kaum Rettungsboote'], ['trp', 'Truppentransporter: grau, Schornstein mittschiffs']],
+  forsch: [['srv', 'Horchschiff: kastiger, große Winde, fährt nur 3–5 kn'], ['fischer', 'Trawler: halb so lang, Netzgeschirr']],
+  kuemo: [['merchant', 'Frachter: fast doppelt so lang, mehrere Luken mit Ladegeschirr'], ['fischer', 'Trawler: Aufbau vorn, Galgen achtern']],
+  eisbr: [['aor', 'Versorger: länger, Schlauchportale über dem Deck'], ['faehre', 'Fähre: hoher Kasten mit Fensterreihen, gerader Bug']],
   yacht: [['ssc', 'Küsten-U-Boot: kein Mast mit Segeln, nur ein niedriger Turm'], ['fischer', 'Trawler: viel größer, Aufbau und Ladegeschirr statt Segel']],
 };
 
@@ -84,11 +108,23 @@ export const THREAT_HINT: Record<ClassId, string> = {
   faehre: 'Neutral, viele Menschen an Bord – auf keinen Fall angreifen.',
   fischer: 'Neutral – nicht angreifen. Lärm und Netze: ein gutes Versteck für ein U-Boot in der Nähe.',
   schlepper: 'Neutral – nicht angreifen. Laut je Knoten, leicht für ein Kriegsschiff gehalten.',
+  ddg: 'Starkes Bugsonar und Raketen gegen U-Boote, aber kein Schleppsonar und kein Hubschrauber – seine toten Winkel achteraus nutzen.',
+  msc: 'Unbewaffnet gegen U-Boote. Wo er vorausfährt, sind eigene Minen bald bekannt.',
+  srv: 'Hört mit seinem langen Schleppsonar sehr weit und meldet Peilungen an die Sicherung – leise bleiben oder ausschalten.',
+  agi: 'Unbewaffnet, meldet aber den Konvoi an das Rudel, solange er Fühlung hält.',
+  aor: 'Der wertvollste Rumpf im Konvoi: viel Tonnage, braucht zwei schwere Treffer.',
+  trp: 'Hunderte Menschen an Bord – nach einem Treffer bindet die Rettung die Sicherung.',
+  ssg: 'Schießt getaucht Flugkörper aus 8 bis 40 km – Täuschkörper bereithalten und Radar an, sobald der Start gehört wird.',
+  ssd: 'Lauert im flachen Wasser, kaum zu hören; nur zwei Torpedos und langsam.',
+  kreuz: 'Neutral, Hunderte Menschen an Bord – auf keinen Fall angreifen.',
+  forsch: 'Neutral – nicht angreifen. Leise für seine Größe, stoppt oft für Messungen.',
+  kuemo: 'Neutral – nicht angreifen. Laut für seine Größe, fährt dicht unter der Küste.',
+  eisbr: 'Neutral – nicht angreifen. Sehr laut: drei Schrauben überdecken alles in der Nähe.',
   yacht: 'Neutral und harmlos – nicht angreifen.',
 };
 
 /** Order of the book: escorts, convoy, boats (surfaced), neutral traffic. */
-export const RECOG_ORDER: ClassId[] = ['ffg', 'ffv', 'kor', 'ffk', 'merchant', 'ssw', 'ssn', 'ssk', 'ssa', 'ssc', 'tanker', 'container', 'faehre', 'fischer', 'schlepper', 'yacht'];
+export const RECOG_ORDER: ClassId[] = ['ffg', 'ffv', 'kor', 'ddg', 'ffk', 'msc', 'srv', 'agi', 'merchant', 'aor', 'trp', 'ssw', 'ssn', 'ssg', 'ssk', 'ssa', 'ssc', 'ssd', 'tanker', 'container', 'kreuz', 'faehre', 'eisbr', 'forsch', 'kuemo', 'fischer', 'schlepper', 'yacht'];
 
 /** The coarse classification a precise class stands for (as the sonar buttons use it). */
 export function choiceOfClass(cls: ClassId): ClassChoice {

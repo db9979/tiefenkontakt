@@ -1,4 +1,4 @@
-import { CLASSES } from './classes.js';
+import { CLASSES, isCargo } from './classes.js';
 import type { World } from './world.js';
 
 /**
@@ -29,7 +29,7 @@ export function stepLights(w: World): void {
     }
     if (s.team === 'neutral') s.lights = true;
     else if (CLASSES[s.cls].submarine) s.lights = false;
-    else if (s.cls === 'merchant') s.lights = !alarm;
+    else if (isCargo(s.cls)) s.lights = !alarm;
     else s.lights = !alarm && !s.activeSonar && !s.crew?.battle;
   }
 }

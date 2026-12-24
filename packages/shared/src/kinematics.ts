@@ -21,7 +21,7 @@ export interface SeaWay {
  * gives up 8 % of her top speed per sea state above 3 dead into the sea (SS6: about 23 of 30 kn),
  * a corvette 12 %; beam and following seas cost nothing here. Waves run with the wind.
  */
-export const HEAD_SEA_LOSS: Partial<Record<ClassId, number>> = { ffg: 0.08, ffv: 0.08, ffk: 0.08, kor: 0.12 };
+export const HEAD_SEA_LOSS: Partial<Record<ClassId, number>> = { ffg: 0.08, ffv: 0.08, ffk: 0.08, kor: 0.12, ddg: 0.08 };
 export function headSeaFactor(cls: ClassId, heading: number, sea?: SeaWay): number {
   const k = HEAD_SEA_LOSS[cls];
   if (!k || !sea?.wind || !isEscort(cls)) return 1;

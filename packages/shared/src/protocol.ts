@@ -1,6 +1,6 @@
 import type { Season } from './climate.js';
 import type { RegionId } from './regions.js';
-import type { ClassId, NeutralClass, Team } from './classes.js';
+import type { ClassId, NeutralClass, Team, PlayableId } from './classes.js';
 import type { VoiceClientMsg, VoiceServerMsg } from './voice.js';
 import type { ContactTrack } from './contacts.js';
 import type { DamageState, ShipSystem } from './damage.js';
@@ -75,7 +75,7 @@ export type ClientMsg =
   | { t: 'pause'; on: boolean }
   | { t: 'join'; matchId: string; team: Exclude<Team, 'neutral'> }
   | { t: 'leave' }
-  | { t: 'pick_class'; cls: Exclude<ClassId, 'merchant' | NeutralClass> }
+  | { t: 'pick_class'; cls: PlayableId }
   | { t: 'ready'; ready: boolean }
   | { t: 'order'; heading?: number; speedKn?: number; depth?: number } | { t: 'route'; wps?: import('./route.js').Waypoint[]; idx?: number; active?: boolean }
   /** silent = "Ruhe im Boot", battle = Gefechtsstationen, buoyant = Schleppantenne (receive-only). */
@@ -171,6 +171,8 @@ export type ClientMsg =
     seaState?: number;
     timeLimitMin?: number; timeScale?: number;
     fillBots?: boolean;
+    /** Supporting units of both sides (destroyer, tanker, missile boat, trawler …), computer only. */
+    support?: boolean;
     botSkill?: AiLevel;
     weather?: 'wechselhaft' | 'stabil' | 'zufall';
     season?: Season | 'zufall';
@@ -223,7 +225,7 @@ export interface PlayerSlot {
   playerId: string;
   callsign: string;
   team: Exclude<Team, 'neutral'>;
-  cls: Exclude<ClassId, 'merchant' | NeutralClass>;
+  cls: PlayableId;
   ready: boolean;
   /** AI captain filling an empty team. */
   bot?: boolean;
@@ -274,6 +276,7 @@ export interface MatchLobby extends MatchSummary {
     timeLimitMin: number;
     merchants: number;
     fillBots: boolean;
+    support?: boolean;
     botSkill: AiLevel;
     /** Not listed; joined only through an invite link. */
     private?: boolean;
@@ -590,6 +593,7 @@ export interface MatchSetup {
     timeLimitMin: number;
     merchants: number;
     fillBots: boolean;
+    support?: boolean;
     botSkill: AiLevel;
     custom?: CustomMissionSettings;
     variation?: Variation;

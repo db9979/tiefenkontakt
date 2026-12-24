@@ -13,7 +13,7 @@ import { COLORS, MARK, base, boat, bridgeGlass, house, lattice, profileSolid, rb
  */
 
 /** Single gun turret with a sloped front on a ring at (z, y), barrels toward dir (+1 ahead, −1 astern). */
-function gun(g: THREE.Object3D, y: number, z: number, dir: number, w: number, twin = false): void {
+export function gun(g: THREE.Object3D, y: number, z: number, dir: number, w: number, twin = false): void {
   const s = w / 3.6;
   vlathe(g, [[0.01, 0], [2 * s, 0], [2 * s, 0.5 * s], [0.01, 0.5 * s]], K.navyDark).position.set(0, y, z);
   const pts: [number, number][] = [[-3 * s, 0], [2.4 * s, 0], [2.4 * s, 0.7 * s], [1.1 * s, 2.5 * s], [-2.6 * s, 2.6 * s], [-3 * s, 2 * s]];

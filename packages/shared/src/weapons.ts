@@ -2,7 +2,7 @@ import { havenBlocks } from './haven.js';
 import { currentAt } from './currents.js';
 import { seesTorpedoTrack } from './lookout.js';
 import { crossesLayer, passiveExcessFrom, shipVelocity, sonarDepth, torpedoSourceLevel, sourceLevelToward, targetStrengthToward } from './acoustics.js';
-import { CLASSES, isEscort } from './classes.js';
+import { CLASSES, isEscort, isCargo } from './classes.js';
 import type { Ship } from './entities.js';
 import { applyHitDamage, crippleIfMerchant, reloadFactor, weaponsBroken } from './damage.js';
 import { sideId } from './ids.js';
@@ -514,7 +514,7 @@ export { damage as weaponHit };
  */
 export function torpedoDamage(kind: TorpedoKind, torpDepth: number, ship: Pick<Ship, 'cls' | 'depth'>): { amount: number; underKeel: boolean } {
   if (kind !== 'heavy') return { amount: SPEC[kind].damage, underKeel: false };
-  if (ship.cls === 'merchant') return { amount: MERCHANT_HIT, underKeel: false };
+  if (isCargo(ship.cls)) return { amount: MERCHANT_HIT, underKeel: false };
   const below = torpDepth - ship.depth;
   const underKeel = isEscort(ship.cls) && !CLASSES[ship.cls].submarine && below > 1 && below <= UNDER_KEEL_WINDOW;
   return { amount: SPEC.heavy.damage * (underKeel ? UNDER_KEEL_FACTOR : 1), underKeel };
@@ -639,7 +639,7 @@ function stepTorpedo(w: World, t: Torpedo, dt: number): boolean {
   }
 
   for (const s of w.ships) {
-    if (!s.alive || t.alerted.includes(s.id) || s.cls === 'merchant') continue;
+    if (!s.alive || t.alerted.includes(s.id) || isCargo(s.cls)) continue;
     const r = distance(s.pos, t.pos);
     if (r < torpedoAlertRange(t.speedKn) && (r < ALERT_CLOSE || hearsTorpedo(w, s, t, r) || seesTorpedoTrack(s, r, w.env))) {
       t.alerted.push(s.id);

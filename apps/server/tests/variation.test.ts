@@ -27,8 +27,8 @@ describe('mission variation', () => {
   });
 
   it('"aus" keeps the designed layout whatever the seed', () => {
-    const a = layout({ variation: 'aus' }, 1);
-    expect(layout({ variation: 'aus' }, 999)).toEqual(a);
+    const a = layout({ variation: 'aus', support: false }, 1);
+    expect(layout({ variation: 'aus', support: false }, 999)).toEqual(a);
     expect(a.route).toEqual([[0, a.route![0]![1]], [0, a.route![1]![1]]]);
   });
 
@@ -41,9 +41,9 @@ describe('mission variation', () => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       // The designed long battle (3×) and the short one at 1×, whose route is a third as long
       const w = buildScenario(slots, { ...DEFAULT_SETTINGS, variation: 'stark', timeScale: 3 }, seed);
-      for (const sub of w.ships.filter((x) => x.team === 'east')) expect(sub.pos.y).toBeGreaterThan(5000);
+      for (const sub of w.ships.filter((x) => x.team === 'east' && !x.support)) expect(sub.pos.y).toBeGreaterThan(5000);
       const short = buildScenario(slots, { ...DEFAULT_SETTINGS, variation: 'stark' }, seed);
-      for (const sub of short.ships.filter((x) => x.team === 'east')) expect(sub.pos.y).toBeGreaterThan(3000);
+      for (const sub of short.ships.filter((x) => x.team === 'east' && !x.support)) expect(sub.pos.y).toBeGreaterThan(3000);
     }
   });
 

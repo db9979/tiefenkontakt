@@ -26,7 +26,7 @@ import { SHALLOW_M } from './seabed.js';
 import { bottomFeatures } from './bottom-echo.js';
 import { lineOfSight, soundPathDepth as pathDepth, terrainLossDb } from './terrain.js';
 import { metVisibility } from './weather.js';
-import { CLASSES, isNuclear, type ClassId } from './classes.js';
+import { CLASSES, isNuclear, type ClassId, isCargo } from './classes.js';
 import { RECOG } from './recognition.js';
 import type { Ship } from './entities.js';
 import { isAtPeriscopeDepth, mastExposed, mastRaised } from './entities.js';
@@ -729,7 +729,7 @@ export function runSensors(ctx: SensorContext): Detection[] {
   const out: Detection[] = [];
   const fc = guiding(ctx);
   for (const obs of ctx.ships) {
-    if (!obs.alive || obs.cls === 'merchant') continue;
+    if (!obs.alive || isCargo(obs.cls)) continue;
     for (const tgt of ctx.ships) {
       if (tgt !== obs && tgt.alive) passive(obs, tgt, ctx, out);
     }
@@ -756,7 +756,7 @@ export function runSensors(ctx: SensorContext): Detection[] {
 export function interceptTransmission(sender: Ship, ctx: SensorContext): Detection[] {
   const out: Detection[] = [];
   for (const obs of ctx.ships) {
-    if (obs === sender || !obs.alive || obs.team === sender.team || obs.cls === 'merchant') continue;
+    if (obs === sender || !obs.alive || obs.team === sender.team || isCargo(obs.cls)) continue;
     if (!hasAntennaUp(obs)) continue;
     if (distance(obs.pos, sender.pos) > ESM_RANGE * 2) continue;
     out.push({

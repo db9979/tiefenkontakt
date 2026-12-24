@@ -1,3 +1,4 @@
+import { missileAttack } from './support.js';
 import {
   angleDiff,
   crewOf,
@@ -141,6 +142,8 @@ export function thinkSub(w: World, m: BotMemory, s: Ship, skill: BotSkill, pack:
   }
   // A boat in direct support of its own convoy hunts the wolves instead of merchants
   const guard = w.ships.some((x) => isConvoyShip(x) && x.team === s.team);
+  // Missile boat: her rounds go before she closes for torpedoes
+  if (!guard && s.cls === 'ssg' && missileAttack(w, m, s, threatNear)) return;
   // Harbour attack: run in to the charted anchorage and fire into it from periscope depth
   if (!guard && w.env.mission === 'hafen' && harbourRun(w, m, s, threatNear, maxSafe, skill)) return;
   // Convoy battles: merchants. In a duel (no merchants on the map) the enemy boats are the targets

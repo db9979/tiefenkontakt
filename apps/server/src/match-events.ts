@@ -116,7 +116,7 @@ export function alertsFor(w: World, fresh: GameEvent[], ctx: AlertContext): void
       if (!own?.alive || own.team !== 'east' || !CLASSES[own.cls].submarine || !(canCopy(own) || mastRaised(own) || own.depth <= 0.5)) continue;
       const b = bearing(own.pos, e);
       const km = Math.round(distance(own.pos, e) / 1000);
-      ctx.alert(s.playerId, { time: e.time, kind: 'command', bearing: b, text: `FÜHRUNG · LUFTAUFKLÄRUNG: KONVOI PEILUNG ${trueDeg3(w, b)}° · CA. ${km} KM · KURS ${trueDeg3(w, e.course)}° · ${e.speedKn} KN` });
+      ctx.alert(s.playerId, { time: e.time, kind: 'command', bearing: b, text: `FÜHRUNG · ${e.by === 'agi' ? 'AUFKLÄRUNGSTRAWLER MELDET' : 'LUFTAUFKLÄRUNG'}: KONVOI PEILUNG ${trueDeg3(w, b)}° · CA. ${km} KM · KURS ${trueDeg3(w, e.course)}° · ${e.speedKn} KN` });
     }
   }
   for (const e of fresh) {

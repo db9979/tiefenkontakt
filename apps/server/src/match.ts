@@ -27,6 +27,7 @@ import {
   type PlotMsg,
   legacyStation,
 } from '@tk/shared';
+import { supportCaptains } from './support.js';
 import { BotCrew } from './bots/index.js';
 import { Recorder } from './recorder.js';
 import { buildLesson, lessonResult } from './lessons.js';
@@ -431,7 +432,7 @@ export class Match {
 
   /** The AI's level when AI captains played (not in lessons: their targets are passive). */
   private aiLevel(): Debrief['aiLevel'] {
-    return !this.settings.lesson && this.bots.size > 0 ? this.settings.botSkill ?? 'normal' : undefined;
+    return !this.settings.lesson && this.world?.ships.some((x) => !x.support && this.bots.has(x.id)) ? this.settings.botSkill ?? 'normal' : undefined;
   }
 
   /** Seed and lobby choices for a rematch (convoy battles only). */
@@ -442,7 +443,7 @@ export class Match {
   }
 
   /** Lobby settings: anyone in the lobby may change them; everyone's ready flag resets. */
-  configure(playerId: string, s: Partial<Pick<ScenarioSettings, 'mission' | 'area' | 'timeOfDay' | 'seaState' | 'timeLimitMin' | 'timeScale' | 'fillBots' | 'botSkill' | 'weather' | 'season' | 'custom' | 'merchants' | 'variation'>>): string | undefined {
+  configure(playerId: string, s: Partial<Pick<ScenarioSettings, 'mission' | 'area' | 'timeOfDay' | 'seaState' | 'timeLimitMin' | 'timeScale' | 'fillBots' | 'support' | 'botSkill' | 'weather' | 'season' | 'custom' | 'merchants' | 'variation'>>): string | undefined {
     if (this.state !== 'lobby' || !this.slots.some((x) => x.playerId === playerId)) return 'Nur in der Lobby möglich';
     for (const [k, v] of Object.entries(s)) if (v !== undefined) (this.settings as unknown as Record<string, unknown>)[k] = v;
     // A mission change without an area of its own goes back to the mission's home area
@@ -549,6 +550,7 @@ export class Match {
       this.settings = resolveLobby(this.settings, this.seed);
       this.world = buildScenario(this.slots, this.settings, this.seed);
       for (const b of bots) this.bots.add(`p_${b.playerId}`);
+      for (const id of supportCaptains(this.world)) this.bots.add(id);
       if (Match.recentHabits && bots.length) {
         const l = learnFrom(this.slots, Match.recentHabits);
         this.world.env.adapt = l.adapt;

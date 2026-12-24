@@ -5,10 +5,19 @@
  * Grisha-type corvette); acoustic numbers are game-balance values, tunable.
  */
 
-export type ClassId = 'ssn' | 'ssk' | 'ssc' | 'ssa' | 'ssw' | 'ffg' | 'kor' | 'ffv' | 'ffk' | 'merchant' | 'fischer' | 'tanker' | 'container' | 'faehre' | 'schlepper' | 'yacht';
+export type ClassId = 'ssn' | 'ssk' | 'ssc' | 'ssa' | 'ssw' | 'ffg' | 'kor' | 'ffv' | 'ffk' | 'merchant' | 'fischer' | 'tanker' | 'container' | 'faehre' | 'schlepper' | 'yacht'
+  // Supporting units the computer brings along (never picked by a player)
+  | 'ddg' | 'aor' | 'trp' | 'msc' | 'srv' | 'ssg' | 'ssd' | 'agi'
+  // More neutral traffic
+  | 'kreuz' | 'forsch' | 'kuemo' | 'eisbr';
 /** Neutral civil traffic (not part of the convoy, never a target). */
-export const NEUTRAL_CLASSES = ['fischer', 'tanker', 'container', 'faehre', 'schlepper', 'yacht'] as const;
+export const NEUTRAL_CLASSES = ['fischer', 'tanker', 'container', 'faehre', 'schlepper', 'yacht', 'kreuz', 'forsch', 'kuemo', 'eisbr'] as const;
 export type NeutralClass = (typeof NEUTRAL_CLASSES)[number];
+/** Units only the computer commands: escorts and auxiliaries of the Westbund, helpers of the wolfpack. */
+export const SUPPORT_CLASSES = ['ddg', 'aor', 'trp', 'msc', 'srv', 'ssg', 'ssd', 'agi'] as const;
+export type SupportClass = (typeof SUPPORT_CLASSES)[number];
+/** What a player may command. */
+export type PlayableId = Exclude<ClassId, 'merchant' | NeutralClass | SupportClass>;
 export type Team = 'west' | 'east' | 'neutral';
 
 export interface HullSonarSpec {
@@ -193,6 +202,88 @@ export const CLASSES: Record<ClassId, ClassSpec> = {
     slBase: 122, slRefKn: 6, slSlope: 45, slMachinery: 90, targetStrength: 6,
     hull: { di: 0, baffleHalfAngle: 180, selfNoiseBase: 80, selfNoiseRefKn: 6 }, hp: 10,
   },
+  // Supporting units (computer only). Adams-type guided-missile destroyer: the convoy's air defence,
+  // a strong bow sonar, no towed array
+  ddg: {
+    id: 'ddg', name: 'Zerstörer D-5', team: 'west', submarine: false, tonnage: 4700,
+    maxSpeedKn: 33, accel: 0.14, turnRateDeg: 2.1, turnRadius: 450, maxDepth: 0, depthRate: 0, draft: 6,
+    slBase: 153, slRefKn: 15, slSlope: 45, slMachinery: 131, targetStrength: 26,
+    hull: { di: 16, baffleHalfAngle: 30, selfNoiseBase: 73, selfNoiseRefKn: 15, activeSl: 228 }, hp: 110,
+  },
+  // Fast replenishment ship: the convoy's most valuable hull
+  aor: {
+    id: 'aor', name: 'Flottenversorger', team: 'west', submarine: false, tonnage: 20000,
+    maxSpeedKn: 20, accel: 0.025, turnRateDeg: 0.7, turnRadius: 500, maxDepth: 0, depthRate: 0, draft: 10,
+    slBase: 161, slRefKn: 10, slSlope: 40, slMachinery: 134, targetStrength: 33,
+    hull: { di: 0, baffleHalfAngle: 180, selfNoiseBase: 90, selfNoiseRefKn: 10 }, hp: 190,
+  },
+  trp: {
+    id: 'trp', name: 'Truppentransporter', team: 'west', submarine: false, tonnage: 17000,
+    maxSpeedKn: 20, accel: 0.03, turnRateDeg: 0.8, turnRadius: 450, maxDepth: 0, depthRate: 0, draft: 8,
+    slBase: 158, slRefKn: 10, slSlope: 40, slMachinery: 132, targetStrength: 31,
+    hull: { di: 0, baffleHalfAngle: 180, selfNoiseBase: 90, selfNoiseRefKn: 10 }, hp: 140,
+  },
+  // Wooden or non-magnetic minehunter: quiet, tiny signature, a mine sonar and nothing against boats
+  msc: {
+    id: 'msc', name: 'Minensucher M-3', team: 'west', submarine: false, tonnage: 450,
+    maxSpeedKn: 16, accel: 0.1, turnRateDeg: 3, turnRadius: 160, maxDepth: 0, depthRate: 0, draft: 3,
+    slBase: 138, slRefKn: 10, slSlope: 40, slMachinery: 116, targetStrength: 15,
+    hull: { di: 6, baffleHalfAngle: 60, selfNoiseBase: 74, selfNoiseRefKn: 10 }, hp: 40,
+  },
+  // Ocean surveillance ship: crawls along with a very long array and passes its bearings on
+  srv: {
+    id: 'srv', name: 'Horchschiff T-2', team: 'west', submarine: false, tonnage: 2300,
+    maxSpeedKn: 11, accel: 0.04, turnRateDeg: 1.5, turnRadius: 250, maxDepth: 0, depthRate: 0, draft: 5,
+    slBase: 136, slRefKn: 5, slSlope: 40, slMachinery: 118, targetStrength: 22,
+    hull: { di: 0, baffleHalfAngle: 180, selfNoiseBase: 90, selfNoiseRefKn: 8 },
+    towed: { di: 27, selfNoise: 45, maxSpeedKn: 6, maxLength: 1800, settleTime: 90 }, hp: 60,
+  },
+  // Charlie-type boat: anti-ship missiles launched submerged; louder and slower than Project 9
+  ssg: {
+    id: 'ssg', name: 'Lenkwaffen-U-Boot Projekt 8', team: 'east', submarine: true, tonnage: 5000,
+    maxSpeedKn: 24, accel: 0.05, turnRateDeg: 1.8, turnRadius: 420, maxDepth: 350, depthRate: 1.4, planeAngleDeg: 15, draft: 0,
+    slBase: 128, slRefKn: 5, slSlope: 50, slMachinery: 121, cavKn: 5, targetStrength: 14,
+    hull: { di: 14, baffleHalfAngle: 30, selfNoiseBase: 60, selfNoiseRefKn: 5, activeSl: 212 }, hp: 90,
+  },
+  // Losos-type midget for coastal water
+  ssd: {
+    id: 'ssd', name: 'Kleinst-U-Boot Projekt 1', team: 'east', submarine: true, tonnage: 220,
+    maxSpeedKn: 8, accel: 0.05, turnRateDeg: 3, turnRadius: 110, maxDepth: 150, depthRate: 1, planeAngleDeg: 15, draft: 0,
+    slBase: 105, slRefKn: 4, slSlope: 50, slMachinery: 88, slDiesel: 138, cavKn: 4, targetStrength: 4,
+    hull: { di: 9, baffleHalfAngle: 40, selfNoiseBase: 54, selfNoiseRefKn: 4, activeSl: 200 },
+    battery: { capacityKnH: 35 }, hp: 35,
+  },
+  // Intelligence trawler: looks and sounds like a fisherman, bristles with aerials
+  agi: {
+    id: 'agi', name: 'Aufklärungstrawler', team: 'east', submarine: false, tonnage: 1000,
+    maxSpeedKn: 13, accel: 0.05, turnRateDeg: 2, turnRadius: 160, maxDepth: 0, depthRate: 0, draft: 4,
+    slBase: 151, slRefKn: 8, slSlope: 35, slMachinery: 121, targetStrength: 20,
+    hull: { di: 8, baffleHalfAngle: 60, selfNoiseBase: 80, selfNoiseRefKn: 8 }, hp: 50,
+  },
+  kreuz: {
+    id: 'kreuz', name: 'Kreuzfahrtschiff', team: 'neutral', submarine: false, tonnage: 28000,
+    maxSpeedKn: 21, accel: 0.025, turnRateDeg: 0.8, turnRadius: 600, maxDepth: 0, depthRate: 0, draft: 8,
+    slBase: 163, slRefKn: 18, slSlope: 40, slMachinery: 137, targetStrength: 34,
+    hull: { di: 0, baffleHalfAngle: 180, selfNoiseBase: 90, selfNoiseRefKn: 18 }, hp: 180,
+  },
+  forsch: {
+    id: 'forsch', name: 'Forschungsschiff', team: 'neutral', submarine: false, tonnage: 2700,
+    maxSpeedKn: 13, accel: 0.05, turnRateDeg: 1.8, turnRadius: 200, maxDepth: 0, depthRate: 0, draft: 5,
+    slBase: 142, slRefKn: 8, slSlope: 38, slMachinery: 118, targetStrength: 22,
+    hull: { di: 0, baffleHalfAngle: 180, selfNoiseBase: 85, selfNoiseRefKn: 8 }, hp: 70,
+  },
+  kuemo: {
+    id: 'kuemo', name: 'Küstenmotorschiff', team: 'neutral', submarine: false, tonnage: 1500,
+    maxSpeedKn: 12, accel: 0.04, turnRateDeg: 1.8, turnRadius: 180, maxDepth: 0, depthRate: 0, draft: 4,
+    slBase: 155, slRefKn: 10, slSlope: 38, slMachinery: 126, targetStrength: 22,
+    hull: { di: 0, baffleHalfAngle: 180, selfNoiseBase: 90, selfNoiseRefKn: 10 }, hp: 60,
+  },
+  eisbr: {
+    id: 'eisbr', name: 'Eisbrecher', team: 'neutral', submarine: false, tonnage: 14000,
+    maxSpeedKn: 18, accel: 0.04, turnRateDeg: 1, turnRadius: 350, maxDepth: 0, depthRate: 0, draft: 9,
+    slBase: 166, slRefKn: 12, slSlope: 40, slMachinery: 138, targetStrength: 30,
+    hull: { di: 0, baffleHalfAngle: 180, selfNoiseBase: 92, selfNoiseRefKn: 12 }, hp: 180,
+  },
   merchant: {
     id: 'merchant', name: 'Frachter', team: 'west', submarine: false, tonnage: 12000,
     maxSpeedKn: 14, accel: 0.03, turnRateDeg: 0.8, turnRadius: 350, maxDepth: 0, depthRate: 0, draft: 9,
@@ -209,7 +300,22 @@ export function classSpec(id: ClassId): ClassSpec {
 
 /** Surface warship escorting the convoy (frigate or corvette). */
 export function isEscort(cls: ClassId): boolean {
-  return cls === 'ffg' || cls === 'kor' || cls === 'ffv' || cls === 'ffk';
+  return cls === 'ffg' || cls === 'kor' || cls === 'ffv' || cls === 'ffk' || cls === 'ddg';
+}
+
+/** Ship the convoy brings home: merchantman, replenishment ship, troop transport. */
+export function isCargo(cls: ClassId): boolean {
+  return cls === 'merchant' || cls === 'aor' || cls === 'trp';
+}
+
+/** Auxiliary with a computer crew that neither hunts nor attacks. */
+export function isAuxiliary(cls: ClassId): boolean {
+  return cls === 'msc' || cls === 'srv' || cls === 'agi';
+}
+
+/** Has a sonar that finds mines ahead. */
+export function huntsMines(cls: ClassId): boolean {
+  return isEscort(cls) || cls === 'msc';
 }
 
 /** Carries a helicopter (dipping sonar, sonobuoys, helo torpedoes). */

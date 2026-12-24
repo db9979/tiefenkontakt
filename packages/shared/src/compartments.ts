@@ -77,12 +77,15 @@ const SMALL: CompSpec[] = [
 const LAYOUT: Record<ClassId, CompSpec[]> = {
   ssn: SSN, ssw: SSN, ssk: SSK, ssa: SSK, ssc: SSC, ffg: FFG, ffk: FFG.map((x) => (x.name === 'Hangar/Achterschiff' ? { ...x, name: 'Achterschiff/VDS', sys: { antrieb: 0.4, sonar: 0.4 } } : x)), ffv: FFG.map((x) => (x.name === 'Hangar/Achterschiff' ? { ...x, name: 'Achterschiff/VDS', sys: { antrieb: 0.4, sonar: 0.4 } } : x)),
   kor: KOR, merchant: CARGO, tanker: CARGO, container: CARGO, faehre: CARGO, fischer: SMALL, schlepper: SMALL, yacht: SMALL,
+  ddg: FFG.map((x) => (x.name === 'Hangar/Achterschiff' ? { ...x, name: 'Achterschiff' } : x)), msc: SMALL, srv: SMALL, agi: SMALL, ssg: SSN, ssd: SSC,
+  aor: CARGO, trp: CARGO, kreuz: CARGO, eisbr: CARGO, forsch: SMALL, kuemo: SMALL,
 };
 
 /** Hull length (m) for placing a hit along the hull. */
 const LENGTH: Record<ClassId, number> = {
   ssn: 107, ssw: 85, ssk: 73, ssa: 62, ssc: 48, ffg: 130, ffv: 113, ffk: 123, kor: 72, merchant: 150, tanker: 330, container: 210, faehre: 160,
   fischer: 60, schlepper: 65, yacht: 14,
+  ddg: 134, aor: 180, trp: 160, msc: 47, srv: 68, ssg: 95, ssd: 29, agi: 54, kreuz: 190, forsch: 85, kuemo: 72, eisbr: 122,
 };
 
 /**
@@ -94,7 +97,7 @@ const LENGTH: Record<ClassId, number> = {
 export function reserveBuoyancy(s: Ship): number {
   const spec = CLASSES[s.cls];
   if (spec.submarine || isEscort(s.cls) || s.cls === 'tanker') return 0.45;
-  if (s.cls === 'fischer' || s.cls === 'schlepper' || s.cls === 'yacht') return 0.3;
+  if (s.cls === 'fischer' || s.cls === 'schlepper' || s.cls === 'yacht' || s.cls === 'kuemo' || s.cls === 'msc' || s.cls === 'agi') return 0.3;
   return 0.38;
 }
 

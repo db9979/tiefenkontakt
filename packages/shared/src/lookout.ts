@@ -1,6 +1,6 @@
 import { lineOfSight } from './terrain.js';
 import type { Environment } from './acoustics.js';
-import { CLASSES } from './classes.js';
+import { CLASSES, isCargo } from './classes.js';
 import { isAtPeriscopeDepth, mastExposed, type Ship } from './entities.js';
 import { isBroaching, isSnorkeling } from './kinematics.js';
 import { KN, NM, bearing, distance, wrap360 } from './math.js';
@@ -108,7 +108,7 @@ export interface VisualDetection {
 /** One lookout sweep (1 s): a chance to spot each exposed submarine, better the closer it is. */
 export function lookoutSweep(obs: Ship, ships: readonly Ship[], env: Environment, rng: Rng, now?: number): VisualDetection[] {
   const out: VisualDetection[] = [];
-  if (!obs.alive || CLASSES[obs.cls].submarine || obs.cls === 'merchant') return out;
+  if (!obs.alive || CLASSES[obs.cls].submarine || isCargo(obs.cls)) return out;
   for (const tgt of ships) {
     if (tgt === obs || tgt.team === obs.team) continue;
     const s = sightingRange(tgt, env, now);

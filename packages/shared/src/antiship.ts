@@ -35,6 +35,8 @@ export interface SsmSpec {
 
 export const SSM_SPECS: Partial<Record<ClassId, SsmSpec>> = {
   ffk: { name: 'Seeziel-FK P-12 (zwei Vierfachstarter)', magazine: 8, minRange: 6000, maxRange: 40_000, speedMs: 290, seekerOn: 9000, seekerRange: 11_000, seekerHalf: 22, damage: 55, cycleS: 4 },
+  // Launched submerged through the tubes in the bow casing; four rounds ready
+  ssg: { name: 'Seeziel-FK P-7 (getaucht gestartet)', magazine: 4, minRange: 8000, maxRange: 45_000, speedMs: 290, seekerOn: 9000, seekerRange: 11_000, seekerHalf: 22, damage: 55, cycleS: 6 },
 };
 
 /** Point defence: SAM engagement window and the guns' last-ditch range. */
@@ -88,12 +90,16 @@ export function ssmLeft(w: World, s: Ship): number {
   return spec ? spec.magazine - (w.env.ssm?.fired[s.id] ?? 0) : 0;
 }
 
+/** Deepest a boat can launch a missile from (m). */
+export const SSM_LAUNCH_DEPTH = 50;
+
 /** Fire one round at a sea position (from the ship's own picture). */
 export function fireSsm(w: World, ship: Ship, aim: Vec2): true | string {
   const spec = SSM_SPECS[ship.cls];
   if (!spec) return 'Keine Seezielflugkörper an Bord';
   if (!ship.alive) return 'Schiff kann nicht feuern';
   if (weaponsBroken(ship)) return 'Waffenanlage ausgefallen';
+  if (CLASSES[ship.cls].submarine && ship.depth > SSM_LAUNCH_DEPTH) return `Zu tief für den Start · höchstens ${SSM_LAUNCH_DEPTH} m`;
   if (w.env.weaponsTight === ship.team) return 'Waffen gesperrt';
   if (ssmLeft(w, ship) <= 0) return 'Starter leer';
   const st = ssmOf(w);

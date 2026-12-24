@@ -13,7 +13,7 @@ import type { World } from './world.js';
  *   makes seduction more likely. It radiates like a radar: every ESM within the horizon hears it.
  * Values are era-plausible game balance.
  */
-export const CHAFF_ROUNDS: Partial<Record<ClassId, number>> = { ffg: 6, ffv: 6, ffk: 4, kor: 4 };
+export const CHAFF_ROUNDS: Partial<Record<ClassId, number>> = { ffg: 6, ffv: 6, ffk: 4, kor: 4, ddg: 6 };
 /** Seconds between two salvos, until the cloud has opened, and until it has sunk into the sea. */
 export const CHAFF_CYCLE_S = 15;
 const BLOOM_S = 4;

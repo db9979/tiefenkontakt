@@ -1,4 +1,4 @@
-import { CLASSES, HELO_RANGE, bearing, distance, hasHelicopter, targetPosAt, type Snapshot, type Vec2 } from '@tk/shared';
+import { isCargo, CLASSES, HELO_RANGE, bearing, distance, hasHelicopter, targetPosAt, type Snapshot, type Vec2 } from '@tk/shared';
 import { net } from '../../net.js';
 import { store } from '../../store.js';
 import type { Station } from '../../screens/game.js';
@@ -30,7 +30,7 @@ function aswStrip(s: Snapshot): string {
   const tow = !spec.towed || (o.towedLength === 0 && !winch) ? '' : chip('SCHLEPP', winch ? `${o.towedLength}/${tgt} M` : o.towedReady ? `${o.towedLength} M` : 'STABILISIERT', winch || !o.towedReady ? 'amber' : '');
   const a = hasHelicopter(o.cls) ? s.air : undefined;
   const helo = a?.helos.find((x) => x.kind !== 'mpa');
-  const links = s.friendlies.filter((f) => f.cls !== 'merchant').length;
+  const links = s.friendlies.filter((f) => !isCargo(f.cls)).length;
   const buoys = a ? a.buoys.length : 0;
   return [
     o.activeSonar ? chip('SONAR', 'AKTIV', 'amber') : '',

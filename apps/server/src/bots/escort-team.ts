@@ -19,7 +19,7 @@ import {
   type HuntPlan,
   type Ship,
   type Vec2,
-  type World,
+  type World, isCargo,
 } from '@tk/shared';
 import { classify, isFriendly, isNeutral, latestLine, votedPeek, type BotMemory, type BotSkill } from './common.js';
 import { barrierStations, isVeteran, quietEcho } from './veteran-escort.js';
@@ -252,8 +252,10 @@ export function planSide(w: World, team: 'west' | 'east', mems: Map<string, BotM
   const hunt = (w.env.hunt ??= {});
   const plan = (hunt[team] ??= { rolesAt: -1e9, hunters: [], helo: {}, said: {} });
   const vet = isVeteran(skill);
-  updateDatum(w, plan, escorts, mems, vet);
-  const merchants = w.ships.filter((x) => x.alive && x.team === team && (isConvoyShip(x) || x.cls === 'merchant'));
+  // The surveillance ship's long array adds its bearings over the datalink: cross-fixes from far off
+  const ears = w.ships.filter((s) => s.alive && s.team === team && s.cls === 'srv');
+  updateDatum(w, plan, [...escorts, ...ears], mems, vet);
+  const merchants = w.ships.filter((x) => x.alive && x.team === team && isCargo(x.cls));
   const center = merchants.length ? { x: merchants.reduce((a, x) => a + x.pos.x, 0) / merchants.length, y: merchants.reduce((a, x) => a + x.pos.y, 0) / merchants.length } : undefined;
   const d = plan.datum;
   const datumOk = !!d && now - d.t < 600 && (!center || distance(center, d) < PROSECUTE_MAX);

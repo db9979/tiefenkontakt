@@ -1,5 +1,5 @@
 import { sideId, startIds } from './ids.js';
-import { CLASSES } from './classes.js';
+import { CLASSES, isCargo, isAuxiliary } from './classes.js';
 import { BROADCAST_EVERY_S, BROADCAST_FIRST_S, broadcastAt } from './command-radio.js';
 import { isConvoyShip, type Ship } from './entities.js';
 import { KN, angleDiff, bearing, distance, headingVec, wrap360, type Vec2 } from './math.js';
@@ -88,7 +88,7 @@ const BOAT_ORDER_S = 2 * BROADCAST_EVERY_S;
 const isBoat = (s: Ship) => CLASSES[s.cls].submarine;
 /** Fighting ships of a side (no merchants, no neutrals). */
 export function sideShips(w: World, team: OrderSide): Ship[] {
-  return w.ships.filter((s) => s.alive && s.team === team && !isConvoyShip(s) && s.cls !== 'merchant');
+  return w.ships.filter((s) => s.alive && s.team === team && !isConvoyShip(s) && !isCargo(s.cls) && !isAuxiliary(s.cls));
 }
 
 /** Grid square of 5 km (columns A.., rows 1..), as fleet command names areas. */

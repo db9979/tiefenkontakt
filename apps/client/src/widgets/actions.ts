@@ -1,5 +1,5 @@
 import { onAnyPress } from './doc-of.js';
-import { CLASSES, HELO_RANGE, ROCKET_MAX_RANGE, ROCKET_MIN_RANGE, bearing, distance, launchBlock, type SeekerMode, type Snapshot, type Vec2 } from '@tk/shared';
+import { isCargo, CLASSES, HELO_RANGE, ROCKET_MAX_RANGE, ROCKET_MIN_RANGE, bearing, distance, launchBlock, type SeekerMode, type Snapshot, type Vec2 } from '@tk/shared';
 import { friendNear } from './fire-guard.js';
 import { net } from '../net.js';
 import { store } from '../store.js';
@@ -141,7 +141,7 @@ export function escortOrderActions(p: Vec2): MenuItem[] {
   const x = Math.round(p.x);
   const y = Math.round(p.y);
   // Convoy course toward the clicked point, from the middle of the merchants afloat
-  const ms = s.friendlies.filter((f) => f.cls === 'merchant' && f.alive);
+  const ms = s.friendlies.filter((f) => isCargo(f.cls) && f.alive);
   const convoyItems: MenuItem[] = cmd.convoy && ms.length ? [{
     label: 'Konvoi-Kurs hierher',
     run: () => {

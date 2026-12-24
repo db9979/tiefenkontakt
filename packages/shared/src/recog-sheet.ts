@@ -34,11 +34,23 @@ export const SOUND_DESC: Partial<Record<SigKey, string>> = {
   fischer: 'Hohe Drehzahl bei kleiner Fahrt, kräftige 30-Hz-Linie.',
   schlepper: 'Düsenpropeller, 40-Hz-Linie, hohe Drehzahl je Knoten.',
   yacht: 'Sehr leise, 25-Hz-Linie, sehr hohe Drehzahl des Hilfsdiesels.',
+  ddg: 'Dampfturbine mit 60-Hz-Bordnetz, zwei Schrauben mit je vier Flügeln, bei hoher Fahrt weit zu hören.',
+  aor: 'Zwei schnelle Diesel auf einer Welle, Linien 32/60 Hz, fünf Flügel; lauter als die Frachter.',
+  trp: 'Dampfturbine, zwei Wellen, gleichmäßiger als ein Frachter; Linien 60/85 Hz.',
+  msc: 'Sehr leise gelagerte Diesel, schwache 65-Hz-Linie, drei Flügel.',
+  srv: 'Kaum zu hören: elektrischer Antrieb, nur eine schwache 60-Hz-Linie.',
+  ssg: 'Reaktorboot mit einer Welle, 33/50 Hz, fünf Flügel; lauter als Projekt 9 bei gleicher Fahrt.',
+  ssd: 'Auf Batterie praktisch lautlos; schnorchelnd ein kleiner, hastiger Diesel bei 36/72 Hz.',
+  agi: 'Klingt wie ein Trawler (30/90 Hz), dazu der 400-Hz-Ton seiner Empfangsanlagen.',
+  kreuz: 'Zwei Wellen, Linien 42/84/126 Hz, schnell und sehr gleichmäßig.',
+  forsch: 'Dieselelektrisch: 50-Hz-Linie, ruhige Schraube mit fünf Flügeln, oft gestoppt.',
+  kuemo: 'Kleiner Diesel mit kräftigem 22-Hz-Schlag und seinen Vielfachen.',
+  eisbr: 'Drei Schrauben, starke Linien 27/54/108 Hz; weithin zu hören.',
   torpedo: 'Hohes, sirrendes Heulen, schnell lauter werdend; 9–11 Flügel, sehr hohe Drehzahl.',
 };
 
 /** Typical running speed (kn) for reading the DEMON rates; others run at 15 kn. */
-export const TYPICAL_KN: Partial<Record<SigKey, number>> = { ssw: 6, ssn: 6, ssk: 4, ssc: 4, ssa: 4, torpedo: 40, yacht: 6, fischer: 8, schlepper: 10, merchant: 12 };
+export const TYPICAL_KN: Partial<Record<SigKey, number>> = { ssw: 6, ssn: 6, ssk: 4, ssc: 4, ssa: 4, torpedo: 40, yacht: 6, fischer: 8, schlepper: 10, merchant: 12, ddg: 15, srv: 5, msc: 10, ssg: 6, ssd: 4, agi: 9, kuemo: 10, forsch: 11 };
 export const typicalKn = (k: SigKey): number => TYPICAL_KN[k] ?? 15;
 
 export interface AcousticSheet {

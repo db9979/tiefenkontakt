@@ -31,7 +31,7 @@ import {
  */
 
 const isHuman = (s: Ship) => s.id.startsWith('p_') && !aiHelm(s);
-const isAi = (s: Ship) => s.id.startsWith('p_') && aiHelm(s);
+const isAi = (s: Ship) => (s.id.startsWith('p_') || !!s.support) && aiHelm(s);
 /** Furthest a tasked point may lie from the convoy (or the commander without one) (m). */
 const TASK_REACH_M = 40_000;
 

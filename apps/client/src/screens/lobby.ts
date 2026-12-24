@@ -189,6 +189,7 @@ export function lobbyScreen(root: HTMLElement, me: { playerId: string; callsign:
           ${match.settings.lage !== undefined ? `<div class="row"><span class="dim">LAGE</span><span>#${match.settings.lage} · WIE IN DER LETZTEN PARTIE</span></div>` : ''}
           <div class="row"><span class="dim" title="Wie schnell die Zeit auf See läuft. Die echte Spieldauer bleibt gleich; mit Zeitraffer ist der Weg des Konvois länger und die Lage weiter auseinander">ZEITRAFFER</span><select id="s-scale">${TIME_SCALES.map((n) => `<option value="${n}">${n === 1 ? 'ECHTZEIT' : `${n}×`} · ${seaMinutesFor(match!.settings.timeLimitMin, n)} MIN AUF SEE</option>`).join('')}</select></div>
           <div class="row"><span class="dim" title="Die KI füllt beide Seiten auf gleich viele Schiffe auf, mindestens zwei (im Duell eins), und führt Schiffe weiter, deren Kapitän geht">KI FÜLLT AUF</span><select id="s-bots"><option value="1">JA</option><option value="0">NEIN</option></select></div>
+          <div class="row"><span class="dim" title="Beide Seiten bekommen von der KI geführte Helfer, jede Partie andere: Zerstörer, Versorger, Truppentransporter, Minensucher, Horchschiff; Lenkwaffen-U-Boot, Kleinst-U-Boot, Aufklärungstrawler">UNTERSTÜTZUNG</span><select id="s-support"><option value="1">JA</option><option value="0">NEIN</option></select></div>
           <div class="row"><span class="dim" title="Wahrheitsansicht, Zeitraffer und Ziele setzen; ohne Wertung">ÜBUNGSMODUS (SANDKASTEN)</span><select id="s-sandbox"><option value="0">NEIN</option><option value="1">JA</option></select></div>
           <div class="row"><span class="dim">SPRUNGSCHICHT</span><span>${match.settings.layerDepth > 0 ? match.settings.layerDepth + ' M' : 'UNBEKANNT · MESSEN'}</span></div>
           </details>
@@ -256,6 +257,7 @@ export function lobbyScreen(root: HTMLElement, me: { playerId: string; callsign:
     sel('#s-time').value = String(match.settings.timeLimitMin);
     sel('#s-scale').value = String(match.settings.timeScale ?? 1);
     sel('#s-bots').value = match.settings.fillBots ? '1' : '0';
+    sel('#s-support').value = match.settings.support === false ? '0' : '1';
     sel('#s-skill').value = match.settings.botSkill ?? 'normal';
     sel('#s-wx').value = match.settings.weather ?? 'wechselhaft';
     sel('#s-var').value = match.settings.variation ?? 'leicht';
@@ -266,7 +268,7 @@ export function lobbyScreen(root: HTMLElement, me: { playerId: string; callsign:
       // A new mission starts in its home area; otherwise the chosen one
       area: sel('#s-mission').value === match!.settings.mission ? sel('#s-area').value as RegionId : undefined,
       timeOfDay: sel('#s-tod').value as 'tag' | 'daemmerung' | 'nacht' | 'zufall',
-      seaState: Number(sel('#s-sea').value), timeLimitMin: Number(sel('#s-time').value), timeScale: Number(sel('#s-scale').value), fillBots: sel('#s-bots').value === '1',
+      seaState: Number(sel('#s-sea').value), timeLimitMin: Number(sel('#s-time').value), timeScale: Number(sel('#s-scale').value), fillBots: sel('#s-bots').value === '1', support: sel('#s-support').value === '1',
       botSkill: sel('#s-skill').value as AiLevel,
       weather: sel('#s-wx').value as 'wechselhaft' | 'stabil' | 'zufall',
       season: sel('#s-season').value as 'winter' | 'fruehling' | 'sommer' | 'herbst' | 'zufall',
@@ -275,7 +277,7 @@ export function lobbyScreen(root: HTMLElement, me: { playerId: string; callsign:
       sandbox: sel('#s-sandbox').value === '1',
       custom: { convoyKn: Number(sel('#c-kn').value), seabed: sel('#c-bed').value as 'tief' | 'schelf' | 'fjord', subFrac: Number(sel('#c-sub').value) },
     });
-    for (const id of ['#s-mission', '#s-area', '#s-tod', '#s-sea', '#s-time', '#s-scale', '#s-bots', '#s-skill', '#s-wx', '#s-season', '#s-var', '#c-n', '#c-kn', '#c-bed', '#c-sub', '#s-sandbox']) sel(id).onchange = send;
+    for (const id of ['#s-mission', '#s-area', '#s-tod', '#s-sea', '#s-time', '#s-scale', '#s-bots', '#s-support', '#s-skill', '#s-wx', '#s-season', '#s-var', '#c-n', '#c-kn', '#c-bed', '#c-sub', '#s-sandbox']) sel(id).onchange = send;
     el.querySelectorAll<HTMLButtonElement>('[data-crew]').forEach((b) => (b.onclick = () => net.send({ t: 'crew', captainId: b.dataset.crew! })));
     el.querySelector<HTMLButtonElement>('#own-ship')?.addEventListener('click', () => net.send({ t: 'crew', captainId: null }));
     el.querySelector<HTMLButtonElement>('#ready')!.onclick = () => net.send({ t: 'ready', ready: !mine?.ready });

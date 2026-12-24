@@ -7,6 +7,7 @@ import { heardLaunchDatum, planSide, type EscortTask } from './escort-team.js';
 import { obeySub } from './orders-ai.js';
 import { steerFlyingCourse } from './helo.js';
 import { noteTurn } from './veteran-escort.js';
+import { stepAuxiliaries } from './support.js';
 import { reconReport } from './convoy-estimate.js';
 
 export type { BotSkill } from './common.js';
@@ -101,6 +102,7 @@ export class BotCrew {
   }
 
   step(w: World): void {
+    stepAuxiliaries(w);
     this.heardAlerts(w);
     const escortSkill = this.roles.escort ?? this.skill;
     if (w.time - this.planAt >= SKILL[escortSkill].think) {

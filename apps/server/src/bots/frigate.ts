@@ -27,7 +27,7 @@ import {
   ROCKET_MIN_RANGE,
   drillSoftKill,
   escortRescue,
-  steerToRescue,
+  steerToRescue, isCargo,
 } from '@tk/shared';
 import { STRAIT_GUARD_Y } from '../scenario.js';
 import { SKILL, isFriendly, isNeutral, solveFor, traceShot, vary, voted, type BotMemory, type BotSkill } from './common.js';
@@ -99,7 +99,7 @@ export function thinkFrigate(w: World, m: BotMemory, s: Ship, skill: BotSkill, t
   s.towedOrder = hunting && Math.floor(now / 900) % 2 === 1 ? 1200 : 900;
   s.pulse = bottom < 300 ? 'lfm' : 'cw';
 
-  const merchants = w.ships.filter((x) => x.team === s.team && x.cls === 'merchant' && x.alive);
+  const merchants = w.ships.filter((x) => x.team === s.team && isCargo(x.cls) && x.alive);
   const center = merchants.length
     ? { x: merchants.reduce((a, x) => a + x.pos.x, 0) / merchants.length, y: merchants.reduce((a, x) => a + x.pos.y, 0) / merchants.length }
     : s.pos;

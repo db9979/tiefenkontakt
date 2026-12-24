@@ -1,5 +1,5 @@
 import { gameDeg } from '../north.js';
-import { CLASSES, headingVec, type ClassId, type ServerMsg, type TruthView } from '@tk/shared';
+import { isCargo, CLASSES, headingVec, type ClassId, type ServerMsg, type TruthView } from '@tk/shared';
 import { net } from '../net.js';
 import { CLASS_LABEL, esc, FONT, h, LW, tdeg3 } from './format.js';
 import { Plot } from './plot.js';
@@ -13,7 +13,7 @@ import { Plot } from './plot.js';
 export const truth = { on: false, view: undefined as TruthView | undefined, at: 0, scale: 3 };
 
 const TEAM_COL: Record<string, string> = { west: '#85b7eb', east: '#f09595', neutral: '#9aa7a3' };
-const SPAWN: ClassId[] = ['merchant', 'fischer', 'tanker', 'container', 'ssk', 'ssn', 'ssc', 'ssa', 'ffg', 'kor', 'ffv', 'ssw', 'ffk'];
+const SPAWN: ClassId[] = ['merchant', 'fischer', 'tanker', 'container', 'ssk', 'ssn', 'ssc', 'ssa', 'ffg', 'kor', 'ffv', 'ssw', 'ffk', 'ddg', 'aor', 'trp', 'msc', 'srv', 'ssg', 'ssd', 'agi', 'kreuz', 'forsch', 'kuemo', 'eisbr'];
 
 /** Draw the true picture over a plot (after the plot's own drawing). */
 function drawTruth(plot: Plot): void {
@@ -121,7 +121,7 @@ export function mountSandbox(parent: HTMLElement): { dispose(): void } {
     if (!m.truth) return;
     truth.view = m.truth;
     truth.at = performance.now();
-    const list = m.truth.ships.filter((s) => s.alive && (!s.id.startsWith('p_') || s.id.startsWith('p_bot-')) && !(s.cls === 'merchant' && s.team !== 'neutral'));
+    const list = m.truth.ships.filter((s) => s.alive && (!s.id.startsWith('p_') || s.id.startsWith('p_bot-')) && !(isCargo(s.cls) && s.team !== 'neutral'));
     const key = list.map((s) => s.id).join();
     const sel = q<HTMLSelectElement>('#sb-unit');
     if (key !== units && document.activeElement !== sel) {

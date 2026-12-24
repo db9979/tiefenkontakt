@@ -41,6 +41,7 @@ export interface Castaways {
 export const COMPLEMENT: Partial<Record<ClassId, number>> = {
   ssn: 96, ssk: 57, ssc: 22, ssa: 28, ssw: 107, ffg: 190, kor: 65, ffv: 220, ffk: 195, merchant: 32,
   fischer: 18, tanker: 36, container: 27, faehre: 260, schlepper: 14, yacht: 4,
+  ddg: 330, aor: 210, trp: 640, msc: 40, srv: 34, ssg: 90, ssd: 9, agi: 60, kreuz: 780, forsch: 48, kuemo: 9, eisbr: 105,
 };
 
 /** A ship stopped (kn) this close (m) takes people aboard, this many a minute. */

@@ -27,7 +27,7 @@ export function blockWindows(k: Kit, hw: number, y: number, z0: number, z1: numb
  * Accommodation block: stacked tiers of height th from y0, the given half widths and z spans
  * (the last tier is the wheelhouse), with window rows. Returns the roof height of each tier.
  */
-function tiers(k: Kit, y0: number, spec: { hw: number; z0: number; z1: number }[], th: number, c: number, wheel = true): number[] {
+export function tiers(k: Kit, y0: number, spec: { hw: number; z0: number; z1: number }[], th: number, c: number, wheel = true): number[] {
   const tops: number[] = [];
   let y = y0;
   spec.forEach((t, i) => {
@@ -44,7 +44,7 @@ function tiers(k: Kit, y0: number, spec: { hw: number; z0: number; z1: number }[
 }
 
 /** Bridge wings: a solid-fronted platform across the ship at the wheelhouse floor, at its front. */
-function wings(k: Kit, h: Hull, y: number, zFront: number, c: number): void {
+export function wings(k: Kit, h: Hull, y: number, zFront: number, c: number): void {
   const half = narrowest(h, zFront - 2, zFront) - 0.3;
   k.block(half * 2, 1.15, 2.2, 0, y, zFront - 1.1, c);
   k.block(half * 2, 0.15, 2.4, 0, y + 1.15, zFront - 1.1, C.dark);
@@ -191,7 +191,7 @@ export function containerShip(g: THREE.Group, lk: Look): void {
 }
 
 /** Glazed or painted band on both sides of an outline-following tier (just proud of its side). */
-function sideBand(k: Kit, h: Hull, z0: number, z1: number, inset: number, y0: number, y1: number, c: number): void {
+export function sideBand(k: Kit, h: Hull, z0: number, z1: number, inset: number, y0: number, y1: number, c: number): void {
   const n = Math.ceil((z1 - z0) / 3);
   const zs: number[] = [];
   for (let i = 0; i <= n; i++) zs.push(z0 + ((z1 - z0) * i) / n);

@@ -1,4 +1,4 @@
-import { REGIONS, depthAt, isRegion, type Snapshot, type Vec2 } from '@tk/shared';
+import { isCargo, REGIONS, depthAt, isRegion, type Snapshot, type Vec2 } from '@tk/shared';
 import { northOff } from '../north.js';
 import { ensureGrid } from './bathy-client.js';
 import { chartToScreen, chartToWorld } from './chart-frame.js';
@@ -71,7 +71,7 @@ export class MiniMap {
       ctx.fillStyle = col;
       ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, 7); ctx.fill();
     };
-    for (const f of s.friendlies) if (f.alive && f.id !== s.own.id) dot(f, f.cls === 'merchant' ? 1.4 : 2, 'rgba(133,183,235,0.85)');
+    for (const f of s.friendlies) if (f.alive && f.id !== s.own.id) dot(f, isCargo(f.cls) ? 1.4 : 2, 'rgba(133,183,235,0.85)');
     for (const c of s.contacts) {
       const fix = lastFix(c, s);
       if (fix && c.via === 'own') dot(fix.pos, 2, COL.amber);

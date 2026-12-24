@@ -1,5 +1,5 @@
 import { onRelease, onTap, touchable } from '../widgets/touch.js';
-import { AI_LEVEL_LABEL, CLASSES, NM, targetPosAt, type Debrief, type Vec2 } from '@tk/shared';
+import { isCargo, AI_LEVEL_LABEL, CLASSES, NM, targetPosAt, type Debrief, type Vec2 } from '@tk/shared';
 import { net } from '../net.js';
 import { store } from '../store.js';
 import { CLASS_LABEL, COL, clock, esc, fitCanvas, h } from '../widgets/format.js';
@@ -283,7 +283,7 @@ export function debriefOverlay(d: Debrief, onClose: () => void, live = false, sh
       // APP-6 frames from the viewer's side: friend circle, hostile diamond; submerged boats as lower halves
       const myTeam = d.ships.find((x) => x.id === ownId)?.team ?? 'west';
       ctx.lineWidth = 1.8;
-      drawSymbol(ctx, p.x, p.y, s.team === myTeam ? 'friend' : 'hostile', CLASSES[s.cls].submarine ? 'subsurface' : 'surface', s.cls === 'merchant' ? 4 : 6, true);
+      drawSymbol(ctx, p.x, p.y, s.team === myTeam ? 'friend' : 'hostile', CLASSES[s.cls].submarine ? 'subsurface' : 'surface', isCargo(s.cls) ? 4 : 6, true);
       const v = screenDir(e[2]);
       ctx.beginPath(); ctx.moveTo(p.x + v.x * 6, p.y + v.y * 6); ctx.lineTo(p.x + v.x * 12, p.y + v.y * 12); ctx.stroke();
       ctx.lineWidth = 1;

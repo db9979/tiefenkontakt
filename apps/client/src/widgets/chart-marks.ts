@@ -1,4 +1,4 @@
-import { CLASSES, HAVEN_M, PLOT_NAME_MAX, bearing, distance, groundsOf, lanesOf, type PlotShape, type RegionId, type Snapshot, type Vec2 } from '@tk/shared';
+import { isCargo, CLASSES, HAVEN_M, PLOT_NAME_MAX, bearing, distance, groundsOf, lanesOf, type PlotShape, type RegionId, type Snapshot, type Vec2 } from '@tk/shared';
 import { store } from '../store.js';
 import { chartDist, deg3, FONT, LW } from './format.js';
 
@@ -163,7 +163,7 @@ export function drawLanes(ctx: CanvasRenderingContext2D, P: (p: Vec2) => Vec2, r
 /** Moving havens round own submarines: no own ASW weapon may go into the water inside (blue, dashed). */
 export function drawHavens(ctx: CanvasRenderingContext2D, P: (p: Vec2) => Vec2, s: Snapshot): void {
   const boats = s.friendlies.filter((f) => f.alive && CLASSES[f.cls].submarine && f.id !== s.own.id);
-  if (CLASSES[s.own.cls].submarine && s.friendlies.some((f) => f.alive && !CLASSES[f.cls].submarine && f.cls !== 'merchant')) boats.push({ ...s.own, alive: true } as never);
+  if (CLASSES[s.own.cls].submarine && s.friendlies.some((f) => f.alive && !CLASSES[f.cls].submarine && !isCargo(f.cls))) boats.push({ ...s.own, alive: true } as never);
   if (!boats.length) return;
   ctx.save();
   ctx.strokeStyle = 'rgba(110,170,255,0.55)';

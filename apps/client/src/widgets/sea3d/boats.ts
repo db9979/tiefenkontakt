@@ -390,22 +390,66 @@ function ssw(b: THREE.Group): void {
   screw(b, -42.5, 0.42, 7, 1.9);
 }
 
+/** Charlie type (Projekt 8): high broad bow with the hatches of the missile tubes, long low sail, plain rudder. */
+function ssg(b: THREE.Group): void {
+  const s: SubSpec = { len: 95, r: 4.8, bow: 8, tail: 34, tip: 0.45, p: 1.7 };
+  const R = subHull(b, s);
+  // The bow casing swells over the tubes: broad and flat on top
+  const bow: Ring[] = [];
+  for (let i = 0; i <= 14; i++) {
+    const u = i / 14;
+    const z = 14 + 32 * u;
+    const f = Math.sin(Math.min(1, (u + 0.12) * 1.15) * Math.PI) ** 0.5;
+    bow.push({ z, w: R(z) * (0.72 + 0.26 * f), y: R(z) * 0.4, h: R(z) * 0.6 + 1.1 * f, n: 3 });
+  }
+  pod(b, bow, S, 18);
+  for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.12, 2.9), K.black);
+    m.position.set(sx * 1.6, R(28) + 1.07, 21.5 + i * 4);
+    b.add(m);
+  }
+  const deck = casing(b, R, -18, 18, 0.6, 0.5);
+  sail(b, { base: R(6) - 0.4, top: deck(6) + 3.9, le: 14, te: -4, t: 1.6, lean: 2.6, fillet: 0.9, rake: 1.4 });
+  planes(b, R(38) * 0.6, R(38) + 2, 39, 2.4, 0.4);
+  sternFins(b, R, -35, 5.4, 5.8, false);
+  screw(b, -47.5, 0.55, 5, 2.2);
+}
+
+/** Losos type midget (Projekt 1): smooth little hull, small sail amidships, screw in a ring. */
+function ssd(b: THREE.Group): void {
+  const s: SubSpec = { len: 28, r: 1.95, bow: 3.2, tail: 8, tip: 0.3, p: 1.6 };
+  const R = subHull(b, s);
+  const deck = casing(b, R, -8, 12, 0.55, 0.3);
+  sail(b, { base: R(2) - 0.3, top: deck(2) + 2.3, le: 4.6, te: -0.6, t: 0.6, lean: 0.7, fillet: 0.35 });
+  sternFins(b, R, -9, 2.2, 2.3, false);
+  screw(b, -14, 0.25, 5, 0.85);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.12, 6, 20), S);
+  ring.position.z = -13.9;
+  b.add(ring);
+}
+
+const SHAPE: Partial<Record<ClassId, { build: (b: THREE.Group) => void; len: number; r: number; deep: number }>> = {
+  ssg: { build: ssg, len: 95, r: 4.8, deep: 0.2 }, ssd: { build: ssd, len: 28, r: 1.95, deep: 0.5 },
+};
+
 export function surfacedBoat(g: THREE.Group, cls: ClassId): void {
   const b = new THREE.Group();
-  const r = cls === 'ssn' ? 5.3 : cls === 'ssc' ? 2.35 : cls === 'ssa' ? 3.1 : cls === 'ssw' ? 4.3 : 4.9;
+  const own = SHAPE[cls];
+  const r = own ? own.r : cls === 'ssn' ? 5.3 : cls === 'ssc' ? 2.35 : cls === 'ssa' ? 3.1 : cls === 'ssw' ? 4.3 : 4.9;
   // How deep the hull axis lies, in radii. The big double-hulled boats have a reserve of buoyancy of
   // a quarter to a third and ride high; single-hulled ones (S-14, Projekt 6) about a tenth: only
   // the casing and a low back show. The small coastal boat is almost awash. All trim a little by the stern
-  const deep = cls === 'ssc' ? 0.7 : cls === 'ssa' ? 0.62 : cls === 'ssw' ? 0.66 : 0.16;
+  const deep = own ? own.deep : cls === 'ssc' ? 0.7 : cls === 'ssa' ? 0.62 : cls === 'ssw' ? 0.66 : 0.16;
   b.position.y = -deep * r;
   b.rotation.x = -0.012;
-  if (cls === 'ssn') ssn(b);
+  if (own) own.build(b);
+  else if (cls === 'ssn') ssn(b);
   else if (cls === 'ssc') ssc(b);
   else if (cls === 'ssa') ssa(b);
   else if (cls === 'ssw') ssw(b);
   else ssk(b);
   g.add(b);
-  const len = cls === 'ssn' ? 100 : cls === 'ssc' ? 48 : cls === 'ssa' ? 60 : cls === 'ssw' ? 85 : 72;
+  const len = own ? own.len : cls === 'ssn' ? 100 : cls === 'ssc' ? 48 : cls === 'ssa' ? 60 : cls === 'ssw' ? 85 : 72;
   g.userData.hull = { len, beam: r * 2, deck: r * (1 - deep) };
   wake(g, len * 0.9, r * 1.72 * Math.sqrt(1 - deep * deep), len / 2 + 2, -len / 2);
 }

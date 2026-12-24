@@ -16,7 +16,7 @@ import type { Ship } from './entities.js';
 import { KN, angleDiff, bearing, distance } from './math.js';
 
 /** Wire-guided weapons the fire-control console guides at once (subs not listed: 2). */
-export const WIRE_CHANNELS: Partial<Record<ClassId, number>> = { ssk: 2, ssa: 2, ssc: 2, ssn: 4, ssw: 4 };
+export const WIRE_CHANNELS: Partial<Record<ClassId, number>> = { ssk: 2, ssa: 2, ssc: 2, ssn: 4, ssw: 4, ssg: 2, ssd: 2 };
 /** Longest wire (m). */
 export const WIRE_MAX_RANGE = 18_000;
 /** Own speed above this snaps the wire; a warning from WIRE_WARN_KN. */

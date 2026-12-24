@@ -1,4 +1,4 @@
-import { CLASSES } from './classes.js';
+import { CLASSES, isCargo, isAuxiliary } from './classes.js';
 import { crewAvertsMishap } from './crew.js';
 import { type Ship } from './entities.js';
 import { isSnorkeling } from './kinematics.js';
@@ -39,7 +39,7 @@ function say(w: World, s: Ship, what: string, text: string): void {
 }
 
 function combatants(w: World): Ship[] {
-  return w.ships.filter((s) => s.alive && s.cls !== 'merchant' && s.team !== 'neutral');
+  return w.ships.filter((s) => s.alive && !isCargo(s.cls) && !isAuxiliary(s.cls) && s.team !== 'neutral');
 }
 
 function ahead(s: Ship, m: number, side = 0): Vec2 {

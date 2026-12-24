@@ -97,6 +97,70 @@ export const SIGNATURES: Record<SigKey, Signature> = {
     rpmPerKn: 22, rpmRange: [80, 260], tonalBand: [30, 300], maxSpeedKn: 11,
     tonals: [{ hz: 30, level: 9 }, { hz: 90, level: 6 }, { hz: 270, level: 4 }],
   },
+  ddg: {
+    // High-pressure steam, two four-bladed screws, 60 Hz ship's power
+    key: 'ddg', name: 'Zerstörer D-5 (Dampfturbine)', choice: 'warship', blades: [4],
+    rpmPerKn: 8.5, rpmRange: [40, 290], tonalBand: [45, 340], maxSpeedKn: 33,
+    tonals: [{ hz: 60, level: 6 }, { hz: 120, level: 4 }, { hz: 330, level: 4 }],
+  },
+  aor: {
+    key: 'aor', name: 'Flottenversorger (Mittelschnellläufer)', choice: 'merchant', blades: [5],
+    rpmPerKn: 6.5, rpmRange: [40, 135], tonalBand: [25, 200], maxSpeedKn: 20,
+    tonals: [{ hz: 32, level: 7 }, { hz: 60, level: 6 }, { hz: 190, level: 3 }],
+  },
+  trp: {
+    key: 'trp', name: 'Truppentransporter (Dampfturbine, zwei Wellen)', choice: 'merchant', blades: [4],
+    rpmPerKn: 6.8, rpmRange: [40, 140], tonalBand: [40, 260], maxSpeedKn: 20,
+    tonals: [{ hz: 60, level: 6 }, { hz: 85, level: 5 }, { hz: 255, level: 3 }],
+  },
+  msc: {
+    key: 'msc', name: 'Minensucher M-3 (Diesel, elastisch gelagert)', choice: 'warship', blades: [3],
+    rpmPerKn: 18, rpmRange: [60, 300], tonalBand: [60, 270], maxSpeedKn: 16,
+    tonals: [{ hz: 65, level: 3 }, { hz: 130, level: 2 }, { hz: 260, level: 1 }],
+  },
+  srv: {
+    key: 'srv', name: 'Horchschiff T-2 (dieselelektrisch)', choice: 'warship', blades: [4],
+    rpmPerKn: 13, rpmRange: [20, 150], tonalBand: [55, 185], maxSpeedKn: 11,
+    tonals: [{ hz: 60, level: 2 }, { hz: 180, level: 1 }],
+  },
+  ssg: {
+    // One shaft, a loud reactor plant for a boat
+    key: 'ssg', name: 'Lenkwaffen-U-Boot Projekt 8', choice: 'submarine', blades: [5],
+    rpmPerKn: 8.5, rpmRange: [30, 210], tonalBand: [20, 160], maxSpeedKn: 24,
+    tonals: [{ hz: 33, level: 5 }, { hz: 50, level: 4 }, { hz: 150, level: 2 }],
+  },
+  ssd: {
+    key: 'ssd', name: 'Kleinst-U-Boot Projekt 1', choice: 'submarine', blades: [3],
+    rpmPerKn: 22, rpmRange: [40, 190], tonalBand: [20, 110], maxSpeedKn: 8,
+    tonals: [{ hz: 100, level: -4 }],
+    snorkelTonals: [{ hz: 36, level: 7 }, { hz: 72, level: 5 }, { hz: 108, level: 3 }],
+  },
+  agi: {
+    // A trawler's hull and diesel: only the 400 Hz converters of her listening gear give her away
+    key: 'agi', name: 'Aufklärungstrawler (Diesel)', choice: 'merchant', blades: [4, 3],
+    rpmPerKn: 21, rpmRange: [80, 275], tonalBand: [30, 410], maxSpeedKn: 13,
+    tonals: [{ hz: 30, level: 8 }, { hz: 90, level: 5 }, { hz: 400, level: 2 }],
+  },
+  kreuz: {
+    key: 'kreuz', name: 'Kreuzfahrtschiff (Mittelschnellläufer, zwei Wellen)', choice: 'merchant', blades: [4],
+    rpmPerKn: 6.7, rpmRange: [50, 145], tonalBand: [20, 200], maxSpeedKn: 21,
+    tonals: [{ hz: 42, level: 7 }, { hz: 60, level: 5 }, { hz: 84, level: 5 }, { hz: 126, level: 3 }],
+  },
+  forsch: {
+    key: 'forsch', name: 'Forschungsschiff (dieselelektrisch)', choice: 'merchant', blades: [5],
+    rpmPerKn: 12, rpmRange: [30, 160], tonalBand: [40, 260], maxSpeedKn: 13,
+    tonals: [{ hz: 50, level: 5 }, { hz: 125, level: 3 }, { hz: 250, level: 2 }],
+  },
+  kuemo: {
+    key: 'kuemo', name: 'Küstenmotorschiff (Diesel)', choice: 'merchant', blades: [4, 3],
+    rpmPerKn: 20, rpmRange: [90, 250], tonalBand: [20, 160], maxSpeedKn: 12,
+    tonals: [{ hz: 22, level: 9 }, { hz: 44, level: 7 }, { hz: 88, level: 4 }],
+  },
+  eisbr: {
+    key: 'eisbr', name: 'Eisbrecher (dieselelektrisch, drei Wellen)', choice: 'merchant', blades: [4],
+    rpmPerKn: 9.5, rpmRange: [50, 175], tonalBand: [20, 220], maxSpeedKn: 18,
+    tonals: [{ hz: 27, level: 8 }, { hz: 54, level: 7 }, { hz: 108, level: 5 }, { hz: 216, level: 2 }],
+  },
   // Civil traffic. Slow two-stroke diesels turn a big screw slowly: firing rate = rpm × cylinders / 60
   tanker: {
     key: 'tanker', name: 'Supertanker (Zweitakt-Diesel)', choice: 'merchant', blades: [5, 4],

@@ -23,6 +23,8 @@ import {
   setTowedDecoy,
   steerTorpedo,
   compartmentOrder,
+  isConvoyShip,
+  type ClassId,
   type ClientMsg,
   type Ship,
   type World,
@@ -49,6 +51,8 @@ import { z } from 'zod';
 import { convoyOrder, escortTask } from './escort-command.js';
 import { noteShot } from './picture.js';
 
+/** Every ship class: what a contact may be taken for. */
+const classId = z.enum(Object.keys(CLASSES) as [ClassId, ...ClassId[]]);
 const deg = z.number().finite().min(0).max(360);
 const team = z.enum(['west', 'east']);
 /** What the crew assumed when firing: for the debrief only, so a bad one is dropped and never stops the shot. */
@@ -64,6 +68,7 @@ const settingsFields = {
   timeLimitMin: z.number().int().min(10).max(90).optional(),
   timeScale: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
   fillBots: z.boolean().optional(),
+  support: z.boolean().optional(),
   botSkill: z.enum(['leicht', 'normal', 'schwer']).optional(),
   weather: z.enum(['wechselhaft', 'stabil', 'zufall']).optional(),
   season: z.enum(['winter', 'fruehling', 'sommer', 'herbst', 'zufall']).optional(),
@@ -86,7 +91,7 @@ const plotLabel = z.string().min(1).max(24);
 const plotItem = z.discriminatedUnion('k', [
   z.object({
     k: z.literal('range'), label: plotLabel, t: simT, b: deg, r: len, x: xy, y: xy,
-    cls: z.enum(['ssn', 'ssk', 'ssc', 'ssa', 'ssw', 'ffg', 'kor', 'ffv', 'ffk', 'merchant', 'fischer', 'tanker', 'container', 'faehre', 'schlepper', 'yacht']).optional(),
+    cls: classId.optional(),
   }),
   z.object({
     k: z.literal('tma'), label: plotLabel, t0: simT, x0: xy, y0: xy, course: deg, speedKn: z.number().finite().min(0).max(60),
@@ -164,7 +169,7 @@ export const clientMsgSchema = z.discriminatedUnion('t', [
   z.object({
     t: z.literal('sandbox'), op: z.enum(['speed', 'truth', 'spawn', 'steer', 'remove']),
     scale: z.number().int().min(0).max(10).optional(), on: z.boolean().optional(),
-    cls: z.enum(['ssn', 'ssk', 'ssc', 'ssa', 'ssw', 'ffg', 'kor', 'ffv', 'ffk', 'merchant', 'fischer', 'tanker', 'container', 'faehre', 'schlepper', 'yacht']).optional(),
+    cls: classId.optional(),
     bearing: deg.optional(), range: z.number().finite().min(200).max(60_000).optional(), heading: deg.optional(),
     speedKn: z.number().finite().min(0).max(40).optional(), depth: z.number().finite().min(0).max(600).optional(), id: z.string().max(20).optional(),
   }),
@@ -193,7 +198,7 @@ export const clientMsgSchema = z.discriminatedUnion('t', [
   z.object({
     t: z.literal('classify'), label: z.string().min(1).max(24),
     choice: z.enum(['merchant', 'warship', 'submarine', 'torpedo', 'bio', 'unknown']),
-    cls: z.enum(['ssn', 'ssk', 'ssc', 'ssa', 'ssw', 'ffg', 'kor', 'ffv', 'ffk', 'merchant', 'fischer', 'tanker', 'container', 'faehre', 'schlepper', 'yacht']).optional(),
+    cls: classId.optional(),
   }),
   z.object({
     t: z.literal('photo'), id: z.string().regex(/^[a-z0-9-]{4,24}$/), bearing: deg, fov: z.number().finite().min(1).max(120),
@@ -386,7 +391,7 @@ export function applyCommand(w: World, s: Ship, m: GameCommand): string | undefi
     }
     case 'convoy_detour': {
       // The commodore takes detour orders from the escorts of his own side only
-      const merchant = w.ships.find((x) => x.cls === 'merchant');
+      const merchant = w.ships.find(isConvoyShip);
       if (!w.convoy || !merchant || merchant.team !== s.team || !isEscort(s.cls)) return 'Kein Konvoi unter eigenem Befehl';
       setConvoyOffset(w.convoy, m.offset);
       return undefined;

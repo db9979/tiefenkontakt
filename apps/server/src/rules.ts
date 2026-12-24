@@ -2,6 +2,7 @@ import { SHADOW_GOAL_S, SHADOW_RANGE_M } from './scenario.js';
 import {
   CLASSES,
   isEscort,
+  type Ship,
   type World,
   isConvoyShip,
   distance,
@@ -20,6 +21,9 @@ export interface Score {
  * counts only this share toward the Ostpakt's tonnage goal (the boats must do the rest).
  */
 export const SUPPORT_TONS_SHARE = 0.5;
+
+/** A boat of the wolfpack; the boats the computer brings along (support.ts) don't decide the match. */
+const packBoat = (s: Ship): boolean => s.team === 'east' && CLASSES[s.cls].submarine && !s.support;
 
 export interface MatchResult {
   winner: 'west' | 'east';
@@ -58,7 +62,7 @@ export type ResultBand = 'klar' | 'knapp' | 'remis';
 
 export function computeScore(w: World): Score {
   const merchants = w.ships.filter(isConvoyShip);
-  const tons = (ids: string[]) => ids.length * CLASSES.merchant.tonnage;
+  const tons = (ids: string[]) => ids.reduce((a, id) => a + CLASSES[merchants.find((m) => m.id === id)?.cls ?? 'merchant'].tonnage, 0);
   const sunk = merchants.filter((m) => !m.alive).map((m) => m.id);
   // Who sank it: the ship of the last hit, as recorded on the sinking
   const sinker = sinkerMap(w);
@@ -85,7 +89,7 @@ export function evaluate(w: World, timeLimitS: number, mission = 'groenland'): M
  * mark that decided it (in merchants), the boats' losses, the strait line, held contact, hull.
  */
 export function resultBand(w: World, timeLimitS: number, mission: string, r: MatchResult): ResultBand {
-  const subs = w.ships.filter((s) => s.team === 'east' && CLASSES[s.cls].submarine);
+  const subs = w.ships.filter(packBoat);
   const subsLost = subs.length ? subs.filter((s) => !s.alive).length / subs.length : 0;
   const timeUp = w.time >= timeLimitS;
   if (mission === 'duell') {
@@ -129,7 +133,7 @@ function decide(w: World, timeLimitS: number, mission: string): MatchResult | un
   if (sc.totalTons > 0 && sc.countedTons >= sc.totalTons * 0.5) return { winner: 'east', reason: 'Die Hälfte der Konvoi-Tonnage versenkt' };
   if (sc.totalTons > 0 && sc.arrivedTons > sc.totalTons * 0.5) return { winner: 'west', reason: 'Der Konvoi hat sein Ziel erreicht' };
   // The wolfpack: the Ostpakt's boats (its patrol ship alone cannot sink the convoy)
-  const subs = w.ships.filter((s) => s.team === 'east' && CLASSES[s.cls].submarine);
+  const subs = w.ships.filter(packBoat);
   if (subs.length > 0 && subs.every((s) => !s.alive)) return { winner: 'west', reason: 'Alle U-Boote versenkt' };
   if (w.time >= timeLimitS) {
     if (mission === 'hafen') {
@@ -151,7 +155,7 @@ export const escapeS = (timeLimitS: number): number => Math.min(1200, timeLimitS
 
 /** Shadowing, strait breakthrough and reconnaissance: goals beyond sinking ships. */
 function special(w: World, timeLimitS: number, mission: string): MatchResult | undefined {
-  const subs = w.ships.filter((s) => s.team === 'east' && s.alive && CLASSES[s.cls].submarine);
+  const subs = w.ships.filter((s) => s.alive && packBoat(s));
   if (!subs.length) return { winner: 'west', reason: 'Alle U-Boote versenkt' };
   // On the world (saved with it), so a restarted match doesn't count the gap twice or lose it
   const prev = w.env.evalAt ?? w.time;

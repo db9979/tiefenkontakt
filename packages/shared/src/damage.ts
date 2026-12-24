@@ -1,4 +1,4 @@
-import { CLASSES } from './classes.js';
+import { CLASSES, isCargo } from './classes.js';
 import { crewWorkRate } from './crew.js';
 import { KN } from './math.js';
 import { compartmentLayout, floodWeight, hitCompartments, reserveBuoyancy, type HitOptions } from './compartments.js';
@@ -55,7 +55,7 @@ const CRIPPLE_SHARE = 0.4;
  * straggler and founders from the flooding about 15 minutes later. A second hit sinks her outright.
  */
 export function crippleIfMerchant(s: Ship, now: number): void {
-  if (s.cls !== 'merchant' || !s.alive || s.hp <= 0 || s.founderAt !== undefined) return;
+  if (!isCargo(s.cls) || !s.alive || s.hp <= 0 || s.founderAt !== undefined) return;
   if (s.hp <= CLASSES[s.cls].hp * CRIPPLE_SHARE) s.founderAt = now + FOUNDER_S;
 }
 

@@ -34,6 +34,8 @@ describe('emitter library', () => {
       merchant: 'LOTSE-9', tanker: 'LOTSE-9', container: 'LOTSE-9', faehre: 'LOTSE-9',
       fischer: 'MÖWE-M', schlepper: 'MÖWE-M', yacht: 'MÖWE-M',
       ssk: 'KIEBITZ-U', ssn: 'KIEBITZ-U', ssc: 'KIEBITZ-U', ssa: 'KIEBITZ-U', ssw: 'SEESCHWALBE-U',
+      ddg: 'SEEFALKE-2', aor: 'LOTSE-9', trp: 'LOTSE-9', srv: 'LOTSE-9', kreuz: 'LOTSE-9', forsch: 'LOTSE-9', eisbr: 'LOTSE-9',
+      kuemo: 'MÖWE-M', msc: 'MÖWE-M', agi: 'MÖWE-M', ssg: 'KIEBITZ-U', ssd: 'KIEBITZ-U',
     };
     for (const id of Object.keys(CLASSES) as ClassId[]) {
       expect(shipEmitter(id), id).toBe(expected[id]);
@@ -56,7 +58,7 @@ describe('emitter library', () => {
 
   it('maps shared emitters to a likely class with a question mark', () => {
     expect(isAmbiguous('SEEFALKE-2')).toBe(true);
-    expect(emitterCandidates('SEEFALKE-2')).toEqual(['ffg', 'ffv']);
+    expect(emitterCandidates('SEEFALKE-2')).toEqual(['ffg', 'ffv', 'ddg']);
     expect(emitterText('SEEFALKE-2')).toBe('SEEFALKE-2 · FREGATTE? (OBERFLÄCHENSUCHE)');
     expect(isAmbiguous('KORMORAN-1')).toBe(false);
     expect(emitterText('KORMORAN-1')).toBe('KORMORAN-1 · KORVETTE (OBERFLÄCHENSUCHE)');

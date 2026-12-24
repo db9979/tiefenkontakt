@@ -35,4 +35,5 @@ export const NAMES = new Set<string>(wordsOf(`
   AB-12 ant KI-Geleit-1 KI-Wolf-1 HS256 JWT stun snap cam frame bold blink banner selrow dp sel seg lm depth-callout langbtn themebtn POST YXZ sideU bowU GT SSM ETA NORM ENDFIRE ELEV STAB RT LT LB RB DPR ms Scope SMS sb
   Seewolf Ofotfjord Trondheimsfjord Varangerfjord Bornholmsgat Holy Loch Tarifa Tanger Villa San Giovanni Çanakkale Eceabat Gills Margaret Hope Gourock Dunoon Bodø Moskenes Rønne Ystad Helsinki Tallinn
   Seefalke Kormoran Taifun Zielspinne Ku Blitzauge Skorpion Lotse Möwe Albatros Libelle Kiebitz Seeschwalbe Nordlicht
-  Aurora Spirit Venture Golden Crown Hanse Express Trader Nordsee Orion Skagerrak Kronprinsesse Baltic Star Herkules Wiking Fairplay IX Bugsier Mira Freya Gudrun Hvalur Dornbusch`));
+  Aurora Spirit Venture Golden Crown Hanse Express Trader Nordsee Orion Skagerrak Kronprinsesse Baltic Star Herkules Wiking Fairplay IX Bugsier Mira Freya Gudrun Hvalur Dornbusch
+  Königin Astrid Mitternachtssonne Royal Azur Dream Meteorit Polarfuchs Triton Walther Hansen Anna Lührs Osterriff Sigrid Küstenwind Eisbär Taimyr Isbrytaren Kap Nordost Falke Nordmark Atlantis Seestern Gidrolog Fjord`));

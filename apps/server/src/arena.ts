@@ -1,4 +1,5 @@
 import { CLASSES, KN, depthAt, distance, isConvoyShip, stepWorld, type Debrief, type PlayerSlot, type Ship, type World } from '@tk/shared';
+import { supportCaptains } from './support.js';
 import { BotCrew, type RoleSkills } from './bots/index.js';
 import { Recorder } from './recorder.js';
 import { evaluate, computeScore, type MatchResult } from './rules.js';
@@ -16,6 +17,8 @@ export interface ArenaSetup {
   west: PlayableClass[];
   east: PlayableClass[];
   timeLimitMin: number;
+  /** Supporting units (default: as in the lobby, on). */
+  support?: boolean;
   /** Per-match variation (default: as in the lobby, leicht). */
   variation?: ScenarioSettings['variation'];
   /** Sea area (default: the mission's home area). */
@@ -96,12 +99,14 @@ export class ArenaGame {
       ...DEFAULT_SETTINGS, mission: setup.mission, timeOfDay: setup.timeOfDay, botSkill: setup.botSkill, timeLimitMin: setup.timeLimitMin,
       timeScale: setup.timeScale ?? DEFAULT_SETTINGS.timeScale,
       seaState: setup.seaState ?? DEFAULT_SETTINGS.seaState, weather: setup.weather ?? DEFAULT_SETTINGS.weather,
+      support: setup.support ?? DEFAULT_SETTINGS.support,
       variation: setup.variation ?? DEFAULT_SETTINGS.variation, area: setup.area, season: setup.season,
     }, seed));
     const slots = arenaSlots(setup);
     this.world = buildScenario(slots, this.settings, seed);
     this.crew = new BotCrew(setup.botSkill, setup.roles);
     for (const s of slots) this.crew.add(`p_${s.playerId}`);
+    for (const id of supportCaptains(this.world)) this.crew.add(id);
     this.limit = simTimeLimit(this.settings);
     if (record) this.recorder = new Recorder();
   }

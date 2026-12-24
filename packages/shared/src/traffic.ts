@@ -21,15 +21,19 @@ const PROFILE: Record<NeutralClass, Profile> = {
   container: { kn: 20, names: ['Hanse Express', 'Atlantic Trader', 'Nordsee Bridge', 'Cape Orion'] },
   faehre: { kn: 18, names: ['Nordlicht', 'Skagerrak', 'Kronprinsesse', 'Baltic Star'] },
   schlepper: { kn: 11, names: ['Herkules', 'Wiking', 'Fairplay IX', 'Bugsier 7'] },
+  kreuz: { kn: 18, names: ['Königin Astrid', 'Mitternachtssonne', 'Royal Fjord', 'Azur Dream'] },
+  forsch: { kn: 11, names: ['Meteorit', 'Polarfuchs', 'Triton', 'Walther Hansen'] },
+  kuemo: { kn: 10, names: ['Anna Lührs', 'Osterriff', 'Sigrid K', 'Küstenwind'] },
+  eisbr: { kn: 14, names: ['Eisbär', 'Taimyr', 'Isbrytaren', 'Kap Nordost'] },
   yacht: { kn: 6, names: ['Albatros', 'Mira', 'Seeschwalbe', 'Freya'] },
   fischer: { kn: 5, names: ['Gudrun', 'Kormoran', 'Hvalur', 'Dornbusch'] },
 };
 
 /** Which traffic fits which water, as relative weights. */
 const MIX: Record<'tief' | 'schelf' | 'fjord', Partial<Record<NeutralClass, number>>> = {
-  tief: { tanker: 3, container: 3, faehre: 1, fischer: 1.5, schlepper: 1, yacht: 0.3 },
-  schelf: { fischer: 3, faehre: 2, container: 1.5, tanker: 1, schlepper: 1, yacht: 1 },
-  fjord: { faehre: 2, fischer: 2, schlepper: 2, yacht: 2 },
+  tief: { tanker: 3, container: 3, faehre: 1, fischer: 1.5, schlepper: 1, yacht: 0.3, kreuz: 0.7, forsch: 1, eisbr: 0.4 },
+  schelf: { fischer: 3, faehre: 2, container: 1.5, tanker: 1, schlepper: 1, yacht: 1, kuemo: 2, kreuz: 0.5, forsch: 0.8 },
+  fjord: { faehre: 2, fischer: 2, schlepper: 2, yacht: 2, kuemo: 2, kreuz: 0.7 },
 };
 
 /** Ships of neutral traffic present at once, per mission. */

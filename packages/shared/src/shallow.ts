@@ -1,4 +1,4 @@
-import { CLASSES, isEscort, type ClassId } from './classes.js';
+import { CLASSES, isEscort, type ClassId, isCargo } from './classes.js';
 import { KN } from './math.js';
 
 /**
@@ -13,7 +13,7 @@ import { KN } from './math.js';
 function blockCoefficient(cls: ClassId): number {
   if (cls === 'tanker') return 0.83;
   if (isEscort(cls)) return 0.5;
-  return cls === 'merchant' ? 0.72 : 0.62;
+  return isCargo(cls) ? 0.72 : 0.62;
 }
 
 /** Below this ratio of water depth to draft the bottom is felt, and from this one on it is felt fully. */

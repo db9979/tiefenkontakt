@@ -1,7 +1,8 @@
 import { KN, angleDiff, bearing, type ClassChoice, type ClassId, type ContactTrack, type Snapshot } from '@tk/shared';
 import type { Affiliation } from './symbols.js';
 
-export const CHOICE_OF_CLASS: Record<ClassId, ClassChoice> = { merchant: 'merchant', ffg: 'warship', kor: 'warship', ssn: 'submarine', ssk: 'submarine', ssc: 'submarine', ssa: 'submarine', ssw: 'submarine', ffv: 'warship', ffk: 'warship', fischer: 'merchant', tanker: 'merchant', container: 'merchant', faehre: 'merchant', schlepper: 'merchant', yacht: 'merchant' };
+export const CHOICE_OF_CLASS: Record<ClassId, ClassChoice> = { merchant: 'merchant', ffg: 'warship', kor: 'warship', ssn: 'submarine', ssk: 'submarine', ssc: 'submarine', ssa: 'submarine', ssw: 'submarine', ffv: 'warship', ffk: 'warship', fischer: 'merchant', tanker: 'merchant', container: 'merchant', faehre: 'merchant', schlepper: 'merchant', yacht: 'merchant',
+  ddg: 'warship', msc: 'warship', srv: 'warship', agi: 'merchant', aor: 'merchant', trp: 'merchant', ssg: 'submarine', ssd: 'submarine', kreuz: 'merchant', forsch: 'merchant', kuemo: 'merchant', eisbr: 'merchant' };
 
 /** A correlated contact stays own until it is this far off every friendly (deg) ... */
 const LOOSE_DEG = 5;

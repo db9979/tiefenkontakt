@@ -24,7 +24,7 @@ import {
   bioluminescence,
   trueWind,
   FLYCO_MAX_SS,
-  FLYCO_REL_DEG,
+  FLYCO_REL_DEG, isCargo,
 } from '@tk/shared';
 import { MISSIONS, seaMinutes, simTimeLimit, type ScenarioSettings } from './scenario.js';
 import { escapeS, shadowGoalS } from './rules.js';
@@ -68,7 +68,7 @@ export function buildBriefing(w: World, ship: Ship, settings: ScenarioSettings, 
   const m = MISSIONS[settings.mission];
   const sub = CLASSES[ship.cls].submarine;
   const merchants = w.ships.filter((s) => isConvoyShip(s) && s.alive);
-  const enemies = w.ships.filter((s) => s.team !== ship.team && s.team !== 'neutral' && s.cls !== 'merchant');
+  const enemies = w.ships.filter((s) => s.team !== ship.team && s.team !== 'neutral' && !isCargo(s.cls) && !s.support);
   const centre = merchants.length
     ? { x: merchants.reduce((a, s) => a + s.pos.x, 0) / merchants.length, y: merchants.reduce((a, s) => a + s.pos.y, 0) / merchants.length }
     : undefined;

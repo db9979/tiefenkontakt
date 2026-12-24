@@ -27,17 +27,17 @@ export interface EmitterSpec {
 }
 
 export const EMITTERS: Record<string, EmitterSpec> = {
-  'SEEFALKE-2': { id: 'SEEFALKE-2', band: 'X', rotationS: 2.5, pulse: 'kurze Pulse, hohe Folgefrequenz', threat: 'surface', likely: 'FREGATTE', carriers: ['ffg', 'ffv'] },
+  'SEEFALKE-2': { id: 'SEEFALKE-2', band: 'X', rotationS: 2.5, pulse: 'kurze Pulse, hohe Folgefrequenz', threat: 'surface', likely: 'FREGATTE', carriers: ['ffg', 'ffv', 'ddg'] },
   'KORMORAN-1': { id: 'KORMORAN-1', band: 'X', rotationS: 3, pulse: 'kurze Pulse, gestaffelt', threat: 'surface', likely: 'KORVETTE', carriers: ['kor'] },
   'TAIFUN-11': { id: 'TAIFUN-11', band: 'S', rotationS: 6, pulse: 'lange Pulse, niedrige Folgefrequenz', threat: 'air', likely: 'WACHSCHIFF', carriers: ['ffk'] },
-  'ZIELSPINNE-4': { id: 'ZIELSPINNE-4', band: 'Ku', pulse: 'Dauerstrich, Zielverfolgung', threat: 'fire', likely: 'FREGATTE', carriers: ['ffg', 'ffv'] },
+  'ZIELSPINNE-4': { id: 'ZIELSPINNE-4', band: 'Ku', pulse: 'Dauerstrich, Zielverfolgung', threat: 'fire', likely: 'FREGATTE', carriers: ['ffg', 'ffv', 'ddg'] },
   'BLITZAUGE-2': { id: 'BLITZAUGE-2', band: 'Ku', pulse: 'Konusabtastung, Zielverfolgung', threat: 'fire', likely: 'KORVETTE', carriers: ['kor'] },
   'SKORPION-F': { id: 'SKORPION-F', band: 'C', pulse: 'Zielverfolgung, Doppelkeule', threat: 'fire', likely: 'WACHSCHIFF', carriers: ['ffk'] },
-  'LOTSE-9': { id: 'LOTSE-9', band: 'X', rotationS: 2.4, pulse: 'Navigationsradar, kurze Pulse', threat: 'nav', likely: 'HANDELSSCHIFF', carriers: ['merchant', 'tanker', 'container', 'faehre'] },
-  'MÖWE-M': { id: 'MÖWE-M', band: 'X', rotationS: 2, pulse: 'kleines Navigationsradar, schwach', threat: 'nav', likely: 'KLEINFAHRZEUG', carriers: ['fischer', 'schlepper', 'yacht'] },
+  'LOTSE-9': { id: 'LOTSE-9', band: 'X', rotationS: 2.4, pulse: 'Navigationsradar, kurze Pulse', threat: 'nav', likely: 'HANDELSSCHIFF', carriers: ['merchant', 'tanker', 'container', 'faehre', 'aor', 'trp', 'srv', 'kreuz', 'forsch', 'eisbr'] },
+  'MÖWE-M': { id: 'MÖWE-M', band: 'X', rotationS: 2, pulse: 'kleines Navigationsradar, schwach', threat: 'nav', likely: 'KLEINFAHRZEUG', carriers: ['fischer', 'schlepper', 'yacht', 'kuemo', 'msc', 'agi'] },
   'ALBATROS-7': { id: 'ALBATROS-7', band: 'X', rotationS: 4, pulse: 'Sektorabtastung, Pulskompression', threat: 'aircraft', likely: 'SEEAUFKLÄRER', carriers: ['mpa'] },
   'LIBELLE-5': { id: 'LIBELLE-5', band: 'X', rotationS: 3, pulse: 'kurze Pulse, schnelle Rundsuche', threat: 'aircraft', likely: 'HUBSCHRAUBER', carriers: ['helo'] },
-  'KIEBITZ-U': { id: 'KIEBITZ-U', band: 'X', rotationS: 3, pulse: 'kurze Pulse, wenige Umläufe', threat: 'surface', likely: 'U-BOOT', carriers: ['ssk', 'ssn', 'ssc', 'ssa'] },
+  'KIEBITZ-U': { id: 'KIEBITZ-U', band: 'X', rotationS: 3, pulse: 'kurze Pulse, wenige Umläufe', threat: 'surface', likely: 'U-BOOT', carriers: ['ssk', 'ssn', 'ssc', 'ssa', 'ssg', 'ssd'] },
   'SEESCHWALBE-U': { id: 'SEESCHWALBE-U', band: 'X', rotationS: 2.5, pulse: 'kurze Pulse, Sektorabtastung', threat: 'surface', likely: 'U-BOOT', carriers: ['ssw'] },
   'NORDLICHT-3': { id: 'NORDLICHT-3', band: 'X', rotationS: 5, pulse: 'lange Pulse, Seeraumüberwachung', threat: 'aircraft', likely: 'FERNAUFKLÄRER', carriers: ['recon'] },
 };
@@ -48,10 +48,12 @@ const SHIP_SEARCH: Partial<Record<ClassId, string>> = {
   merchant: 'LOTSE-9', tanker: 'LOTSE-9', container: 'LOTSE-9', faehre: 'LOTSE-9',
   fischer: 'MÖWE-M', schlepper: 'MÖWE-M', yacht: 'MÖWE-M',
   ssk: 'KIEBITZ-U', ssn: 'KIEBITZ-U', ssc: 'KIEBITZ-U', ssa: 'KIEBITZ-U', ssw: 'SEESCHWALBE-U',
+  ddg: 'SEEFALKE-2', aor: 'LOTSE-9', trp: 'LOTSE-9', srv: 'LOTSE-9', kreuz: 'LOTSE-9', forsch: 'LOTSE-9', eisbr: 'LOTSE-9',
+  kuemo: 'MÖWE-M', msc: 'MÖWE-M', agi: 'MÖWE-M', ssg: 'KIEBITZ-U', ssd: 'KIEBITZ-U',
 };
 
 /** Fire-control radar per class: radiates while the ship guides a missile. */
-const SHIP_FIRE: Partial<Record<ClassId, string>> = { ffg: 'ZIELSPINNE-4', ffv: 'ZIELSPINNE-4', kor: 'BLITZAUGE-2', ffk: 'SKORPION-F' };
+const SHIP_FIRE: Partial<Record<ClassId, string>> = { ffg: 'ZIELSPINNE-4', ffv: 'ZIELSPINNE-4', kor: 'BLITZAUGE-2', ffk: 'SKORPION-F', ddg: 'ZIELSPINNE-4' };
 
 const AIR: Partial<Record<PlaneKind, string>> = { mpa: 'ALBATROS-7', helo: 'LIBELLE-5', recon: 'NORDLICHT-3' };
 

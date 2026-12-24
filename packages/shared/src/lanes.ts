@@ -19,8 +19,8 @@ export interface Lane {
 }
 export interface Ground { lat: number; lon: number; rKm: number }
 
-const THROUGH = { tanker: 3, container: 3, schlepper: 0.5 };
-const COASTAL = { container: 1, tanker: 1, schlepper: 1 };
+const THROUGH = { tanker: 3, container: 3, schlepper: 0.5, kreuz: 0.4, kuemo: 0.8 };
+const COASTAL = { container: 1, tanker: 1, schlepper: 1, kuemo: 2 };
 const FERRY = { faehre: 1 };
 
 export const LANES: Partial<Record<RegionId, Lane[]>> = {
@@ -46,7 +46,7 @@ export const LANES: Partial<Record<RegionId, Lane[]>> = {
     { name: 'Fähre Gourock–Dunoon', pts: [[55.96, -4.82], [55.95, -4.92]], mix: FERRY, shuttle: true },
   ],
   kola: [{ name: 'Fahrwasser der Kolabucht', pts: [[69.47, 33.68], [69.3, 33.55], [69.1, 33.38]], mix: COASTAL }],
-  nordkap: [{ name: 'Küstenroute Nordkap', pts: [[71.15, 23.0], [71.25, 25.6], [71.05, 28.0]], mix: { ...COASTAL, faehre: 1 } }],
+  nordkap: [{ name: 'Küstenroute Nordkap', pts: [[71.15, 23.0], [71.25, 25.6], [71.05, 28.0]], mix: { ...COASTAL, faehre: 1, eisbr: 0.6, kreuz: 0.4 } }],
   vestfjord: [
     { name: 'Fahrwasser nach Narvik', pts: [[67.7, 13.6], [68.0, 14.6], [68.3, 15.7]], mix: COASTAL },
     { name: 'Fähre Bodø–Moskenes', pts: [[67.29, 14.38], [67.9, 13.05]], mix: FERRY, shuttle: true },

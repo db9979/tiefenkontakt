@@ -2,7 +2,7 @@ import type { ClassId, Team } from './classes.js';
 import type { DamageState, ShipSystem } from './damage.js';
 import type { AtmoState, CrewState } from './crew.js';
 import type { CompState } from './compartments.js';
-import { CLASSES } from './classes.js';
+import { CLASSES, isCargo } from './classes.js';
 import type { Vec2 } from './math.js';
 
 export interface ShipOrder {
@@ -91,6 +91,8 @@ export interface Ship {
   towedLostUntil?: number;
   /** Route plotted on the player's chart and "Route fahren" (route.ts). */
   route?: import('./route.js').ShipRoute;
+  /** Supporting unit the computer added to this match (does not count for sinking the whole pack). */
+  support?: boolean;
   /** Navigation lights burning (lights.ts). */
   lights?: boolean;
   /** Fouled in a driftnet until this time: crawling and noisy. */
@@ -190,7 +192,7 @@ export function createShip(init: ShipInit): Ship {
 
 /** A merchant of the convoy (neutral traffic is not part of it). */
 export function isConvoyShip(s: Ship): boolean {
-  return s.cls === 'merchant' && s.team !== 'neutral';
+  return isCargo(s.cls) && s.team !== 'neutral';
 }
 
 export function isAtPeriscopeDepth(s: Ship): boolean {

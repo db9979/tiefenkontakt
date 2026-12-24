@@ -1,4 +1,4 @@
-import { CLASSES, type Snapshot, type Vec2 } from '@tk/shared';
+import { isCargo, CLASSES, type Snapshot, type Vec2 } from '@tk/shared';
 import { chartLabel } from './canvas-text.js';
 import { COL } from './format.js';
 import { moverNow } from './smooth.js';
@@ -45,14 +45,14 @@ export function selRing(ctx: CanvasRenderingContext2D, x: number, y: number, r: 
 /** Own and allied ships from the datalink and radio reports (merchants only on the convoy charts). */
 export function drawFriendlies(ctx: CanvasRenderingContext2D, s: Snapshot, P: (p: Vec2) => Vec2, showConvoy: boolean): void {
   for (const f of s.friendlies) {
-    if (f.cls === 'merchant' && !showConvoy) continue;
+    if (isCargo(f.cls) && !showConvoy) continue;
     // Live datalink positions glide between updates; old radio reports stay where reported
     const live = f.alive && s.time - f.reportedAt < 3;
     const p = P(live ? moverNow(f, f.reportedAt) : f);
     ctx.fillStyle = f.alive ? COL.blue : COL.dim;
     ctx.strokeStyle = ctx.fillStyle;
     if (live) drawWake(ctx, p.x, p.y, trueDeg(f.heading), f.speedKn);
-    if (f.cls === 'merchant') {
+    if (isCargo(f.cls)) {
       // APP-6 friendly surface frame (circle) with a short course leader; merchants smaller than warships
       drawSymbol(ctx, p.x, p.y, 'friend', 'surface', 4, true);
       const hv = screenDir(f.heading);
