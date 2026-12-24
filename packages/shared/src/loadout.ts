@@ -19,6 +19,8 @@ export interface Loadout {
   mines?: number;
   /** Surface-to-air missiles left (escorts; undefined = full magazine, airdef.ts). */
   sams?: number;
+  /** Sim time from which each launcher is clear for the next shot (weapons.ts LAUNCH_CYCLE_S); saved with the match. */
+  ready?: Partial<Record<'rocket' | 'mortar' | 'decoy', number>>;
   /** Wake-homing torpedoes in the rack (east SSN; fired in place of a tube's heavyweight). */
   wake?: number;
 }

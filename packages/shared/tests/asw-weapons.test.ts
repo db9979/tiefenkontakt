@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  LAUNCH_CYCLE_S,
   createLoadout,
   createShip,
   createWorld,
@@ -9,7 +10,10 @@ import {
   fireTorpedo,
   installWeapons,
   launchAswRocket,
+  launchNoisemaker,
   lightSearchDepths,
+  restoreWorld,
+  saveWorld,
   stepWorld,
   type Torpedo,
 } from '../src/index.js';
@@ -33,7 +37,10 @@ describe('ASW rocket (C10)', () => {
     const { w, ffg } = frigate();
     w.weapons!.loadouts.get('f1')!.rockets = 200;
     const aim = { x: 0, y: 8000 };
-    for (let i = 0; i < 200; i++) launchAswRocket(w, ffg, aim);
+    for (let i = 0; i < 200; i++) {
+      w.weapons!.loadouts.get('f1')!.ready = undefined; // no launch cycle: only the scatter counts here
+      expect(launchAswRocket(w, ffg, aim)).toBe(true);
+    }
     const miss = w.weapons!.pending.map((e) => distance(e.pos, aim));
     const rms = Math.sqrt(miss.reduce((a, d) => a + d * d, 0) / miss.length);
     // Two axes of σ 150 m: radial RMS ≈ 212 m
@@ -68,6 +75,39 @@ describe('lightweight search depth from the measured layer (C10)', () => {
     expect(t.kind).toBe('light');
     expect(t.searchDepths).toEqual([40, 110]);
     expect(t.searchDepth).toBe(40);
+  });
+});
+
+describe('launch cycle and damaged launchers', () => {
+  it('a second rocket, mortar salvo or noisemaker waits for the launcher, also after a restored save', () => {
+    const { w } = frigate();
+    const u = createShip({ id: 'u1', cls: 'ssk', name: 'U', pos: { x: 20_000, y: 0 }, heading: 0, depth: 60 });
+    w.ships.push(u);
+    w.weapons!.loadouts.set('u1', createLoadout('ssk'));
+    const aim = { x: 0, y: 8000 };
+    const ship = (x: typeof w, id: string) => x.ships.find((s) => s.id === id)!;
+    const shots = [
+      [(x: typeof w) => launchAswRocket(x, ship(x, 'f1'), aim), /^Raketenwerfer lädt nach, noch \d+ s$/, LAUNCH_CYCLE_S.rocket],
+      [(x: typeof w) => dropDepthCharge(x, ship(x, 'f1'), 60), /^Werfer lädt nach, noch \d+ s$/, LAUNCH_CYCLE_S.mortar],
+      [(x: typeof w) => launchNoisemaker(x, ship(x, 'u1')), /^Täuschkörperausstoß lädt nach, noch \d+ s$/, LAUNCH_CYCLE_S.decoy],
+    ] as const;
+    for (const [shot] of shots) expect(shot(w)).toBe(true);
+    const copy = restoreWorld(JSON.parse(JSON.stringify(saveWorld(w))));
+    for (const x of [w, copy]) {
+      for (const [shot, busy] of shots) expect(shot(x)).toMatch(busy);
+      expect(x.weapons!.loadouts.get('f1')!.rockets).toBe(createLoadout('ffg').rockets - 1);
+    }
+    for (const [shot, , cycle] of shots) {
+      w.time += cycle;
+      expect(shot(w)).toBe(true);
+    }
+  });
+
+  it('a ship whose weapons are wrecked fires neither rocket nor mortar', () => {
+    const { w, ffg } = frigate();
+    ffg.damage = { antrieb: 0, sonar: 0, waffen: 1, leck: 0 };
+    expect(launchAswRocket(w, ffg, { x: 0, y: 8000 })).toBe('Waffenanlage ausgefallen');
+    expect(dropDepthCharge(w, ffg, 60)).toBe('Waffenanlage ausgefallen');
   });
 });
 

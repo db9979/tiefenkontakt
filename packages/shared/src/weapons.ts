@@ -110,6 +110,12 @@ export const MORTAR_MIN = 400;
 export const MORTAR_MAX = 800;
 const MORTAR_CHARGES = 6;
 const MORTAR_LATERAL = 40;
+/**
+ * Time a launcher needs before its next shot (s): the ASROC box trains, arms and settles the next
+ * round (about 15 s), the mortar's barrels are reloaded from the hoist (Limbo and RBU-6000 class,
+ * 45 s a salvo), a boat's signal ejector is drained and loaded with the next noisemaker (10 s).
+ */
+export const LAUNCH_CYCLE_S = { rocket: 15, mortar: 45, decoy: 10 } as const;
 const MORTAR_FLIGHT_S = 8;
 /** Sink rate of the mortar charges (m/s): Limbo about 13, RBU-6000 about 11.5. */
 export const DC_SINK_RATE = 12;
@@ -326,15 +332,30 @@ export function steerTorpedo(w: World, shooter: Ship, torpId: string, heading: n
   return true;
 }
 
+const LAUNCHER_NAME = { rocket: 'Raketenwerfer', mortar: 'Werfer', decoy: 'Täuschkörperausstoß' } as const;
+
+/** Why this launcher can't fire yet (still reloading), or undefined; `fired` starts the next cycle. */
+function launcherBusy(w: World, l: Loadout, k: keyof typeof LAUNCH_CYCLE_S): string | undefined {
+  const left = (l.ready?.[k] ?? 0) - w.time;
+  return left > 0.05 ? `${LAUNCHER_NAME[k]} lädt nach, noch ${Math.ceil(left)} s` : undefined;
+}
+function fired(w: World, l: Loadout, k: keyof typeof LAUNCH_CYCLE_S): void {
+  (l.ready ??= {})[k] = w.time + LAUNCH_CYCLE_S[k];
+}
+
 export function launchAswRocket(w: World, shooter: Ship, aim: Vec2): true | string {
   const l = ws(w).loadouts.get(shooter.id);
   if (!l || l.rockets <= 0) return 'Keine Raketen';
+  if (weaponsBroken(shooter)) return 'Waffenanlage ausgefallen';
+  const busy = launcherBusy(w, l, 'rocket');
+  if (busy) return busy;
   const r = distance(shooter.pos, aim);
   if (r > ROCKET_MAX_RANGE) return 'Ziel außer Reichweite';
   if (r < ROCKET_MIN_RANGE) return 'Ziel zu nah: U-Jagd-Rakete erst ab 1,8 km';
   const haven = havenBlocks(w, shooter.team, aim);
   if (haven) return haven;
   l.rockets -= 1;
+  fired(w, l, 'rocket');
   w.events.push({ kind: 'weapon', time: w.time, sourceId: shooter.id, what: 'rocket' });
   // The rocket's ballistics and the parachute scatter the drop point around the aim, more the further out
   const sd = rocketScatterM(r);
@@ -350,6 +371,9 @@ export function launchAswRocket(w: World, shooter: Ship, aim: Vec2): true | stri
 export function dropDepthCharge(w: World, shooter: Ship, depth: number): true | string {
   const l = ws(w).loadouts.get(shooter.id);
   if (!l || l.depthCharges <= 0) return 'Werfer leer';
+  if (weaponsBroken(shooter)) return 'Waffenanlage ausgefallen';
+  const busy = launcherBusy(w, l, 'mortar');
+  if (busy) return busy;
   const ahead = headingVec(shooter.heading);
   const side = headingVec(shooter.heading + 90);
   const mid = (MORTAR_MIN + MORTAR_MAX) / 2;
@@ -357,6 +381,7 @@ export function dropDepthCharge(w: World, shooter: Ship, depth: number): true | 
   const haven = havenBlocks(w, shooter.team, centre);
   if (haven) return haven;
   l.depthCharges -= 1;
+  fired(w, l, 'mortar');
   w.events.push({ kind: 'weapon', time: w.time, sourceId: shooter.id, what: 'dc' });
   const d = clamp(depth, 20, 400);
   for (let i = 0; i < MORTAR_CHARGES; i++) {
@@ -372,7 +397,10 @@ export function launchNoisemaker(w: World, ship: Ship): true | string {
   const st = ws(w);
   const l = st.loadouts.get(ship.id);
   if (!l || l.noisemakers <= 0) return 'Keine Täuschkörper';
+  const busy = launcherBusy(w, l, 'decoy');
+  if (busy) return busy;
   l.noisemakers -= 1;
+  fired(w, l, 'decoy');
   st.decoys.push({ id: `D${st.nextId++}`, pos: { ...ship.pos }, depth: ship.depth, sl: 150, expiresAt: w.time + 240 });
   return true;
 }

@@ -180,6 +180,7 @@ describe('F20 ASW mortar and rocket', () => {
     const w = createWorld([f], 3);
     installWeapons(w);
     launchAswRocket(w, f, { x: 0, y: 3000 });
+    w.weapons!.loadouts.get('f1')!.ready = undefined;
     launchAswRocket(w, f, { x: 0, y: 15_000 });
     const [near, far] = w.weapons!.pending;
     expect(near!.at).toBeCloseTo(15, 6);
