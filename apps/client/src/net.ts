@@ -4,6 +4,14 @@ type Handler = (m: ServerMsg) => void;
 
 /** In a match the server sends 10 snapshots a second: this long without anything means a dead link. */
 export const SILENCE_MS = 5000;
+/** A socket still connecting after this long is given up (a dead route can hang for minutes). */
+export const CONNECT_MS = 8000;
+/** Told to leave, but the server has not confirmed (its match list): say it again after this long. */
+const LEAVE_AGAIN_MS = 2000;
+/** Housekeeping the player never gave as an order: losing it offline needs no notice. */
+const QUIET = new Set<ClientMsg['t']>(['leave', 'station', 'scope', 'realism', 'voice', 'lesson_step', 'lesson_done']);
+/** Messages of a match: ignored between leaving it and the server's confirmation. */
+const OF_MATCH = new Set<ServerMsg['t']>(['match', 'snap', 'end', 'debrief', 'spectate']);
 export type LinkState = 'connecting' | 'online' | 'reconnecting' | 'replaced' | 'banned';
 
 /** Per-tab guest identity: survives reloads, differs between tabs (so two tabs are two players). */
@@ -29,8 +37,16 @@ export class Net {
   /** When the last message arrived, and whether snapshots are flowing (a match is running). */
   private lastMsgAt = 0;
   private inMatch = false;
+  private openedAt = 0;
+  /**
+   * The player left the match and the server has not confirmed it yet: when it was last said.
+   * Offline the message is lost, and the server would put the returning player back on the ship.
+   */
+  private leavingAt: number | undefined;
   state: LinkState = 'connecting';
   onState?: (s: LinkState) => void;
+  /** An order of the player could not be sent: there is no connection. */
+  onUnsent?: (m: ClientMsg) => void;
 
   private setState(s: LinkState): void {
     this.state = s;
@@ -50,13 +66,15 @@ export class Net {
     const ws = new WebSocket(`${proto}://${location.host}/ws${q}`);
     this.ws = ws;
     this.inMatch = false;
-    this.watchdog ??= setInterval(() => this.checkSilence(), 1000);
+    this.openedAt = Date.now();
+    this.watchdog ??= setInterval(() => this.checkLink(), 1000);
     ws.onopen = () => {
       this.retries = 0;
       this.lastMsgAt = Date.now();
       this.setState('online');
     };
     ws.onmessage = (e) => {
+      if (this.ws !== ws) return; // given up: a new socket has taken over
       this.lastMsgAt = Date.now();
       let msg: ServerMsg;
       try {
@@ -66,6 +84,14 @@ export class Net {
       }
       if (msg.t === 'snap') this.inMatch = true;
       else if (msg.t === 'end' || msg.t === 'removed' || msg.t === 'welcome') this.inMatch = false;
+      if (this.leavingAt !== undefined) {
+        if (msg.t === 'welcome') {
+          // Left while the link was down: say it now, and come back to the lobby, not to the ship
+          this.sayLeave();
+          msg.resume = false;
+        } else if (msg.t === 'lobby') this.leavingAt = undefined;
+        else if (OF_MATCH.has(msg.t)) return;
+      }
       // One throwing screen must not stop the others from getting the message
       for (const h of this.handlers) {
         try {
@@ -92,11 +118,31 @@ export class Net {
 
   /**
    * A link can die without a close event (Wi-Fi handover, a phone leaving coverage): the socket
-   * then looks open for minutes. In a match nothing arriving for SILENCE_MS means it is gone.
+   * then looks open for minutes. In a match nothing arriving for SILENCE_MS means it is gone, and
+   * so does no answer to leaving it. A socket that never gets past CONNECTING is given up as well.
    */
-  private checkSilence(): void {
+  private checkLink(): void {
     const ws = this.ws;
-    if (!ws || ws.readyState !== WebSocket.OPEN || !this.inMatch || Date.now() - this.lastMsgAt < SILENCE_MS) return;
+    if (!ws) return;
+    const now = Date.now();
+    if (ws.readyState === WebSocket.CONNECTING) {
+      if (now - this.openedAt >= CONNECT_MS) this.giveUp(ws);
+      return;
+    }
+    if (ws.readyState !== WebSocket.OPEN) return;
+    if (this.inMatch && now - this.lastMsgAt >= SILENCE_MS) return this.giveUp(ws);
+    if (this.leavingAt === undefined || now - this.leavingAt < LEAVE_AGAIN_MS) return;
+    // The match's snapshots still come in: the server missed it. Nothing at all: the link is dead
+    if (this.lastMsgAt > this.leavingAt) this.sayLeave();
+    else if (now - this.leavingAt >= SILENCE_MS) this.giveUp(ws);
+  }
+
+  private sayLeave(): void {
+    this.leavingAt = Date.now();
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ t: 'leave' } satisfies ClientMsg));
+  }
+
+  private giveUp(ws: WebSocket): void {
     this.ws = undefined; // its late close event is ignored
     try {
       ws.close();
@@ -114,7 +160,9 @@ export class Net {
   send(m: ClientMsg): void {
     // Leaving the match or switching to watching: snapshots stop on purpose
     if (m.t === 'leave' || m.t === 'spectate') this.inMatch = false;
+    if (m.t === 'leave') return this.sayLeave();
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m));
+    else if (!QUIET.has(m.t)) this.onUnsent?.(m);
   }
 }
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ownTexture } from './model-life.js';
 
 /**
  * Second-generation building blocks for ship and boat models:
@@ -271,7 +272,7 @@ export function hullNumber(g: THREE.Object3D, h: Hull, text: string, z: number, 
   x.textAlign = 'center';
   x.textBaseline = 'middle';
   x.fillText(text, 128, 52);
-  const tex = new THREE.CanvasTexture(c);
+  const tex = ownTexture(new THREE.CanvasTexture(c));
   const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
   for (const sx of [-1, 1]) {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(size * 2.6, size), m);

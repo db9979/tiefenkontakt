@@ -1,6 +1,7 @@
 import { CLASSES, fogAt, iceCover, type ServerMsg, type Snapshot, type StationId } from '@tk/shared';
 import { audio, installUnlock } from '../audio.js';
 import { lang } from '../i18n/index.js';
+import { isolator } from '../isolate.js';
 import { net } from '../net.js';
 import { store } from '../store.js';
 import { fireControlStation } from '../stations/sub/fire-control.js';
@@ -21,7 +22,7 @@ import { debriefOverlay } from './debrief.js';
 import { bandLabel } from './debrief-grade.js';
 import { helpOverlay } from './help.js';
 import { radioLog } from '../widgets/radio-log.js';
-import { isKey, stationKey } from '../widgets/keys.js';
+import { isKey, shortcutsOff, stationKey } from '../widgets/keys.js';
 import { crashDive, decoy, mastDown, singlePing } from '../widgets/emergency.js';
 import { noteContacts } from '../widgets/contact-list.js';
 import { bindSortable, filterChips, getFilters } from '../widgets/sortable.js';
@@ -76,6 +77,13 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
   const life = new AbortController();
   const signal = life.signal;
   store.loadLocal();
+  const isolate = isolator();
+  // The player left on purpose (not a dropped link or a reload): his analysis of this match goes too
+  let left = false;
+  const exit = () => {
+    left = true;
+    onExit();
+  };
   const saver = setInterval(() => store.saveLocal(), 2000);
   const el = h(`<div class="game">
     <div class="topbar">
@@ -221,9 +229,10 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
   // Top bar: "Zeitraffer bis Ereignis" with its ×6 tag; own ship sunk: crew / watch / debrief
   const fastFwd = mountFastForward();
   q('#clock').before(fastFwd.el);
-  const sunkPanel = mountSunkPanel((d) => debriefOverlay(d, onExit));
+  const sunkPanel = mountSunkPanel((d) => debriefOverlay(d, exit));
   document.body.appendChild(sunkPanel.el);
   let endShown = false;
+  let endOverlay: HTMLElement | undefined;
   let endBand: 'klar' | 'knapp' | 'remis' | undefined;
 
   installUnlock(signal);
@@ -232,10 +241,7 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     onBriefing: () => store.briefing && showBriefing(store.briefing, true),
     onKeys: () => helpOverlay(store.snap ? CLASSES[store.snap.own.cls].submarine : true),
     // Phones: VERLASSEN lives in the ⚙ menu (the top bar keeps clock · ⏩ · ⚙)
-    onQuit: () => {
-      store.clearLocal();
-      onExit();
-    },
+    onQuit: exit,
   });
   q('#gear-slot').replaceWith(menu.button);
   const renderMute = () => {
@@ -264,8 +270,7 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
       return;
     }
     clearTimeout(quitArmed);
-    store.clearLocal();
-    onExit();
+    exit();
   };
   q<HTMLButtonElement>('#help').onclick = () => helpOverlay(store.snap ? CLASSES[store.snap.own.cls].submarine : true);
   el.addEventListener('click', (e) => {
@@ -373,14 +378,15 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
       <div class="steps" style="margin-top:16px;justify-content:center"><button id="debrief" class="on">Nachbesprechung</button><button id="exit">Zur Lobby</button></div></div></div>`);
     ov.querySelector<HTMLButtonElement>('#exit')!.onclick = () => {
       ov.remove();
-      onExit();
+      exit();
     };
     ov.querySelector<HTMLButtonElement>('#debrief')!.onclick = () => {
       if (!store.debrief) return;
       ov.remove();
-      debriefOverlay(store.debrief, onExit);
+      debriefOverlay(store.debrief, exit);
     };
     document.body.appendChild(ov);
+    endOverlay = ov;
   }
 
   /** Make the banner a link to a station (the stylesheet keeps banners click-through otherwise). */
@@ -490,12 +496,13 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     uiAt = performance.now();
     const s = store.snap;
     if (!s) return;
-    noteContacts(s);
-    for (const st of stations) st.collect?.();
-    stations[current]?.snap?.();
-    helm.update();
-    tutorial?.update();
-    assistant.update();
+    isolate('contacts', () => noteContacts(s));
+    for (const st of stations) isolate(`collect ${st.id}`, () => st.collect?.());
+    const shown = stations[current];
+    isolate(`snap ${shown?.id}`, () => shown?.snap?.());
+    isolate('helm', () => helm.update());
+    isolate('tutorial', () => tutorial?.update());
+    isolate('assistant', () => assistant.update());
     // Crew: show who mans which station
     if (s.crew.length > 1) {
       tabs.querySelectorAll<HTMLButtonElement>('button').forEach((b, j) => {
@@ -507,11 +514,13 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
         b.innerHTML = tabHtml(j, who);
       });
     }
-    renderDamage(q('#damage'));
-    crew.update(s);
-    orders.update(s);
-    markSide('orders', orders.key);
-    renderSide();
+    isolate('damage', () => renderDamage(q('#damage')));
+    isolate('crew', () => crew.update(s));
+    isolate('orders', () => {
+      orders.update(s);
+      markSide('orders', orders.key);
+    });
+    isolate('side', renderSide);
   };
   const scheduleUi = (now = false) => {
     if (now) return renderUi();
@@ -531,12 +540,14 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
         document.body.classList.add('hit');
         setTimeout(() => document.body.classList.remove('hit'), 800);
       }
-      callouts.update(m.s);
-      cam.snap(m.s);
-      audio.update(m.s, CLASSES[m.s.own.cls].submarine);
-      if (m.s.briefing) {
-        store.briefing = m.s.briefing;
-        showBriefing(m.s.briefing);
+      // Extras: none of them may stop the picture from following the snapshot
+      isolate('callouts', () => callouts.update(m.s));
+      isolate('hit cam', () => cam.snap(m.s));
+      isolate('audio', () => audio.update(m.s, CLASSES[m.s.own.cls].submarine));
+      const brief = m.s.briefing;
+      if (brief) {
+        store.briefing = brief;
+        isolate('briefing', () => showBriefing(brief));
       }
       scheduleUi(first);
     } else if (m.t === 'error') {
@@ -556,7 +567,7 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
   });
 
   const onKey = (e: KeyboardEvent) => {
-    if (typing(e.target)) return;
+    if (typing(e.target) || shortcutsOff(e)) return;
     const n = stationKey(e);
     if (n >= 0 && n < stations.length) return show(n);
     if (isKey(e, 'help') || e.key === '?') return helpOverlay(store.snap ? CLASSES[store.snap.own.cls].submarine : true);
@@ -611,9 +622,10 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     drawnAt = now;
     if (watch.note(now) && stepDown()) console.info('Grafik: Auto eine Stufe niedriger (Gerät zu langsam)');
     perfReport.frame(now, views3d.has(stations[current]!));
-    stations[current]?.frame();
-    cam.frame(store.snap);
-    helm.frame();
+    const shown = stations[current];
+    isolate(`frame ${shown?.id}`, () => shown?.frame());
+    isolate('hit cam frame', () => cam.frame(store.snap));
+    isolate('helm frame', () => helm.frame());
   };
   raf = requestAnimationFrame(loop);
 
@@ -621,7 +633,7 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     perfReport.end();
     clearTimeout(uiTimer);
     clearInterval(saver);
-    if (store.ended) store.clearLocal();
+    if (store.ended || left) store.clearLocal();
     else store.saveLocal();
     off();
     cancelAnimationFrame(raf);
@@ -632,6 +644,11 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     stations = [];
     views3d.clear();
     unPad();
+    cam.dispose();
+    helm.dispose();
+    // The result and the briefing belong to this match: neither may stay over the lobby
+    endOverlay?.remove();
+    document.querySelector<HTMLButtonElement>('.overlay.briefing #brief-go')?.click();
     vp.dispose();
     sandbox.dispose();
     voice.leave();

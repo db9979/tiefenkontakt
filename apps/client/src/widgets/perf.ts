@@ -69,7 +69,11 @@ export class FrameWatch {
 /** Step 'auto' down one level for this session (false when it is set by hand or already lowest). */
 export function stepDown(): boolean {
   if (qualitySetting() !== 'auto' || quality() === 'niedrig') return false;
-  sessionStorage.setItem('tk_quality_down', String(Number(sessionStorage.getItem('tk_quality_down') ?? 0) + 1));
+  try {
+    sessionStorage.setItem('tk_quality_down', String(Number(sessionStorage.getItem('tk_quality_down') ?? 0) + 1));
+  } catch {
+    return false; // storage full: stay on this level
+  }
   return true;
 }
 

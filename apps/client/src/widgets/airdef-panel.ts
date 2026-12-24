@@ -123,7 +123,7 @@ export function airDefPanel(): { el: HTMLElement; update(): void } {
       setHtml(q('#ad-fk'), mine.map((m) => {
         const tgt = (s.planes ?? []).find((p) => p.id === m.targetId);
         const left = tgt?.x !== undefined && a.sam ? Math.max(0, Math.round(distance(m, { x: tgt.x, y: tgt.y! }) / a.sam.speedMs)) : undefined;
-        return `<div class="row"><span>FK ${esc(m.id)} → ${esc(m.targetId)}</span><span class="${m.done === 'hit' ? 'amber' : m.done ? 'dim' : ''}">${
+        return `<div class="row"><span>FK ${esc(m.id)}${m.targetId ? ` → ${esc(m.targetId)}` : ''}</span><span class="${m.done === 'hit' ? 'amber' : m.done ? 'dim' : ''}">${
           m.done === 'hit' ? 'ABSCHUSS' : m.done === 'miss' ? 'VERFEHLT' : `${m.age} S${left !== undefined ? ` · NOCH CA. ${left} S` : ''}`}</span></div>`;
       }).join(''));
     },

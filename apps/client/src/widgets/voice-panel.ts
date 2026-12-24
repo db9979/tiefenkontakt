@@ -25,7 +25,7 @@ export function voicePanel(): { el: HTMLElement; dispose(): void } {
   const vol = q<HTMLInputElement>('#vo-vol');
   vol.value = String(voice.volume);
   vol.oninput = () => (voice.volume = Number(vol.value));
-  onTap(el, '#vo-on', () => (voice.joined ? voice.leave() : void voice.join()));
+  onTap(el, '#vo-on', () => (voice.joined || voice.joining ? voice.leave() : void voice.join()));
   const ptt = q<HTMLButtonElement>('#vo-ptt');
   // Hold to talk: pointer for mouse and touch, released anywhere
   ptt.addEventListener('pointerdown', (e) => {
@@ -46,7 +46,8 @@ export function voicePanel(): { el: HTMLElement; dispose(): void } {
     if (!e.repeat) voice.ptt(true);
   };
   const up = (e: KeyboardEvent) => {
-    if (!isKey(e, 'ptt') || !voice.joined) return;
+    // By the key alone: letting go counts with Ctrl or Cmd held too, or the microphone would stay open
+    if (e.code !== currentKeys().ptt || !voice.joined) return;
     e.preventDefault();
     voice.ptt(false);
   };

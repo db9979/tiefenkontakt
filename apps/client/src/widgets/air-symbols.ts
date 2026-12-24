@@ -80,10 +80,8 @@ export function drawAir(
       continue;
     }
     if (p.rough) {
-      // By eye only: the bearing is good, the range a guess (±25 %), the height only low or high
-      const err = 1 + 0.5 * (hash(p.id) - 0.5);
-      const ex = s.own.x + (p.x - s.own.x) * err, ey = s.own.y + (p.y - s.own.y) * err;
-      const q = toScreen(ex, ey);
+      // By eye only: the bearing is good, the range a guess (±25 %, blurred by the server), the height only low or high
+      const q = toScreen(p.x, p.y);
       if (!q) continue;
       ctx.setLineDash([2, 4]);
       ctx.beginPath(); ctx.moveTo(origin.x, origin.y); ctx.lineTo(q.x, q.y); ctx.stroke();
@@ -91,7 +89,7 @@ export function drawAir(
       airSymbol(ctx, q.x, q.y, p.side);
       airIcon(ctx, q.x, q.y, p.kind === 'helo');
       // In the display's own unit (radar scope: SM, chart: KM), with the bearing; height only low or high
-      const d = Math.hypot(ex - s.own.x, ey - s.own.y) / (unit === 'sm' ? 1852 : 1000);
+      const d = Math.hypot(p.x - s.own.x, p.y - s.own.y) / (unit === 'sm' ? 1852 : 1000);
       const br = brg(bearing(s.own, { x: p.x, y: p.y }));
       airLabel(ctx, `${NAME[p.kind]} ${br} ~${d < 10 ? d.toFixed(1).replace('.', ',') : Math.round(d)} ${unit === 'sm' ? 'SM' : 'KM'} · ${(p.alt ?? 0) > 1500 ? 'HOCH' : 'NIEDRIG'}`, q.x + 9, q.y - 6);
       continue;
@@ -133,11 +131,4 @@ const brg = (game: number): string => `${String(Math.round(((trueDeg(game) % 360
 export function altText(m: number): string {
   const r = m < 1000 ? Math.round(m / 10) * 10 : Math.round(m / 100) * 100;
   return `${String(r).replace(/\B(?=(\d{3})+$)/g, '.')} M`;
-}
-
-/** A steady number in [0, 1) per aircraft, so the guessed range does not jump every second. */
-function hash(id: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
-  return ((h >>> 0) % 1000) / 1000;
 }

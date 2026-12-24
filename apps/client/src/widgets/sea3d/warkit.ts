@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { add, box, cyl } from './parts.js';
 import { K, lathe, std, windowBand, type Hull } from './hullkit.js';
+import { sharedGeometry } from './model-life.js';
 
 /**
  * Shared building blocks for the warship models (warships.ts, escorts.ts): deck bases, struts,
@@ -9,7 +10,7 @@ import { K, lathe, std, windowBand, type Hull } from './hullkit.js';
  */
 export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export const UP = V(0, 1, 0);
-export const UNIT = new THREE.CylinderGeometry(1, 1, 1, 5, 1, true);
+export const UNIT = sharedGeometry(new THREE.CylinderGeometry(1, 1, 1, 5, 1, true));
 export const WALL = std(0x6b767c, { side: THREE.DoubleSide });
 export const DARK2 = std(0x24292c, { side: THREE.DoubleSide });
 export const YELLOW = std(0xd8a12e, { roughness: 0.6 });

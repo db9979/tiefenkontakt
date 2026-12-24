@@ -55,6 +55,9 @@ export class AcousticAnalysis {
   /** Controls moved out of the panel (footControls): still looked up by renderControls. */
   private moved?: HTMLElement;
   private img = document.createElement('canvas');
+  /** What the image was built from (waterfall()), and a count of the changes to `raw`. */
+  private imgKey = '';
+  private rev = 0;
 
   constructor(private height = 260) {
     this.img.width = BINS;
@@ -268,6 +271,7 @@ export class AcousticAnalysis {
     if (store.selected !== this.label) {
       this.label = store.selected;
       this.raw = { lofar: [], demon: [] };
+      this.rev++;
       this.cursorSet = { lofar: false, demon: false };
     }
     const c = store.selectedContact();
@@ -280,6 +284,7 @@ export class AcousticAnalysis {
     if (fresh?.shaftHz && !this.cursorSet.demon) this.cursor.demon = Math.round(fresh.shaftHz * 10) / 10;
     if (Math.floor(s.time) !== this.lastT) {
       this.lastT = Math.floor(s.time);
+      this.rev++;
       for (const p of ['lofar', 'demon'] as const) {
         this.raw[p].unshift(this.makeRow(p, fresh));
         if (this.raw[p].length > ROWS + 64) this.raw[p].pop();
@@ -346,34 +351,21 @@ export class AcousticAnalysis {
     renderVerdict(q('#a-verdict'));
   }
 
-  draw(): void {
-    const page = this.page;
-    const ctx = fitCanvas(this.canvas, this.height);
-    const w = this.canvas.clientWidth;
-    const H = this.height;
-    const strip = 54;
-    const [lo, hi] = this.range();
-    const X = (hz: number) => 4 + ((hz - lo) / (hi - lo)) * (w - 8);
-    ctx.fillStyle = COL.bg;
-    ctx.fillRect(0, 0, w, H);
-    if (!store.selected) {
-      ctx.fillStyle = COL.dim;
-      ctx.font = '12px ui-monospace, monospace';
-      // N5: the canvas keeps the last align of the previous frame's labels (right/center cut it on the left)
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('KONTAKT WÄHLEN, UM IHN ZU ANALYSIEREN', 12, H / 2);
-      return;
-    }
-    // Waterfall image from integrated rows
-    const pal = PALETTES[this.palette]!;
+  /**
+   * The waterfall image from the integrated rows. A thousand bins by 140 rows, each averaged over
+   * up to a minute: built only when a new row came in or a setting changed, not every frame.
+   */
+  private waterfall(page: Page, lo: number, hi: number, rows: number): void {
     // On paper the mirrored phosphor washes out: push the noise down and the lines up, so they stand dark on white
     const paper = lightTheme();
+    const key = [this.rev, page, lo, hi, this.integ, this.gain, this.contrast, this.black, this.palette, paper].join('|');
+    if (key === this.imgKey) return;
+    this.imgKey = key;
+    const pal = PALETTES[this.palette]!;
     const ictx = this.img.getContext('2d')!;
     const data = ictx.createImageData(BINS, ROWS);
     const b0 = this.binOf(page, lo);
     const b1 = this.binOf(page, hi);
-    const rows = Math.min(ROWS, this.raw[page].length);
     for (let r = 0; r < rows; r++) {
       const row = this.integrated(page, r);
       for (let x = 0; x < BINS; x++) {
@@ -393,6 +385,29 @@ export class AcousticAnalysis {
       }
     }
     ictx.putImageData(data, 0, 0);
+  }
+
+  draw(): void {
+    const page = this.page;
+    const ctx = fitCanvas(this.canvas, this.height);
+    const w = this.canvas.clientWidth;
+    const H = this.height;
+    const strip = 54;
+    const [lo, hi] = this.range();
+    const X = (hz: number) => 4 + ((hz - lo) / (hi - lo)) * (w - 8);
+    ctx.fillStyle = COL.bg;
+    ctx.fillRect(0, 0, w, H);
+    if (!store.selected) {
+      ctx.fillStyle = COL.dim;
+      ctx.font = '12px ui-monospace, monospace';
+      // N5: the canvas keeps the last align of the previous frame's labels (right/center cut it on the left)
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('KONTAKT WÄHLEN, UM IHN ZU ANALYSIEREN', 12, H / 2);
+      return;
+    }
+    const rows = Math.min(ROWS, this.raw[page].length);
+    this.waterfall(page, lo, hi, rows);
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(this.img, 0, 0, BINS, Math.max(1, rows), 4, strip + 4, w - 8, ((H - strip - 22) * Math.max(1, rows)) / ROWS);
     // The history area framed: it fills downwards over two minutes after a contact is chosen,

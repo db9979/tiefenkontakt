@@ -73,7 +73,8 @@ const mark = (en: string): string => {
 };
 
 const ATTRS = ['title', 'placeholder'] as const;
-const SKIP = '.radio, input, textarea, [data-noi18n]';
+/** Not ours to translate: players' text, and style blocks inside panels ("minmax(0,1fr)" reads like a decimal comma). */
+const SKIP = '.radio, input, textarea, style, script, [data-noi18n]';
 
 /** Translate one attribute of one element (an attribute change says nothing about the subtree). */
 function translateAttr(el: Element, a: string): void {

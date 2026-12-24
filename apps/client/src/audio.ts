@@ -398,7 +398,8 @@ class Audio {
     const order = s.own.order.speedKn;
     if (this.lastOrder === undefined || Math.abs(order - this.lastOrder) > 0.4) this.engineChangedAt = t;
     this.lastOrder = order;
-    const swell = Math.exp(-(t - this.engineChangedAt) / 12);
+    // Never above 1: the audio clock starts at 0 again with every match (stopAll)
+    const swell = Math.min(1, Math.exp(-(t - this.engineChangedAt) / 12));
     const on = localStorage.getItem('tk_engine') !== '0';
     const level = Math.min(0.05, 0.006 + sp * (submarine ? 0.0015 : 0.0025)) * (0.3 + 0.7 * swell);
     h.gain.gain.setTargetAtTime(on ? level : 0, t, 0.8);
@@ -491,6 +492,8 @@ class Audio {
   stopAll(): void {
     void this.ctx?.close();
     this.ctx = undefined;
+    this.master = undefined;
+    this.noiseBuf = undefined;
     this.fx = undefined;
     this.mastMotor = undefined;
     this.winch = undefined;
@@ -503,6 +506,17 @@ class Audio {
     this.seenAlerts.clear();
     this.lastPing = -1;
     this.lastTorps = 0;
+    // Everything timed on the old context's clock or seen in the old match: a second match in the
+    // same tab starts with a new clock, and exp() of a change "in the future" is a huge gain
+    this.lastOrder = undefined;
+    this.engineChangedAt = 0;
+    this.lastMastExt = undefined;
+    this.lastTowed = undefined;
+    this.wired.clear();
+    this.seeker = undefined;
+    this.nextSeekerAt = 0;
+    this.timeScale = 1;
+    this.exposure = 0;
   }
 }
 

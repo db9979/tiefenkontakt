@@ -18,7 +18,11 @@ const shipLine = (ship: string): string => esc(ship).replace(/(\S+)$/, '<span cl
 export function showBriefing(b: Briefing, force = false): void {
   const key = `tk_brief_${store.matchId ?? ''}`;
   if (!force && sessionStorage.getItem(key)) return;
-  sessionStorage.setItem(key, '1');
+  try {
+    sessionStorage.setItem(key, '1');
+  } catch {
+    // Storage full: the briefing may show again after a reload
+  }
   document.querySelector('.overlay.briefing')?.remove();
   const ov = h(`<div class="overlay briefing"><div class="panel brief-panel">
     <div class="brief-head"><div class="dim">LAGEBESPRECHUNG</div><div class="title">${esc(b.title)}</div>

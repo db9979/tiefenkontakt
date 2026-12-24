@@ -139,6 +139,7 @@ export function subSonarStation(): Station {
     },
     dispose() {
       box.dispose();
+      range.dispose();
     },
   };
   redraw = () => {

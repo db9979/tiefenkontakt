@@ -166,9 +166,10 @@ export function mountHelm(el: HTMLElement) {
     if (compass.style.width !== w) compass.style.width = w;
   };
   fit();
+  let ro: ResizeObserver | undefined;
   if (typeof ResizeObserver !== 'undefined') {
-    const ro = new ResizeObserver(() => requestAnimationFrame(fit));
-    queueMicrotask(() => el.parentElement && ro.observe(el.parentElement));
+    ro = new ResizeObserver(() => requestAnimationFrame(fit));
+    queueMicrotask(() => el.parentElement && ro?.observe(el.parentElement));
   }
 
   // Course by click or drag on the rose: at most 10 orders a second while dragging, the final one on release
@@ -488,6 +489,10 @@ export function mountHelm(el: HTMLElement) {
       else if (isKey(e, 'down')) nudge({ depth: 10 });
       else return;
       e.preventDefault();
+    },
+    dispose() {
+      ro?.disconnect();
+      ro = undefined;
     },
   };
 }

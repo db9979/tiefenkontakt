@@ -12,12 +12,19 @@ export interface GlScene {
   readonly level?: string;
 }
 
+/** Wait after a failed load (a dropped chunk, no free WebGL context) before the next try; doubles each time. */
+export const RETRY_MS = 3000;
+/** After this many failures in a row 3D stays off for this station: something is wrong for good. */
+export const MAX_TRIES = 6;
+
 export class LazyGl<T extends GlScene> {
   scene: T | undefined;
   /** Set when 3D is switched off or unsupported: the station draws its 2D picture only. */
   off: boolean;
   private loading = false;
   private dead = false;
+  private fails = 0;
+  private retryAt = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -34,7 +41,7 @@ export class LazyGl<T extends GlScene> {
     clearTimeout(this.timer);
     // Auto stepped down (or the player picked another level): build anew with that level's detail
     if (this.scene?.level !== undefined && this.scene.level !== quality()) this.free();
-    if (this.scene || this.loading || this.off || this.dead) return;
+    if (this.scene || this.loading || this.off || this.dead || (this.fails && performance.now() < this.retryAt)) return;
     this.loading = true;
     this.create(this.canvas)
       .then((g) => {
@@ -43,10 +50,17 @@ export class LazyGl<T extends GlScene> {
         // The station was disposed while three.js was still loading: give the context straight back
         if (this.dead) return g.dispose();
         this.scene = g;
+        this.fails = 0;
       })
-      .catch(() => {
+      .catch((e: unknown) => {
         this.loading = false;
-        this.off = true;
+        if (this.dead) return;
+        // One failure (a chunk lost on a bad link) must not cost the 3D view for the whole match
+        console.warn('3D:', e);
+        this.retryAt = performance.now() + RETRY_MS * 2 ** this.fails++;
+        if (this.fails >= MAX_TRIES) this.off = true;
+        // The failed try may have used up the canvas' one context
+        this.freshCanvas();
       });
   }
 
@@ -62,6 +76,10 @@ export class LazyGl<T extends GlScene> {
     if (!this.scene) return;
     this.scene.dispose();
     this.scene = undefined;
+    this.freshCanvas();
+  }
+
+  private freshCanvas(): void {
     const fresh = this.canvas.cloneNode() as HTMLCanvasElement;
     this.canvas.replaceWith(fresh);
     this.canvas = fresh;
