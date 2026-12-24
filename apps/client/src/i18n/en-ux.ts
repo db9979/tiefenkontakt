@@ -216,4 +216,5 @@ export const EN_UX_PHRASES: [RegExp, string][] = [
   [/^Eskorte: 1 Geleitschiff mit Schleppsonar und U-Jagd-Raketen$/, 'Escort: 1 escort ship with towed array and ASW rockets'],
   [/^Eskorte: (\d+) Geleitschiffe mit Schleppsonar, Hubschrauber und U-Jagd-Raketen$/, 'Escort: $1 escort ships with towed array, helicopter and ASW rockets'],
   [/^Eskorte: (\d+) Geleitschiffe mit Schleppsonar und U-Jagd-Raketen$/, 'Escort: $1 escort ships with towed array and ASW rockets'],
+  [/^Der Gegner hat gelernt: Eure U-Boote blieben meist über der Sprungschicht – die Hubschrauber hängten ihre Bojen flach\.$/, 'The enemy learned: your boats mostly stayed above the layer – the helicopters hung their buoys shallow.'],
 ];

@@ -136,6 +136,7 @@ export const EN_RADIO_RULES: [RegExp, string][] = [
   [/^(Konvoi gesichtet|Greife an|Werde gejagt|Kontakt|Torpedo im Wasser|Suche Sektor)$/, '@1'], [/^(Konvoi gesichtet|Greife an|Werde gejagt|Kontakt|Torpedo im Wasser|Suche Sektor) · (\S+) Peilung (.+)°$/, '@1 · $2 bearing $3°'],
   [/^Position (\S+) \/ (\S+) km, Kurs (.+)°$/, 'Position $1 / $2 km, course $3°'],
   [/^HALTE KONTAKT · DATUM (.+) · AKTIV$/, 'HOLDING CONTACT · DATUM $1 · ACTIVE'], [/^ÜBERNEHME ANGRIFF · DATUM (.+) · LAUTLOS$/, 'TAKING THE ATTACK · DATUM $1 · SILENT'], [/^VERFOLGE U-BOOT-KONTAKT · DATUM (.+)$/, 'PROSECUTING SUBMARINE CONTACT · DATUM $1'],
+  [/^DATUM (.+) NICHT ERREICHT · ZURÜCK IN DIE SICHERUNG$/, 'DATUM $1 NOT REACHED · BACK TO THE SCREEN'],
   [/^DATUM (.+) ABGESUCHT · ZURÜCK IN DIE SICHERUNG$/, 'DATUM $1 SEARCHED · BACK TO THE SCREEN'],
   [/^AN KOMMODORE: MINENSPERRE PASSIERT · ZURÜCK AUF DIE ROUTE$/, 'TO COMMODORE: MINEFIELD PASSED · BACK ONTO THE ROUTE'], [/^AN KOMMODORE: MINENSPERRE VORAUS · AUSWEICHEN (.+) KM STB$/, 'TO COMMODORE: MINEFIELD AHEAD · DIVERT $1 KM TO STARBOARD'],
   [/^AN KOMMODORE: MINENSPERRE VORAUS · AUSWEICHEN (.+) KM BB$/, 'TO COMMODORE: MINEFIELD AHEAD · DIVERT $1 KM TO PORT'],

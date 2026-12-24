@@ -20,7 +20,7 @@ import {
   type Vec2,
   type World,
 } from '@tk/shared';
-import { classify, isFriendly, latestLine, votedPeek, type BotMemory, type BotSkill } from './common.js';
+import { classify, isFriendly, isNeutral, latestLine, votedPeek, type BotMemory, type BotSkill } from './common.js';
 import { barrierStations, isVeteran, quietEcho } from './veteran-escort.js';
 import { crossFix } from './frigate.js';
 import { leadDetour, sweepStation } from './mine-cm.js';
@@ -68,7 +68,7 @@ export const HEARD_ERR: [number, number] = [1500, 2000];
 const HEARD_HOLD_S = 600;
 /** Commander's datum: searched this long after the ship got there, and given up after this long (s). */
 const CMD_DATUM_SEARCH_S = 600;
-const CMD_DATUM_MAX_S = 1800;
+const CMD_DATUM_MAX_S = 3600;
 const CMD_HELO_MAX_S = 900;
 /** A ship with a long towed array (m) stands on the outer screen. */
 const LONG_ARRAY_M = 1000;
@@ -80,8 +80,8 @@ function isSub(t: ContactTrack, m?: BotMemory): boolean {
   return c === 'submarine';
 }
 
-/** VETERAN: a quiet echo (heard on active only) counts as a submarine too. */
-const subLike = (w: World, s: Ship, t: ContactTrack, m: BotMemory | undefined, vet: boolean) => isSub(t, m) || (vet && quietEcho(w, s, t, m));
+/** VETERAN: a quiet echo (heard on active only) counts as a submarine too. A neutral's lines rule it out. */
+const subLike = (w: World, s: Ship, t: ContactTrack, m: BotMemory | undefined, vet: boolean) => !isNeutral(w, s, t, m, 0) && (isSub(t, m) || (vet && quietEcho(w, s, t, m)));
 
 /** A mast or snorkel painted by an own aircraft's radar (a radar fix measured away from the ship). */
 const airFix = (h: ContactTrack['history'][number]) => h.sensor === 'radar' && h.ox !== undefined && h.r !== undefined;
@@ -393,7 +393,7 @@ export function cmdStation(w: World, c: EscortCmd, center: Vec2): Vec2 {
 
 /**
  * Orders that are done or void: the ship is gone, a datum searched for ten minutes after she got
- * there (or given up after half an hour), the helicopter committed where it was sent.
+ * there (or given up after an hour), the helicopter committed where it was sent.
  */
 function expireCommands(w: World, plan: HuntPlan, ai: Ship[], center?: Vec2): void {
   const cmds = plan.cmds;
@@ -410,7 +410,7 @@ function expireCommands(w: World, plan: HuntPlan, ai: Ship[], center?: Vec2): vo
       if (c.reachedAt === undefined && distance(s.pos, p) < 2000) c.reachedAt = now;
       if ((c.reachedAt !== undefined && now - c.reachedAt > CMD_DATUM_SEARCH_S) || now - c.at > CMD_DATUM_MAX_S) {
         delete cmds[id];
-        say(w, plan, s, 'cmd-done', `DATUM ${gridRef(p.x, p.y)} ABGESUCHT · ZURÜCK IN DIE SICHERUNG`);
+        say(w, plan, s, 'cmd-done', c.reachedAt === undefined ? `DATUM ${gridRef(p.x, p.y)} NICHT ERREICHT · ZURÜCK IN DIE SICHERUNG` : `DATUM ${gridRef(p.x, p.y)} ABGESUCHT · ZURÜCK IN DIE SICHERUNG`);
       }
     } else if (c.kind === 'helo') {
       // Done once the helicopter is committed there after the order (the team helicopter API)

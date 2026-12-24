@@ -1,5 +1,5 @@
 import { CLASSES, bearing, launchNoisemaker, setTowedDecoy, wrap360, type Ship, type World } from '@tk/shared';
-import { SKILL, heardBearing, newMemory, recordTrack, type BotMemory, type BotSkill } from './common.js';
+import { SKILL, heardBearing, maxSafeDepth, newMemory, recordTrack, type BotMemory, type BotSkill } from './common.js';
 import { thinkFrigate } from './frigate.js';
 import { thinkAirDefense } from './airdef.js';
 import { sweepScope, thinkSub, type PackReport } from './sub.js';
@@ -24,6 +24,8 @@ export interface SavedCrew {
   roles?: RoleSkills;
   bots: BotMemory[];
   pack: PackReport[];
+  /** Events already scanned for torpedo alerts (missing in older saves). */
+  alertCursor?: number;
 }
 
 /**
@@ -44,7 +46,7 @@ export class BotCrew {
   private tasks = new Map<string, EscortTask>();
   private planAt = -1e9;
   /** Events already scanned for torpedo alerts on the side's ships (heard datum). */
-  private alertCursor = 0;
+  private alertCursor: number | undefined = 0;
 
   constructor(private skill: BotSkill = 'normal', private roles: RoleSkills = {}) {}
 
@@ -66,10 +68,12 @@ export class BotCrew {
   }
 
   toJSON(): SavedCrew {
-    return { skill: this.skill, ...(this.roles.sub || this.roles.escort ? { roles: { ...this.roles } } : {}), bots: this.bots.map((b) => ({ ...b })), pack: [...this.pack] };
+    return { skill: this.skill, ...(this.roles.sub || this.roles.escort ? { roles: { ...this.roles } } : {}), bots: this.bots.map((b) => ({ ...b })), pack: [...this.pack], alertCursor: this.alertCursor };
   }
 
   restore(saved: SavedCrew | BotMemory[]): void {
+    // An older save doesn't say how far the alerts were read: take them all as read (heardAlerts)
+    this.alertCursor = Array.isArray(saved) ? undefined : saved.alertCursor;
     if (Array.isArray(saved)) {
       this.bots = saved.map((b) => ({ ...newMemory(b.shipId, b.passive), ...b }));
       return;
@@ -122,8 +126,8 @@ export class BotCrew {
         // VDS frigates hunt with the body under the layer whenever they are slow enough
         const vds = CLASSES[ship.cls].vds;
         if (vds) {
-          const layer = ship.btLayer ?? w.env.layerDepth;
-          ship.vdsOrder = ship.order.speedKn <= vds.maxSpeedKn ? Math.min(vds.maxDepth, layer !== undefined ? layer + 40 : 150) : 0;
+          // No layer measured yet (no probe dropped): the body goes to its usual search depth
+          ship.vdsOrder = ship.order.speedKn <= vds.maxSpeedKn ? Math.min(vds.maxDepth, ship.btLayer !== undefined ? ship.btLayer + 40 : 150) : 0;
         }
       }
     }
@@ -135,6 +139,7 @@ export class BotCrew {
    * heard bearing of the launch (escort-team.ts), never the true launch position.
    */
   private heardAlerts(w: World): void {
+    this.alertCursor ??= w.events.length;
     if (this.alertCursor > w.events.length) this.alertCursor = 0;
     const fresh = w.events.slice(this.alertCursor);
     this.alertCursor = w.events.length;
@@ -166,13 +171,11 @@ export class BotCrew {
           // An escort that hears a tube flood or a launch keeps the line for the team's heard datum
           if (!sub && (e.what === 'flood' || e.what === 'launch')) m.launchHeard = { x: ship.pos.x, y: ship.pos.y, b, t: w.time };
         }
-      } else if (e.kind === 'recon' && !sub && ship.team === 'east') {
-        // The patrol ship gets the same report from fleet command, with its targeting error
-        m.convoyLine = reconReport(ship, e);
-      } else if (e.kind === 'recon' && sub && ship.team === 'east') {
-        // Air recon via fleet command: head for the reported convoy
-        m.lead = { x: ship.pos.x, y: ship.pos.y, b: bearing(ship.pos, e), t: w.time };
-        m.convoyLine = { x: e.x, y: e.y, course: e.course, speedKn: e.speedKn, t: w.time };
+      } else if (e.kind === 'recon' && ship.team === 'east') {
+        // Air recon via fleet command: patrol ship and boats get the same report, with its targeting error
+        m.convoyLine = reconReport(w, e);
+        // The boats head for the reported convoy
+        if (sub) m.lead = { x: ship.pos.x, y: ship.pos.y, b: bearing(ship.pos, m.convoyLine), t: w.time };
       } else if (e.kind === 'sunk') {
         m.alertUntil = w.time + 600;
       }
@@ -192,5 +195,5 @@ function evadeTorpedo(w: World, m: BotMemory, ship: Ship, skill: BotSkill, b: nu
   ship.order.heading = wrap360(b + 100 * m.legSign);
   ship.order.speedKn = CLASSES[ship.cls].maxSpeedKn;
   // LEICHT: the boat only runs; it doesn't think of the layer
-  if (sub && k.crossLayer) ship.order.depth = ship.depth < (ship.btLayer ?? 120) ? (ship.btLayer ?? 120) + 50 : 40;
+  if (sub && k.crossLayer) ship.order.depth = Math.min(maxSafeDepth(w, ship), ship.depth < (ship.btLayer ?? 120) ? (ship.btLayer ?? 120) + 50 : 40);
 }

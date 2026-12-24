@@ -1,5 +1,4 @@
 import {
-  depthLimit,
   angleDiff,
   crewOf,
   mastRaised,
@@ -31,10 +30,11 @@ import {
   type ContactTrack,
 } from '@tk/shared';
 import { harbourRun } from './harbour.js';
+import { neutralsKnown, runFouled, runTraffic, shotFouled } from './clearance.js';
 import { considerMine } from './mines.js';
 import { PACE, SHOT_COOLDOWN, captainPace, legsRun, looked, plotFrom, subWaits } from './pacing.js';
 import { WAKE_ARM_M, WAKE_MIN_RANGE, WAKE_SHOT_KN, astern, escortKn, fastEscort, wakeAtHunter } from './wake-shot.js';
-import { SKILL, classify, isFriendly, isNeutral, plotBearings, solveFor, traceShot, vary, voted, votedPeek, type BotMemory, type BotSkill } from './common.js';
+import { SKILL, classify, isFriendly, isNeutral, maxSafeDepth, plotBearings, solveFor, traceShot, vary, voted, votedPeek, type BotMemory, type BotSkill } from './common.js';
 
 export interface PackReport {
   t: number;
@@ -90,15 +90,17 @@ export function thinkSub(w: World, m: BotMemory, s: Ship, skill: BotSkill, pack:
     if (now > m.legUntil) {
       m.legSign = -m.legSign;
       m.legUntil = now + 300;
-      s.order = { heading: wrap360(250 + 35 * m.legSign), speedKn: 5, depth: 60 };
+      s.order = { heading: wrap360(250 + 35 * m.legSign), speedKn: 5, depth: Math.min(60, maxSafeDepth(w, s)) };
     }
     return;
   }
-  if (now < m.evadeUntil) return;
-
-  const bottom = depthAt(w.env.seabed, s.pos.x, s.pos.y);
   // A damaged hull dives less deep (boat.ts depthLimit)
-  const maxSafe = Math.max(25, Math.min(depthLimit(s) * 0.85, bottom - 30));
+  const maxSafe = maxSafeDepth(w, s);
+  if (now < m.evadeUntil) {
+    // Running from a torpedo or after a salvo: the bottom may come up on the way
+    s.order.depth = Math.min(s.order.depth, maxSafe);
+    return;
+  }
   const tracks = w.books.get(s.id)?.tracks() ?? [];
   const fresh = tracks.filter((t) => now - t.lastSeen < 15 && t.sensors.some((x) => x === 'hull' || x === 'towed'));
   // A ping heard from far away is a warning, not a threat; a loud one means the escort is close
@@ -132,7 +134,7 @@ export function thinkSub(w: World, m: BotMemory, s: Ship, skill: BotSkill, pack:
     }
     s.order.heading = wrap360(best);
     s.order.speedKn = threatNear ? k.straitKn[0] : k.straitKn[1];
-    s.order.depth = Math.max(25, Math.min(maxSafe, (s.btLayer ?? 80) + k.straitUnder, bestDepth - 30));
+    s.order.depth = Math.min(maxSafe, Math.max(25, Math.min((s.btLayer ?? 80) + k.straitUnder, bestDepth - 30)));
     considerMine(w, m, s, threatNear);
     return;
   }
@@ -148,7 +150,8 @@ export function thinkSub(w: World, m: BotMemory, s: Ship, skill: BotSkill, pack:
   const kept = tracks.find((t) => t.label === m.attackLabel && now - t.lastSeen < KEEP_S);
   let reacquired = false;
   const hostile = (want: string) => {
-    const ok = (t: ContactTrack) => voted(m, t) === want && !isFriendly(w, s, t, m) && !isNeutral(w, s, t, m);
+    // Looking for a boat, a neutral's lines are enough to rule a contact out (no wait for her steady course)
+    const ok = (t: ContactTrack) => voted(m, t) === want && !isFriendly(w, s, t, m) && !isNeutral(w, s, t, m, want === 'submarine' ? 0 : undefined);
     if (kept && ok(kept)) return kept;
     // Lost and found again on the same bearing (a new track label): the same ship, the plot goes on
     const again = !kept && m.attackBrg !== undefined && now - (m.attackSeen ?? -1e9) < REACQUIRE_S
@@ -163,7 +166,8 @@ export function thinkSub(w: World, m: BotMemory, s: Ship, skill: BotSkill, pack:
     return fresh.filter(ok).sort((a, b) => b.se - a.se)[0];
   };
   // The plotter keeps every merchant it hears, so the next target after a salvo has a plot ready
-  if (!duel) for (const t of fresh) if (voted(m, t) === 'merchant' && !isNeutral(w, s, t, m)) plotBearings(m, t, now);
+  // (and the neutrals: a shot must know where they are)
+  for (const t of fresh) if (isNeutral(w, s, t, m) || (!duel && voted(m, t) === 'merchant')) plotBearings(m, t, now);
   // An SSN with wake homers turns on a fast escort that hunts it: the homer runs up the trail and the
   // towed decoy means nothing to it. The attack switches only once the escort runs fast (the usual
   // pacing gates still hold the shot). Which contacts are escorts goes by the latest reading of the
@@ -324,10 +328,6 @@ export function thinkSub(w: World, m: BotMemory, s: Ship, skill: BotSkill, pack:
   const launchDeep = Math.floor(CLASSES[s.cls].maxDepth * LAUNCH_DEPTH_FRAC) - 5;
   if (range !== undefined && range < 10_000) s.order.depth = Math.min(s.order.depth, launchDeep);
 
-  // A guarding boat holds fire while its own convoy or neutral traffic is near the target: the seeker would take them
-  const rad = (target.bearing * Math.PI) / 180;
-  const aimAt = range !== undefined ? { x: s.pos.x + Math.sin(rad) * range, y: s.pos.y + Math.cos(rad) * range } : undefined;
-  const fouled = guard && !!aimAt && w.ships.some((x) => x.alive && x.id !== s.id && (x.team === s.team || x.team === 'neutral') && distance(x.pos, aimAt) < GUARD_CLEAR_M);
   // Outside the launch envelope (too fast, too deep) the boat slows and comes up first: no shot yet
   const envelope = !launchBlock(s.cls, s.speed / KN, s.depth);
   // A fast escort pinning the boat down gets a wake homer on her own plot and gates (wake-shot.ts);
@@ -336,7 +336,7 @@ export function thinkSub(w: World, m: BotMemory, s: Ship, skill: BotSkill, pack:
   // A warship the boat is attacking anyway (a guarding boat) running fast: a wake homer too
   const wakeShot = s.cls === 'ssn' && choice === 'warship' && !!solved && (w.weapons?.loadouts.get(s.id)?.wake ?? 0) > 0
     && (escortKn(target, solved.sol, now) ?? 0) > WAKE_SHOT_KN && (range ?? 0) >= WAKE_MIN_RANGE;
-  if (wait === undefined && range !== undefined && !fouled && envelope && now - m.lastShot > SHOT_COOLDOWN) {
+  if (wait === undefined && range !== undefined && envelope && now - m.lastShot > SHOT_COOLDOWN && !fouled(w, m, s, target, range, guard)) {
     // Long passive shots run slow (quieter, the seeker hears more without flow noise); long active
     // shots transit at 30 kn and sprint at 40 once the seeker opens (heavyPreset, F17)
     const mode = wakeShot ? 'wake' : duel ? 'active' : 'passive';
@@ -410,6 +410,18 @@ export function sweepScope(w: World, s: Ship): void {
   }
   const sector = Math.floor(lead ? tick / 2 : tick) % SWEEP_SECTORS;
   s.scope = { bearing: wrap360(s.heading + (sector * 360) / SWEEP_SECTORS), mag: 1.5 };
+}
+
+/**
+ * Would the seeker take someone else? Known neutrals (the boat's own contacts) and boats of the own
+ * pack along the search run (clearance.ts) hold every boat's fire; a guarding boat also keeps off its own convoy and its
+ * escorts (datalink positions) and gives neutrals near the target the same wide berth.
+ */
+function fouled(w: World, m: BotMemory, s: Ship, target: ContactTrack, range: number, guard: boolean): boolean {
+  const v = headingVec(target.bearing);
+  const aimAt = { x: s.pos.x + v.x * range, y: s.pos.y + v.y * range };
+  if (guard && w.ships.some((x) => x.alive && x.id !== s.id && x.team === s.team && distance(x.pos, aimAt) < GUARD_CLEAR_M)) return true;
+  return shotFouled(runTraffic(w, m, s), s.pos, target.bearing, range, Math.max(800, range * 0.6)) || (guard && runFouled(neutralsKnown(w, m, s), aimAt, aimAt, GUARD_CLEAR_M));
 }
 
 /** A guarding boat's torpedo needs this much water free of friends and neutrals around its target (m). */

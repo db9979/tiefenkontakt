@@ -17,6 +17,9 @@ import {
   type Ship,
   type TmaSolution,
   type World,
+  depthAt,
+  depthLimit,
+  PERISCOPE_DEPTH,
 } from '@tk/shared';
 
 
@@ -126,12 +129,17 @@ export interface BotMemory {
   huntSeen?: number;
   /** Classification votes per contact label (a single look can mislead). */
   votes?: Record<string, Partial<Record<ClassChoice, number>>>;
+  /** When each contact label was last recognised as neutral traffic (a weak look later doesn't undo it). */
+  neutralAt?: Record<string, number>;
+  /** VETERAN escorts: radar brought up until then to see whether a quiet echo is a surface ship. */
+  radarLook?: number;
+  radarLooked?: Record<string, number>;
   /** Air defence: radar brought up for an air contact; interceptors asked for this aircraft. */
   airRadar?: boolean;
   fighterFor?: string;
   /** Mines: last laid, and the convoy's track from the air reconnaissance report. */
   mineAt?: number;
-  convoyLine?: { x: number; y: number; course: number; speedKn: number; t: number };
+  convoyLine?: { x: number; y: number; course: number; speedKn: number; t: number; /** Placed by the boat's own fix on a merchant. */ own?: boolean };
   /** Mine barrage in progress: from which side of the convoy track the boat crosses. */
   mineRun?: { side: number };
   /** The captain's own bearing plot per contact label (10 s bins, 15 min), for the TMA. */
@@ -143,6 +151,20 @@ export function newMemory(shipId: string, passive = false): BotMemory {
     shipId, passive, nextThink: 0, eventCursor: 0, track: [], sols: {}, lastShot: -1e9, evadeUntil: 0, alertUntil: 0,
     legSign: 1, legUntil: 0, peekUntil: 0, peekAgain: 0, lastReport: -1e9, sprintUntil: 0, snorkelUntil: 0,
   };
+}
+
+/** Water a boat keeps under her keel (m), and the least depth any order gives a submerged boat (m). */
+export const KEEL_CLEAR_M = 30;
+export const MIN_DIVE_M = 25;
+
+/**
+ * The deepest a boat may be ordered here: 85 % of what her hull takes, and clear of the charted
+ * bottom. In water too shallow for both margins she goes no deeper than MIN_DIVE_M, at worst at periscope depth.
+ */
+export function maxSafeDepth(w: World, s: Ship): number {
+  const bottom = depthAt(w.env.seabed, s.pos.x, s.pos.y);
+  const least = Math.max(PERISCOPE_DEPTH, Math.min(MIN_DIVE_M, bottom - 12));
+  return Math.max(least, Math.min(depthLimit(s) * 0.85, bottom - KEEL_CLEAR_M));
 }
 
 /** Record the bot's own track (its own navigation — fair), every 5 s, capped. */
@@ -179,6 +201,8 @@ export function isFriendly(w: World, s: Ship, t: ContactTrack, m?: BotMemory): b
 
 /** How long a contact must be held before its independent course gives a neutral away (s). */
 export const NEUTRAL_RECOGNISE_S = 240;
+/** A recognised neutral stays recognised this long after the last look that said so (s). */
+const NEUTRAL_KEEP_S = 600;
 
 /**
  * Is this contact neutral traffic the captain should leave alone (F30)? Recognised from the
@@ -186,16 +210,29 @@ export const NEUTRAL_RECOGNISE_S = 240;
  * group at once; otherwise the sonar's class library must name a neutral type (tanker, container
  * ship, ferry, trawler, tug, yacht) on the contact's own marks, confirmed by a real cue (radar,
  * sight, lights) or by holding it four minutes (its own steady course, not in station).
+ * Whoever hunts submarines passes holdS 0: a neutral's lines say surface ship at once, and that
+ * is all he needs. With the captain's memory a contact once recognised stays so for a while (on a
+ * weak look only one or two of the lines come through, and those may read like a boat's).
  */
-export function isNeutral(w: World, _s: Ship, t: ContactTrack, _m?: BotMemory): boolean {
+export function isNeutral(w: World, _s: Ship, t: ContactTrack, m?: BotMemory, holdS = NEUTRAL_RECOGNISE_S): boolean {
   if (t.classified) return RECOG[t.classified].group === 'neutral';
+  if (neutralNow(w, t, holdS)) {
+    if (m) (m.neutralAt ??= {})[t.label] = w.time;
+    return true;
+  }
+  const at = m?.neutralAt?.[t.label];
+  return at !== undefined && w.time - at < NEUTRAL_KEEP_S;
+}
+
+/** Does this look alone name a neutral? */
+function neutralNow(w: World, t: ContactTrack, holdS: number): boolean {
   const ev = t.evidence;
   if (!ev) return false;
   const key = lineSetClass(ev.tonals);
   const rec = key ? RECOG[key as ClassId] : undefined;
   if (rec?.group !== 'neutral') return false;
   const cue = t.sensors.some((k) => k === 'periscope' || k === 'radar' || k === 'visual') || t.lit !== undefined || t.sighting !== undefined;
-  return cue || w.time - t.firstSeen >= NEUTRAL_RECOGNISE_S;
+  return cue || w.time - t.firstSeen >= holdS;
 }
 
 /** Tonal match tolerance for the line set (Hz). */

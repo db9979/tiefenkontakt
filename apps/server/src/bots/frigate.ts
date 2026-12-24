@@ -25,18 +25,22 @@ import {
   MORTAR_MAX,
   MORTAR_MIN,
   ROCKET_MIN_RANGE,
+  drillSoftKill,
 } from '@tk/shared';
 import { STRAIT_GUARD_Y } from '../scenario.js';
-import { SKILL, isFriendly, solveFor, traceShot, vary, voted, type BotMemory, type BotSkill } from './common.js';
+import { SKILL, isFriendly, isNeutral, solveFor, traceShot, vary, voted, type BotMemory, type BotSkill } from './common.js';
+import { TRAFFIC_CLEAR_M, aimFouled, escortTraffic, type Traffic } from './clearance.js';
 import { thinkStrike } from './strike.js';
 import { convoyEstimate } from './convoy-estimate.js';
 import { directorCourse, type EscortTask } from './escort-team.js';
 import { heloAttack, heloIdle, heloOnDipContact, heloProsecute, heloSearch } from './helo.js';
 import { wantMineAvoid } from './mine-cm.js';
 import { PACE, activeFixes, captainPace, escortMayFire } from './pacing.js';
-import { isVeteran } from './veteran-escort.js';
+import { isVeteran, radarLook } from './veteran-escort.js';
 
 const ROCKET_COOLDOWN = 90;
+/** Run to a far datum ordered by the escort commander (kn): deaf, but it has to be reached while it is worth something. */
+const DATUM_DASH_KN = 25;
 const PROSECUTE_MAX = 16_000; // m from the convoy: beyond that, return to the screen
 
 /** Escorts alternate between the starboard (+1) and port (-1) flank of the convoy. */
@@ -97,6 +101,8 @@ export function thinkFrigate(w: World, m: BotMemory, s: Ship, skill: BotSkill, t
   const tracks = w.books.get(s.id)?.tracks() ?? [];
   const subs = tracks
     .filter((t) => now - t.lastSeen < 30 && !t.sensors.includes('esm') && !isFriendly(w, s, t, m))
+    // A surface ship's lines on the gram: no boat, whatever her screw sounds like (a container ship turns six blades)
+    .filter((t) => !isNeutral(w, s, t, m, 0))
     .filter((t) => {
       const c = voted(m, t);
       return c === 'submarine' || (c === undefined && (t.evidence?.tonals.length ?? 0) <= 1 && t.se < 14);
@@ -121,8 +127,11 @@ export function thinkFrigate(w: World, m: BotMemory, s: Ship, skill: BotSkill, t
   s.pingRange = near < 3000 ? 4000 : near < 7000 ? 8000 : 16_000;
   // Learned: boats that like periscope depth get radar sweeps a third of the time
   if (learned?.pd) s.radarOn = now % 600 < SKILL[skill].learnRadarS;
+  if (isVeteran(skill)) radarLook(w, s, m);
   // Raid warning (launch flash, ESM on the seeker): radar on for the air defence while rounds fly
   if (w.env.ssm?.missiles.some((x) => !x.done && x.team !== s.team && distance(x.pos, s.pos) < 30_000)) s.radarOn = true;
+  // Chaff and jammer against rounds coming at this ship (a weak crew only has its guns and missiles)
+  if (skill !== 'leicht') drillSoftKill(w, s);
 
   // The hunt's clock: unbroken prosecution (a lapse of five minutes starts it again)
   if (prosecuting) {
@@ -130,9 +139,11 @@ export function thinkFrigate(w: World, m: BotMemory, s: Ship, skill: BotSkill, t
     m.huntSeen = now;
     m.alertUntil = Math.max(m.alertUntil, now + 300 * tr.hunt);
     const solved = target ? solveFor(m, target, now) : undefined;
+    // Steering for a datum (no contact or lead of the own): the distance to it is known
     const est = target?.range !== undefined && target.rangeAt !== undefined && now - target.rangeAt < 60
       ? target.range
-      : solved && solved.q > 40 ? distance(s.pos, targetPosAt(solved.sol, now)) : 7000;
+      : solved && solved.q > 40 ? distance(s.pos, targetPosAt(solved.sol, now))
+      : leadB === undefined && datum ? distance(s.pos, datum) : 7000;
     // Buoy down the bearing; the helicopter is the fastest sensor
     const v = headingVec(leadB ?? bearing(s.pos, datum!));
     // The team's best datum first; otherwise down the own bearing
@@ -153,7 +164,8 @@ export function thinkFrigate(w: World, m: BotMemory, s: Ship, skill: BotSkill, t
       s.order.speedKn = r > 9000 ? 14 : 6;
     } else {
       s.order.heading = wrap360((leadB ?? bearing(s.pos, datum!)) + (est < 4000 ? 30 * m.legSign : 0));
-      s.order.speedKn = est > 9000 ? 20 : 10;
+      // Ordered to a datum: run there, slow down to listen for the last kilometres
+      s.order.speedKn = !target && task?.ordered === 'datum' ? (est > 12_000 ? DATUM_DASH_KN : est > 4000 ? 20 : 10) : est > 9000 ? 20 : 10;
     }
     if (now > m.legUntil) {
       m.legSign = -m.legSign;
@@ -213,6 +225,9 @@ export function thinkFrigate(w: World, m: BotMemory, s: Ship, skill: BotSkill, t
   if (mines.length) s.order.heading = steerClear(s.pos, s.order.heading, mines, 1500, 300);
 
   const friends = w.ships.filter((f) => f.team === s.team && f.alive);
+  // Neutrals and merchants as the side's sonar and radar place them (clearance.ts), looked up once a shot is near
+  let traffic: Traffic[] | undefined;
+  const clearOfTraffic = (aim: Vec2, r = TRAFFIC_CLEAR_M) => !aimFouled((traffic ??= escortTraffic(w, m, s)), aim, r);
   // Weaker captains aim worse
   const err = SKILL[skill].aimErr;
   const aimOff = (): Vec2 | undefined => (err ? { x: w.rng.gauss(0, err), y: w.rng.gauss(0, err) } : undefined);
@@ -222,12 +237,12 @@ export function thinkFrigate(w: World, m: BotMemory, s: Ship, skill: BotSkill, t
   const ready = (basis: 'echo' | 'buoy' | 'datum' | 'dip', t?: ContactTrack) =>
     escortMayFire(pace, pf, basis, t ? now - t.firstSeen : now - (m.huntSince ?? now), t ? activeFixes(t, now) : 0);
   // The own dipping sonar holds the boat: the helicopter attacks its latest fix; idle, it comes home
-  heloOnDipContact(w, m, s, tracks, friends, aimOff, (t) => ready('dip', t));
+  heloOnDipContact(w, m, s, tracks, friends, aimOff, (t) => ready('dip', t), clearOfTraffic);
   heloIdle(w, s);
 
   if (now - m.lastShot < ROCKET_COOLDOWN / SKILL[skill].fireRate) return;
   const scatter = (p: Vec2): Vec2 => (err ? { x: p.x + w.rng.gauss(0, err), y: p.y + w.rng.gauss(0, err) } : p);
-  // A lightweight torpedo searches a wide circle: never fire near own ships
+  // A lightweight torpedo searches a wide circle: never fire near own ships or known neutrals
   // Inside the rocket's minimum range: turn the bow on the datum and throw a mortar salvo once
   // it lies 400–800 m ahead (fused below the measured layer, or at 60 m without one)
   const mortar = (aim: Vec2, basis: string, held?: number) => {
@@ -235,7 +250,7 @@ export function thinkFrigate(w: World, m: BotMemory, s: Ship, skill: BotSkill, t
     const brg = bearing(s.pos, aim);
     s.order.heading = brg;
     if (r < MORTAR_MIN || r > MORTAR_MAX || Math.abs(angleDiff(s.heading, brg)) > 10) return false;
-    if (friends.some((f) => f.id !== s.id && distance(f.pos, aim) < 600)) return false;
+    if (friends.some((f) => f.id !== s.id && distance(f.pos, aim) < 600) || !clearOfTraffic(aim, 600)) return false;
     if (dropDepthCharge(w, s, s.btLayer ? s.btLayer + 30 : 60) !== true) return false;
     traceShot({ t: now, shooter: s.id, team: s.team, weapon: 'mortar', basis, range: r, held });
     m.lastShot = now;
@@ -243,7 +258,7 @@ export function thinkFrigate(w: World, m: BotMemory, s: Ship, skill: BotSkill, t
   };
   const shoot = (aim: Vec2, basis: string, held?: number) => {
     if (distance(s.pos, aim) < ROCKET_MIN_RANGE) return mortar(aim, basis, held);
-    if (friends.some((f) => distance(f.pos, aim) < 3000)) return false;
+    if (friends.some((f) => distance(f.pos, aim) < 3000) || !clearOfTraffic(aim)) return false;
     const p = scatter(aim);
     if (launchAswRocket(w, s, p) !== true) return false;
     traceShot({ t: now, shooter: s.id, team: s.team, weapon: 'rocket', basis, range: distance(s.pos, aim), held });
@@ -255,7 +270,7 @@ export function thinkFrigate(w: World, m: BotMemory, s: Ship, skill: BotSkill, t
   if (role === 'attacker' && datum && datum.by !== s.id && now - datum.t < 40 && datum.q >= 85 && ready('datum')) {
     if (shoot(datum, 'datum')) return;
     // Out of rocket range or rockets gone: the attacker's helicopter drops on the datum
-    if (!friends.some((f) => distance(f.pos, datum) < 3000) && heloAttack(w, s, datum, undefined, aimOff())) {
+    if (!friends.some((f) => distance(f.pos, datum) < 3000) && clearOfTraffic(datum) && heloAttack(w, s, datum, undefined, aimOff())) {
       m.lastShot = now;
       return;
     }
@@ -265,7 +280,7 @@ export function thinkFrigate(w: World, m: BotMemory, s: Ship, skill: BotSkill, t
   if (!isVeteran(skill) && role === 'director' && att && (w.weapons?.loadouts.get(att.id)?.rockets ?? 0) > 0 && distance(att.pos, datum ?? att.pos) < 18_000) return;
   for (const t of tracks) {
     const cls = voted(m, t);
-    if (cls !== 'submarine' || isFriendly(w, s, t, m)) continue;
+    if (cls !== 'submarine' || isFriendly(w, s, t, m) || isNeutral(w, s, t, m, 0)) continue;
     // Aim at the echo itself, from where the ping went out
     const echo = [...t.history].reverse().find((h) => h.sensor === 'active' && h.r !== undefined && now - h.t < 30);
     if (echo && ready('echo', t)) {
@@ -274,7 +289,7 @@ export function thinkFrigate(w: World, m: BotMemory, s: Ship, skill: BotSkill, t
       const fix = { x: at.x + v.x * echo.r!, y: at.y + v.y * echo.r! };
       if (shoot(fix, 'echo', now - t.firstSeen)) return;
       // Out of rocket range or rockets gone: the helicopter delivers
-      if (!friends.some((f) => distance(f.pos, fix) < 3000) && heloAttack(w, s, fix, t.label, aimOff())) {
+      if (!friends.some((f) => distance(f.pos, fix) < 3000) && clearOfTraffic(fix) && heloAttack(w, s, fix, t.label, aimOff())) {
         m.lastShot = now;
         return;
       }

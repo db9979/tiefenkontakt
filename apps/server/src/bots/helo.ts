@@ -2,7 +2,7 @@ import {
   FLYCO_REL_DEG, FLYCO_WOD_KN, HELO_LAUNCH_PREP_S, HELO_SPEED, KN, bearing, depthAt, distance, heloOf, heloOrder, nearestFlyingCourse, relativeWind, trackFix, trueWind,
   type ContactTrack, type Ship, type Vec2, type World,
 } from '@tk/shared';
-import { isFriendly, traceShot, voted, type BotMemory } from './common.js';
+import { isFriendly, isNeutral, traceShot, voted, type BotMemory } from './common.js';
 import { commitHelo, heloCovered } from './escort-team.js';
 
 /**
@@ -42,7 +42,9 @@ export function heloProsecute(w: World, s: Ship, datum: Vec2): void {
   // Shallow water or a quiet boat that passive buoys can't hold: active (DICASS) buoys
   const shallow = depthAt(w.env.seabed, datum.x, datum.y) < 300;
   if (h.buoys >= 4 && (w.air?.buoys ?? []).every((b) => distance(b.pos, datum) > 3000)) {
-    heloOrder(w, s, 'add', { kind: 'buoys', at: datum, axis: axis + 90, count: 4, active: shallow });
+    // Learned (learning.ts): boats that stay above the layer get the whole line hung shallow, not every other buoy
+    const above = s.team === 'west' && w.env.adapt?.west?.above;
+    heloOrder(w, s, 'add', { kind: 'buoys', at: datum, axis: axis + 90, count: 4, active: shallow, ...(above ? { deep: false } : {}) });
   }
   commitHelo(w, s, datum, 600);
 }
@@ -70,18 +72,18 @@ export function heloAttack(w: World, s: Ship, fix: Vec2, label?: string, off?: V
 
 /**
  * The own dipping sonar holds a submarine: attack its latest fix (a minute from the dip contact).
- * Only on a track the captain takes for a submarine and has localized (`ready`), never near own ships.
+ * Only on a track the captain takes for a submarine and has localized (`ready`), never near own ships or traffic (`clear`).
  */
-export function heloOnDipContact(w: World, m: BotMemory, s: Ship, tracks: ContactTrack[], friends: Ship[], off: () => Vec2 | undefined, ready: (t: ContactTrack) => boolean = () => true): boolean {
+export function heloOnDipContact(w: World, m: BotMemory, s: Ship, tracks: ContactTrack[], friends: Ship[], off: () => Vec2 | undefined, ready: (t: ContactTrack) => boolean = () => true, clear: (p: Vec2) => boolean = () => true): boolean {
   const h = heloOf(w, s.id);
   if (!h?.fix || w.time - h.fix.t > 30 || h.queue[0]?.kind !== 'dip' || h.torps <= 0) return false;
   const fix = h.fix;
   const t = tracks.find((x) => {
-    if (voted(m, x) !== 'submarine' || isFriendly(w, s, x, m)) return false;
+    if (voted(m, x) !== 'submarine' || isFriendly(w, s, x, m) || isNeutral(w, s, x, m, 0)) return false;
     const f = trackFix(w, s, x.label, 30);
     return !!f && distance(f.pos, fix) < 1500;
   });
-  if (!t || !ready(t) || friends.some((f) => distance(f.pos, fix) < 3000)) return false;
+  if (!t || !ready(t) || friends.some((f) => distance(f.pos, fix) < 3000) || !clear(fix)) return false;
   return heloAttack(w, s, fix, t.label, off());
 }
 

@@ -1,5 +1,5 @@
 import { CLASSES, KN, bearing, depthAt, distance, headingVec, type ContactTrack, type Ship, type Vec2, type World } from '@tk/shared';
-import { isFriendly, votedPeek, type BotMemory, type BotSkill } from './common.js';
+import { isFriendly, isNeutral, votedPeek, type BotMemory, type BotSkill } from './common.js';
 
 /**
  * VETERAN escorts (KI-STUFE VETERAN, key 'schwer'): what an experienced ASW team does beyond the
@@ -40,14 +40,55 @@ export function echoPoint(t: ContactTrack, m: BotMemory | undefined, s: Ship, no
   return { x: at.x + v.x * echo.r!, y: at.y + v.y * echo.r! };
 }
 
+/** A radar look at a quiet echo: how long it takes (s), and how often the same echo is looked at (s). */
+const RADAR_LOOK_S = 12;
+const RADAR_LOOK_EVERY_S = 600;
+/**
+ * Radar paints within PAINT_WINDOW_S that make a surface ship: she comes back on every turn of the
+ * antenna, a periscope or snorkel head only now and then (at most once a turn).
+ */
+const PAINT_WINDOW_S = 12;
+const PAINTS_SHIP = 9;
+
+/** Has the ship's own radar painted this contact without a break lately? */
+export function steadyPaint(t: ContactTrack, now: number): boolean {
+  const ts = t.history.filter((h) => h.sensor === 'radar' && h.ox === undefined && now - h.t < 60).map((h) => h.t);
+  return ts.some((x, i) => i >= PAINTS_SHIP - 1 && x - ts[i - PAINTS_SHIP + 1]! <= PAINT_WINDOW_S);
+}
+
+/**
+ * Before the team hunts a quiet echo the officer of the watch looks where it lies on the radar: a
+ * short burst (the boats' warners may hear it), then the radar goes silent again. Call it each think.
+ */
+export function radarLook(w: World, s: Ship, m: BotMemory): void {
+  const now = w.time;
+  if (m.radarLook !== undefined) {
+    if (now < m.radarLook) return;
+    m.radarLook = undefined;
+    s.radarOn = false;
+    // Ships painted all along are surface traffic: noted like a neutral recognised by her lines
+    for (const t of w.books.get(s.id)?.tracks() ?? []) if (steadyPaint(t, now)) (m.neutralAt ??= {})[t.label] = now;
+    return;
+  }
+  if (s.radarOn) return;
+  const looked = (m.radarLooked ??= {});
+  const t = (w.books.get(s.id)?.tracks() ?? []).find((x) => now - x.lastSeen < 60 && now - (looked[x.label] ?? -1e9) > RADAR_LOOK_EVERY_S && quietEcho(w, s, x, m));
+  if (!t) return;
+  looked[t.label] = now;
+  m.radarLook = now + RADAR_LOOK_S;
+  s.radarOn = true;
+}
+
 /**
  * A quiet echo: the active sonar returns a hull the passive sonar does not hear at all (no
- * tonal line on the track), that is no own ship and not the knuckle of an own escort's turn.
+ * tonal line on the track), that is no own ship, no surface ship the radar paints (radarLook) and not the knuckle of an own escort's turn.
  * Surface ships are loud long before they echo, so the operator calls it a probable submarine.
  */
 export function quietEcho(w: World, s: Ship, t: ContactTrack, m?: BotMemory): boolean {
   const now = w.time;
   if ((t.evidence?.tonals.length ?? 0) > 0) return false;
+  // A trawler or a yacht creeping along is quiet too: known by her lines, by eye or by her radar paint
+  if (isNeutral(w, s, t, m, 0) || steadyPaint(t, now)) return false;
   const c = m ? votedPeek(m, t) : undefined;
   if (c !== undefined && c !== 'submarine') return false;
   const p = echoPoint(t, m, s, now, 120);

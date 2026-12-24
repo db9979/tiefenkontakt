@@ -73,7 +73,7 @@ describe('Ostpakt patrol ship: convoy from its own picture (F29)', () => {
     const w = createWorld([p, m1], 5);
     const m = newMemory(p.id);
     expect(convoyEstimate(w, m, p, [])).toBeUndefined();
-    m.convoyLine = reconReport(p, { time: 0, x: 0, y: 0, course: 0, speedKn: 9 });
+    m.convoyLine = reconReport(w, { time: 0, x: 0, y: 0, course: 0, speedKn: 9 });
     const at0 = convoyEstimate(w, m, p, [])!;
     expect(distance(at0, { x: 0, y: 0 })).toBeLessThan(4 * RECON_ERR_M);
     expect(distance(at0, { x: 0, y: 0 })).toBeGreaterThan(1);

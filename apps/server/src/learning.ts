@@ -28,7 +28,7 @@ export function learnFrom(slots: PlayerSlot[], recent: (userId: number, team: st
   }
   if (habit('east', 'above')) {
     (adapt.west ??= {}).above = true;
-    notes.push('Der Gegner hat gelernt: Eure U-Boote blieben meist über der Sprungschicht – Bojen und Tauchsonar gingen flacher.');
+    notes.push('Der Gegner hat gelernt: Eure U-Boote blieben meist über der Sprungschicht – die Hubschrauber hängten ihre Bojen flach.');
   }
   if (habit('east', 'fast')) {
     (adapt.west ??= {}).fast = true;

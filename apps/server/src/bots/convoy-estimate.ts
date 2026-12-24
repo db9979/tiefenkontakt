@@ -31,10 +31,15 @@ function gauss2(key: string): Vec2 {
   return { x: r * Math.cos(2 * Math.PI * u2), y: r * Math.sin(2 * Math.PI * u2) };
 }
 
-/** The recon report as the patrol ship receives it: the reported position with its error. */
-export function reconReport(s: Ship, e: { time: number; x: number; y: number; course: number; speedKn: number }): NonNullable<BotMemory['convoyLine']> {
-  const g = gauss2(`${s.id}:${Math.round(e.time)}`);
-  return { x: e.x + g.x * RECON_ERR_M, y: e.y + g.y * RECON_ERR_M, course: e.course, speedKn: e.speedKn, t: e.time };
+/** A position as fleet command passes it on: off by the reconnaissance error, the same for every ship (match seed and key). */
+export function commandFix(w: World, p: Vec2, key: string): Vec2 {
+  const g = gauss2(`${w.env.seed ?? 0}:${key}`);
+  return { x: p.x + g.x * RECON_ERR_M, y: p.y + g.y * RECON_ERR_M };
+}
+
+/** The recon report as fleet command sends it to the boats and the patrol ship: the reported position with its error. */
+export function reconReport(w: World, e: { time: number; x: number; y: number; course: number; speedKn: number }): NonNullable<BotMemory['convoyLine']> {
+  return { ...commandFix(w, e, `recon:${Math.round(e.time)}`), course: e.course, speedKn: e.speedKn, t: e.time };
 }
 
 /** Centre of the largest cluster of fresh radar fixes on surface contacts (not own ships). */

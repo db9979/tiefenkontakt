@@ -2,6 +2,7 @@ import {
   distance, fireSalvo, headingVec, heavyPreset, interceptHeading, targetPosAt, twoSpeedMeanKn, wrap360,
   type ContactTrack, type Ship, type TmaSolution, type World,
 } from '@tk/shared';
+import { runTraffic, shotFouled } from './clearance.js';
 import { solveFor, traceShot, type BotMemory } from './common.js';
 import { legsRun, plotFrom, subWaits, type Pace } from './pacing.js';
 
@@ -76,6 +77,8 @@ export function wakeAtHunter(w: World, m: BotMemory, s: Ship, t: ContactTrack, o
   const settled = qs[key] !== undefined ? now - qs[key]! : 0;
   const wait = subWaits(pace, pf, { held: now - t.firstSeen, seen: false, legs, q: solved?.q, qMin, settled, range, maxRange: WAKE_MAX_RANGE, measured: false, close: false });
   if (wait !== undefined || !solved || range === undefined || range < WAKE_MIN_RANGE || (escortKn(t, solved.sol, now) ?? 0) <= WAKE_SHOT_KN) return false;
+  // The homer takes any trail it crosses: not with a known neutral or a boat of the pack about
+  if (shotFouled(runTraffic(w, m, s), s.pos, t.bearing, range, WAKE_ARM_M)) return false;
   const plan = heavyPreset(range, 'wake');
   const runKn = twoSpeedMeanKn(plan.transitKn, plan.speedKn, WAKE_ARM_M, range);
   // Aimed to cross her track some way astern; the homer turns up the trail from there

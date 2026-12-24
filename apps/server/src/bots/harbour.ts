@@ -1,5 +1,6 @@
 import { PERISCOPE_DEPTH, KN, MAST_MAX_KN, distance, fireSalvo, headingVec, wrap360, type ContactTrack, type Ship, type World } from '@tk/shared';
 import { HARBOUR_ANCHORAGE } from '../scenario.js';
+import { runTraffic, shotFouled } from './clearance.js';
 import { SKILL, isNeutral, traceShot, voted, type BotMemory, type BotSkill } from './common.js';
 import { SHOT_COOLDOWN } from './pacing.js';
 import { PEEK_LOOK_S } from './sub.js';
@@ -33,6 +34,8 @@ function plotted(m: BotMemory, s: Ship, t: ContactTrack): { x: number; y: number
 
 /** Firing range into the anchorage (m): close enough for a fan of slow passive torpedoes. */
 const HARBOUR_FIRE_M = 4200;
+/** The fan into the crowded anchorage keeps this far from known neutrals and the other boats (m). */
+const HARBOUR_CLEAR_M = 1000;
 
 /**
  * Harbour attack: the anchorage is charted and the ships lie still. Run in deep and steady
@@ -67,8 +70,13 @@ export function harbourRun(w: World, m: BotMemory, s: Ship, threatNear: boolean,
     return true;
   }
   m.peekUp ??= now;
-  const seen = anchored(w, m, s, 30).sort((a, b) => a.range! - b.range!)[0];
-  if (!seen && now - m.peekUp < PEEK_LOOK_S) return true;
+  const held = anchored(w, m, s, 30).sort((a, b) => a.range! - b.range!);
+  if (!held.length && now - m.peekUp < PEEK_LOOK_S) return true;
+  // Harbour traffic (or the pack's other boat) in the way of one ship: the fan goes at another, else the boat waits for it to pass
+  const traffic = runTraffic(w, m, s);
+  const open = (brg: number, r: number) => !shotFouled(traffic, s.pos, brg, r, Math.max(600, r * 0.7), HARBOUR_CLEAR_M);
+  const seen = held.find((t) => open(t.bearing, t.range!));
+  if (!seen && (held.length || !open(toAnch, d))) return true;
   const r = seen?.range ?? d;
   const brg = seen?.bearing ?? toAnch;
   const shot = fireSalvo(w, s, { heading: brg, enableAfter: Math.max(600, r * 0.7), mode: 'passive', searchDepth: 8, speedKn: 30 }, Math.max(harbourFan, salvo), 4);

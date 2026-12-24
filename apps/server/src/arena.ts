@@ -1,4 +1,4 @@
-import { CLASSES, distance, isConvoyShip, stepWorld, type Debrief, type PlayerSlot, type World } from '@tk/shared';
+import { CLASSES, KN, depthAt, distance, isConvoyShip, stepWorld, type Debrief, type PlayerSlot, type Ship, type World } from '@tk/shared';
 import { BotCrew, type RoleSkills } from './bots/index.js';
 import { Recorder } from './recorder.js';
 import { evaluate, computeScore, type MatchResult } from './rules.js';
@@ -46,6 +46,22 @@ export function validSetup(s: ArenaSetup): string | undefined {
   return undefined;
 }
 
+/** Seamanship and safety of the AI captains: whom they hit, where they ran aground, how long they lay stopped. */
+export interface ArenaSafety {
+  /** Weapon hits on neutral traffic, and on the own side, per firing side (own mines apart). */
+  neutralHits: { west: number; east: number };
+  friendlyHits: { west: number; east: number };
+  /** Mines of a side that went off under a neutral or a ship of its own. */
+  mineHits: { west: number; east: number };
+  /** Groundings (warships and boats) per side. */
+  groundings: { west: number; east: number };
+  /** Sea minutes each warship lay stopped (surface ships below 0.5 kn) or in water too shallow for her. */
+  ships: Record<string, { cls: string; stoppedMin: number; agroundMin: number }>;
+}
+
+/** Below this a surface warship counts as stopped (kn). */
+const STOPPED_KN = 0.5;
+
 export interface ArenaGameResult {
   seed: number;
   winner: 'west' | 'east';
@@ -58,6 +74,7 @@ export interface ArenaGameResult {
   torpedoes: number;
   /** True range (m) at which each side first detected each enemy unit. */
   detect: { west: number[]; east: number[] };
+  safety: ArenaSafety;
 }
 
 /** One bot match, stepped in slices by the caller. */
@@ -69,6 +86,9 @@ export class ArenaGame {
   private limit: number;
   private seen = new Set<string>();
   private detect = { west: [] as number[], east: [] as number[] };
+  private idle = new Map<string, { stopped: number; aground: number }>();
+  /** Side of every ship seen (neutral traffic leaves the world again when it is far off). */
+  private sides = new Map<string, Ship['team']>();
   result?: MatchResult;
 
   constructor(readonly setup: ArenaSetup, readonly seed: number, record = false) {
@@ -93,7 +113,10 @@ export class ArenaGame {
       stepWorld(w);
       this.recorder?.step(w);
       this.crew.step(w);
-      if (Math.round(w.time * 10) % 10 === 0) this.sampleDetections();
+      if (Math.round(w.time * 10) % 10 === 0) {
+        this.sampleDetections();
+        this.sampleIdle();
+      }
       this.result = evaluate(w, this.limit, this.settings.mission);
     }
     return !!this.result;
@@ -115,6 +138,45 @@ export class ArenaGame {
     }
   }
 
+  /** Once a second: which warships lie stopped or aground. */
+  private sampleIdle(): void {
+    const w = this.world;
+    for (const s of w.ships) {
+      this.sides.set(s.id, s.team);
+      if (!s.alive || !s.id.startsWith('p_')) continue;
+      const sub = CLASSES[s.cls].submarine;
+      const i = this.idle.get(s.id) ?? { stopped: 0, aground: 0 };
+      if (!sub && Math.abs(s.speed) / KN < STOPPED_KN) i.stopped++;
+      if (w.env.seabed && depthAt(w.env.seabed, s.pos.x, s.pos.y) < CLASSES[s.cls].draft + 1) i.aground++;
+      this.idle.set(s.id, i);
+    }
+  }
+
+  private safety(): ArenaSafety {
+    const w = this.world;
+    const out: ArenaSafety = {
+      neutralHits: { west: 0, east: 0 }, friendlyHits: { west: 0, east: 0 }, mineHits: { west: 0, east: 0 }, groundings: { west: 0, east: 0 }, ships: {},
+    };
+    const side = (id?: string) => this.sides.get(id ?? '');
+    // A mine's hit is logged right after its detonation, at the same time on the same ship
+    const mined = new Set<string>();
+    for (const e of w.events) {
+      if (e.kind === 'mine' && e.what === 'detonated') mined.add(`${e.time}:${e.shipId}`);
+      else if (e.kind === 'grounded') {
+        const t = side(e.shipId);
+        if (e.shipId.startsWith('p_') && t && t !== 'neutral') out.groundings[t]++;
+      } else if (e.kind === 'hit') {
+        const by = side(e.byId);
+        const victim = side(e.shipId);
+        if (by === undefined || by === 'neutral' || (victim !== 'neutral' && victim !== by)) continue;
+        const kind = mined.has(`${e.time}:${e.shipId}`) ? 'mineHits' : victim === 'neutral' ? 'neutralHits' : 'friendlyHits';
+        out[kind][by]++;
+      }
+    }
+    for (const [id, i] of this.idle) out.ships[id] = { cls: w.ships.find((s) => s.id === id)?.cls ?? '?', stoppedMin: Math.round(i.stopped / 6) / 10, agroundMin: Math.round(i.aground / 6) / 10 };
+    return out;
+  }
+
   summary(): ArenaGameResult {
     const w = this.world;
     const r = this.result ?? { winner: 'west', reason: 'nicht beendet' };
@@ -126,6 +188,7 @@ export class ArenaGame {
       escortsLost: w.ships.filter((s) => s.id.startsWith('p_') && s.team === 'west' && !s.alive).length,
       torpedoes: w.events.filter((e) => e.kind === 'weapon' && e.what === 'torpedo').length,
       detect: { west: [...this.detect.west], east: [...this.detect.east] },
+      safety: this.safety(),
     };
   }
 

@@ -2,9 +2,12 @@
  * Bot vs bot arena: plays full matches headless with AI on both sides and prints outcomes.
  * Usage: npx tsx scripts/bot-arena.ts [games] [skill]
  * ARENA_LEVEL=leicht|normal|veteran [ARENA_LEVEL_SIDE=subs|escorts]: the AI level, for one role against NORMAL.
+ * ARENA_SOLO=west|east: the line-up of a real solo game (match.ts botSlots): one frigate against SSK + SSN
+ * (west), one boat against the single AI frigate (east; more boats: ARENA_EAST=ssk,ssn).
+ * ARENA_WEST=ffg,ffg ARENA_EAST=ssk,ssn: the classes of a side, over every preset.
  * The match logic lives in apps/server/src/arena.ts (also used by the in-game replay series).
  */
-import { ArenaGame, DEFAULT_ARENA, type ArenaSetup } from '../apps/server/src/arena.js';
+import { ArenaGame, DEFAULT_ARENA, validSetup, type ArenaGameResult, type ArenaSafety, type ArenaSetup } from '../apps/server/src/arena.js';
 import { seriesStats } from '../apps/server/src/series.js';
 import { CLASSES, isConvoyShip, orderResults } from '../packages/shared/src/index.js';
 import type { ScenarioSettings } from '../apps/server/src/scenario.js';
@@ -27,9 +30,25 @@ const missions = (process.env.ARENA_MISSIONS?.split(',') ?? ['groenland', 'schel
 const mix = !!process.env.ARENA_MIX;
 // ARENA_MIXED=1 (both sides), west or east: the mixed place (West hunter-killer boat, East patrol ship) instead of one ship
 const mixed = process.env.ARENA_MIXED;
+// ARENA_SOLO / ARENA_WEST / ARENA_EAST: line-ups by class (see above)
+const SOLO: Record<string, Pick<ArenaSetup, 'west' | 'east'>> = { west: { west: ['ffg'], east: ['ssk', 'ssn'] }, east: { west: ['ffg'], east: ['ssk'] } };
+const solo = process.env.ARENA_SOLO ? SOLO[process.env.ARENA_SOLO] : undefined;
+if (process.env.ARENA_SOLO && !solo) throw new Error(`ARENA_SOLO ${process.env.ARENA_SOLO}: west oder east`);
+const classList = (v: string | undefined) => v?.split(',').map((c) => c.trim()) as ArenaSetup['west'] | undefined;
+const lineup: Partial<ArenaSetup> = { ...solo };
+if (process.env.ARENA_WEST) lineup.west = classList(process.env.ARENA_WEST);
+if (process.env.ARENA_EAST) lineup.east = classList(process.env.ARENA_EAST);
+if (lineup.west || lineup.east) console.log(`Aufstellung: West ${(lineup.west ?? ['Standard']).join(', ')} · Ost ${(lineup.east ?? ['Standard']).join(', ')}`);
 // ARENA_SEED=n: first match seed (default 1000), to sample other matches
 const seedBase = Number(process.env.ARENA_SEED ?? 1000);
-const results = [];
+const results: ArenaGameResult[] = [];
+/** Safety of one game: hits on neutrals and own ships per side, groundings, warships that lay stopped or aground. */
+const safetyLine = (s: ArenaSafety) => {
+  const pair = (p: { west: number; east: number }) => `${p.west}/${p.east}`;
+  const idle = Object.entries(s.ships).filter(([, x]) => x.stoppedMin >= 1 || x.agroundMin >= 1)
+    .map(([id, x]) => `${id.replace(/^p_bot-/, '')} ${x.cls} ${x.stoppedMin}/${x.agroundMin}`);
+  return `W/O Neutrale ${pair(s.neutralHits)} Eigene ${pair(s.friendlyHits)} Minen ${pair(s.mineHits)} Grund ${pair(s.groundings)}${idle.length ? ` · gestoppt/fest min: ${idle.join(', ')}` : ''}`;
+};
 const ordersTally = { west: [0, 0], east: [0, 0] };
 /** Per mission: wins West/East and mines that hit convoy merchants. */
 const firstAll = { west: [] as number[], east: [] as number[] };
@@ -54,7 +73,10 @@ for (let g = 0; g < games; g++) {
     // ARENA_SEA=1..6: the lobby's sea state (weather then held stabil so it doesn't drift away)
     ...(process.env.ARENA_SEA ? { seaState: Number(process.env.ARENA_SEA), weather: 'stabil' as const } : {}),
     // ARENA_SCALE=1|2|3: the lobby's time scale (sea time = 40 min × scale; default 1× real time)
-    ...(process.env.ARENA_SCALE ? { timeScale: Number(process.env.ARENA_SCALE) } : {}) };
+    ...(process.env.ARENA_SCALE ? { timeScale: Number(process.env.ARENA_SCALE) } : {}),
+    ...lineup };
+  const bad = lineup.west || lineup.east ? validSetup(setup) : undefined;
+  if (bad) throw new Error(`${setup.mission}: ${bad}`);
   const t0 = Date.now();
   trace = [];
   const game = new ArenaGame(setup, seedBase + g);
@@ -121,11 +143,20 @@ for (let g = 0; g < games; g++) {
   console.log(
     `${setup.mission.padEnd(9)} ${r.winner.padEnd(4)} ${String(r.minutes).padStart(4)} min | Erstkontakt W ${first.west ?? '—'} O ${first.east ?? '—'} | Erster Schuss W ${fs.west ?? '—'} O ${fs.east ?? '—'} | Frachter ${r.merchantsSunk} (FK ${ssmSunk}) | U-Boote ${r.subsLost} | Eskorten ${r.escortsLost}` +
       ` | Torpedos ${r.torpedoes} Raketen ${shots('rocket')} Bojen ${shots('buoy')} SSM ${shots('ssm')}/${game.world.events.filter((e) => e.kind === 'hit' && game.world.ships.find((x) => x.id === e.byId)?.cls === 'ffk' && !CLASSES[game.world.ships.find((x) => x.id === e.shipId)?.cls ?? 'ssn'].submarine).length} Funk ${game.world.events.filter((e) => e.kind === 'transmission').length}` +
-      ` | FK ${game.world.events.filter((e) => e.kind === 'airdef' && e.what === 'launch').length}/${game.world.events.filter((e) => e.kind === 'airdef' && e.what === 'kill').length} Minen ${game.world.env.mines?.mines.length ?? 0}/${game.world.events.filter((e) => e.kind === 'mine' && e.what === 'detonated').length}/F${mineHits} | Befehle W ${of('west')} O ${of('east')} | ${r.reason} | ${Date.now() - t0} ms`,
+      ` | FK ${game.world.events.filter((e) => e.kind === 'airdef' && e.what === 'launch').length}/${game.world.events.filter((e) => e.kind === 'airdef' && e.what === 'kill').length} Minen ${game.world.env.mines?.mines.length ?? 0}/${game.world.events.filter((e) => e.kind === 'mine' && e.what === 'detonated').length}/F${mineHits} | Befehle W ${of('west')} O ${of('east')} | ${safetyLine(r.safety)} | ${r.reason} | ${Date.now() - t0} ms`,
   );
 }
 const st = seriesStats(results);
 console.log(`Bilanz: Westbund ${st.westWins} · Ostpakt ${st.eastWins} · Ø Ortung West ${st.avgDetectWest ?? '—'} m, Ost ${st.avgDetectEast ?? '—'} m | Befehle erfüllt/nicht: W ${ordersTally.west.join('/')} O ${ordersTally.east.join('/')}`);
+// Safety over the whole run: totals per side, and the minutes each warship lay stopped or aground
+const sumSafety = (k: 'neutralHits' | 'friendlyHits' | 'mineHits' | 'groundings') => (['west', 'east'] as const).map((t) => results.reduce((a, r) => a + r.safety[k][t], 0)).join('/');
+const idleSum = new Map<string, { n: number; stopped: number; aground: number }>();
+for (const r of results) for (const [id, x] of Object.entries(r.safety.ships)) {
+  const key = `${id.replace(/^p_bot-/, '')} ${x.cls}`;
+  const i = idleSum.get(key) ?? { n: 0, stopped: 0, aground: 0 };
+  idleSum.set(key, { n: i.n + 1, stopped: i.stopped + x.stoppedMin, aground: i.aground + x.agroundMin });
+}
+console.log(`Sicherheit W/O: Neutrale getroffen ${sumSafety('neutralHits')} · Eigene getroffen ${sumSafety('friendlyHits')} · eigene Minen auf Neutrale/Eigene ${sumSafety('mineHits')} · Grundberührungen ${sumSafety('groundings')} | Ø min gestoppt/fest je Partie: ${[...idleSum].map(([k, i]) => `${k} ${(i.stopped / i.n).toFixed(1)}/${(i.aground / i.n).toFixed(1)}`).join(', ')}`);
 const median = (a: number[]) => { const b = [...a].sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : undefined; };
 const within = (a: number[], m: number) => a.filter((x) => x <= m).length;
 console.log(`Erstkontakt (Seeminuten) Median W ${median(firstAll.west)} O ${median(firstAll.east)} · innerhalb 10 min W ${within(firstAll.west, 10)}/${firstAll.west.length} O ${within(firstAll.east, 10)}/${firstAll.east.length}`);

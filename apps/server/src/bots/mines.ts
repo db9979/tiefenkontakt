@@ -1,6 +1,7 @@
 import { CLASSES, KN, MINE_LAY_MAX_KN, MINE_MAX_WATER, MINE_MIN_WATER, angleDiff, depthAt, headingVec, layMine, minesLeft, targetPosAt, wrap360, bearing as bearingTo, type ContactTrack, type Ship, type World } from '@tk/shared';
 import { STRAIT_GUARD_Y } from '../scenario.js';
-import { solveFor, type BotMemory } from './common.js';
+import { commandFix } from './convoy-estimate.js';
+import { maxSafeDepth, solveFor, type BotMemory } from './common.js';
 
 const MINE_EVERY_S = 240;
 /** Barrage across the convoy track: mines about every 115 m (45 s at 5 kn) within this of the track (the convoy drifts sideways by its zigzag). */
@@ -10,17 +11,28 @@ const BARRAGE_HALF_M = 300;
 /** Hafen: the escorts patrol the bay's entrance about here. */
 const HARBOUR_GATE = { x: 0, y: 6500 };
 
+/** A measured range on a merchant this fresh (s) places the convoy's column for the boat. */
+const OWN_FIX_S = 120;
+/** ... or a TMA solution of at least this quality. */
+const OWN_TMA_Q = 60;
+/** The line from an own fix is steered by this long (s) before fleet command's plot counts again. */
+const OWN_LINE_S = 900;
+/** Fleet command's plot of the convoy keeps the same error this long (s), then it is a new one. */
+const PLOT_KEEP_S = 1800;
+
 /**
  * Submarine AI laying mines where ships must pass: the escorts' guard line in the strait,
  * the harbour entrance, and ahead of the convoy on its reported track (or when a merchant's
  * bearing stands still: it is coming straight at the boat). Shallow water only, never when hunted.
  */
 /**
- * Where the convoy runs. Fleet command passes its route (the base leg without the zigzag)
- * and where the column nearest to the boat runs; refreshed every five minutes, but not
- * while a barrage is being laid (the line must stay put). The boat's own TMA on a merchant
- * is too rough for a barrage (a few degrees of course error put the line hundreds of
- * metres off), so it is only used when there is no convoy route to go by.
+ * Where the convoy runs. Fleet command passes its route (the base leg without the zigzag) and
+ * where it plots the column nearest to the boat, with the error of its reconnaissance (a few
+ * kilometres, convoy-estimate.ts); refreshed every five minutes, but not while a barrage is being
+ * laid (the line must stay put). The boat's own fix on a merchant (range by periscope or radar, or
+ * a good TMA) puts the route where the ships really run. The course always comes from the route:
+ * the TMA's is too rough for a barrage (a few degrees put the line hundreds of metres off), so it
+ * is only used when there is no convoy route to go by.
  */
 function learnLine(w: World, m: BotMemory, me: Ship, target?: ContactTrack): void {
   if (m.mineRun) return;
@@ -33,24 +45,49 @@ function learnLine(w: World, m: BotMemory, me: Ship, target?: ContactTrack): voi
     }
     return;
   }
-  if (m.convoyLine && w.time - m.convoyLine.t < 300) return;
+  const fix = target && ownFix(w, m, me, target);
+  if (m.convoyLine && w.time - m.convoyLine.t < 300 && (m.convoyLine.own || !fix)) return;
+  // The boat's own fix stays better than fleet command's plot for a while (dead reckoned)
+  if (!fix && m.convoyLine?.own && w.time - m.convoyLine.t < OWN_LINE_S) return;
   const wp = c.waypoints[c.wpIndex];
   if (!wp) return;
+  // The boat's own fix on a merchant, else fleet command's plot of the guide (never her true position)
+  const at = fix ?? commandFix(w, c.guide, `plot:${Math.floor(w.time / PLOT_KEEP_S)}`);
   // A turn ahead (closer than the barrage would lie): put the line on the next leg, starting
   // from a virtual convoy position behind the turn so the timing still works out
-  const rest = Math.hypot(wp.x - c.guide.x, wp.y - c.guide.y);
+  const rest = Math.hypot(wp.x - at.x, wp.y - at.y);
   const next = c.waypoints[c.wpIndex + 1];
   const turn = next && rest < TURN_AHEAD_M;
-  const course = turn ? bearingTo(wp, next) : bearingTo(c.guide, wp);
+  const leg = bearingTo(c.guide, wp);
+  const lead = headingVec(leg);
+  const course = turn ? bearingTo(wp, next) : leg;
   const v = headingVec(course);
-  const origin = turn ? { x: wp.x - v.x * rest, y: wp.y - v.y * rest } : c.guide;
-  const team = w.ships.filter((x) => x.alive && x.cls === 'merchant');
-  if (!team.length) return;
-  const near = team.reduce((a, b) => (Math.hypot(b.pos.x - me.pos.x, b.pos.y - me.pos.y) < Math.hypot(a.pos.x - me.pos.x, a.pos.y - me.pos.y) ? b : a));
-  // Project the column onto the leg through the guide: same lateral offset, guide's along-track position
-  const lead = headingVec(c.guideHeading);
-  const col = (near.pos.x - c.guide.x) * lead.y - (near.pos.y - c.guide.y) * lead.x;
-  m.convoyLine = { x: origin.x + v.y * col, y: origin.y - v.x * col, course, speedKn: c.baseSpeedKn, t: w.time };
+  // Off the leg to starboard (+): kept through the turn
+  const side = turn ? (at.x - wp.x) * lead.y - (at.y - wp.y) * lead.x : 0;
+  const origin = turn ? { x: wp.x - v.x * rest + v.y * side, y: wp.y - v.y * rest - v.x * side } : at;
+  // The columns run abeam of the guide as the formation is ordered; the boat takes the one nearest
+  // to her on the plot. An own fix lies on a column already
+  let col = 0;
+  if (!fix) {
+    const team = w.ships.filter((x) => x.alive && x.cls === 'merchant' && x.team !== 'neutral');
+    if (!team.length) return;
+    const ahead = headingVec(c.guideHeading);
+    const mine = (me.pos.x - origin.x) * v.y - (me.pos.y - origin.y) * v.x;
+    col = team.map((x) => (x.pos.x - c.guide.x) * ahead.y - (x.pos.y - c.guide.y) * ahead.x).reduce((a, b) => (Math.abs(b - mine) < Math.abs(a - mine) ? b : a));
+  }
+  m.convoyLine = { x: origin.x + v.y * col, y: origin.y - v.x * col, course, speedKn: c.baseSpeedKn, t: w.time, ...(fix ? { own: true } : {}) };
+}
+
+/** Where the boat's own sensors place the merchant she works on: a measured range, else a good TMA. */
+function ownFix(w: World, m: BotMemory, s: Ship, t: ContactTrack): { x: number; y: number } | undefined {
+  const now = w.time;
+  if (t.range !== undefined && t.rangeAt !== undefined && now - t.rangeAt < OWN_FIX_S) {
+    const from = [...m.track].reverse().find((f) => f.t <= t.rangeAt! + 3) ?? s.pos;
+    const v = headingVec(t.bearing);
+    return { x: from.x + v.x * t.range, y: from.y + v.y * t.range };
+  }
+  const sol = solveFor(m, t, now, 'merchant');
+  return sol && sol.q >= OWN_TMA_Q ? targetPosAt(sol.sol, now) : undefined;
 }
 
 /**
@@ -138,8 +175,7 @@ function approach(w: World, m: BotMemory, s: Ship, threatNear: boolean, target?:
   if (water > MINE_MAX_WATER - 10 || water < MINE_MIN_WATER + 5) return false;
   s.order.heading = wrap360((Math.atan2(p.x - s.pos.x, p.y - s.pos.y) * 180) / Math.PI);
   s.order.speedKn = threatNear ? APPROACH_QUIET_KN : APPROACH_KN;
-  const here = depthAt(w.env.seabed, s.pos.x, s.pos.y);
-  s.order.depth = Math.max(25, Math.min(s.btLayer !== undefined ? s.btLayer + 30 : 80, here - 30));
+  s.order.depth = Math.min(maxSafeDepth(w, s), s.btLayer !== undefined ? s.btLayer + 30 : 80);
   return true;
 }
 
