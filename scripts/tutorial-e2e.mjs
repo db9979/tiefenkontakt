@@ -315,7 +315,7 @@ async function geleitfahrt(tab) {
   if (wrong.length) throw new Error(`classified the wrong contact (${wrong.join(', ')} instead of ${label})`);
   await station(tab, /OPZ/);
   await paneTab(tab, 'group');
-  await tab.click('[data-detour="3000"]');
+  await tab.click('[data-detour="3704"]');
   await untilDone(tab, L, 7, 20_000, 'convoy diverted');
   await station(tab, /Sonar/);
   await paneTab(tab, 'active');

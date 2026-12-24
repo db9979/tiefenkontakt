@@ -1,7 +1,7 @@
 import { gridRef, type EscortCommandView, type Snapshot } from '@tk/shared';
 import { gameDeg, trueDeg } from '../north.js';
 import { net } from '../net.js';
-import { esc, h, setHtml, setText } from './format.js';
+import { esc, h, setHtml, setText, sm } from './format.js';
 import { touchText } from './input-kind.js';
 
 /**
@@ -11,14 +11,13 @@ import { touchText } from './input-kind.js';
  * right-click menu ("Auftrag an <Schiff>", widgets/actions.ts).
  */
 
-/** Detour steps (m, − = port of the convoy's leg) and their button labels. */
-/** Offsets in km (the caption says so; "◀ 1,5 KM" wrapped in the narrow buttons). */
-const DETOURS: [number, string][] = [[-3000, '◀ 3'], [-1500, '◀ 1,5'], [0, 'Route'], [1500, '1,5 ▶'], [3000, '3 ▶']];
+/** Detour steps (m, − = port of the convoy's leg) and their button labels in sea miles (the caption says so). */
+const DETOURS: [number, string][] = [[-3704, '◀ 2'], [-1852, '◀ 1'], [0, 'Route'], [1852, '1 ▶'], [3704, '2 ▶']];
 
 /** Stations relative to the convoy's course offered in the picker: [relative bearing, range m, label]. */
 const STATIONS: [number, number, string][] = [
-  [0, 6000, 'Station voraus 6 km'], [90, 6000, 'Station Steuerbord 6 km'], [270, 6000, 'Station Backbord 6 km'],
-  [180, 6000, 'Station achteraus 6 km'], [0, 10_000, 'Vorposten voraus 10 km'],
+  [0, 5556, 'Station voraus 3 SM'], [90, 5556, 'Station Steuerbord 3 SM'], [270, 5556, 'Station Backbord 3 SM'],
+  [180, 5556, 'Station achteraus 3 SM'], [0, 9260, 'Vorposten voraus 5 SM'],
 ];
 
 const ROLE: Record<string, string> = {
@@ -33,7 +32,7 @@ function taskText(e: Esc): string {
   if (!t) return ROLE[e.role ?? 'screen'] ?? 'SICHERUNG';
   const min = Math.floor(t.sinceS / 60);
   const where = t.kind === 'station'
-    ? `${Math.round(t.rel ?? 0)}° REL · ${((t.range ?? 0) / 1000).toFixed(1).replace('.', ',')} KM`
+    ? `${Math.round(t.rel ?? 0)}° REL · ${sm(t.range ?? 0)}`
     : t.x !== undefined && t.y !== undefined ? gridRef(t.x, t.y) : '';
   return `BEFOHLEN: ${ROLE[t.kind]} ${where} · ${min} MIN`;
 }
@@ -69,8 +68,8 @@ export function mountEscortOrders(el: HTMLElement): { update(s: Snapshot): void;
         <button data-spd="-2" title="Konvoi 2 kn langsamer (leiser)">−2 KN</button>
         <button data-spd="0" title="Fahrt laut Route">ROUTE</button>
         <button data-spd="2" title="Konvoi 2 kn schneller (lauter, früher durch)">+2 KN</button></span></div>
-      <div class="row"><span class="dim">KONVOI UMLEITEN · KM</span><span data-detour-st class="dim"></span></div>
-      <div class="steps">${DETOURS.map(([m, l]) => `<button data-detour="${m}" title="${m ? `Kurs des Konvois ${String(Math.abs(m) / 1000).replace('.', ',')} km nach ${m < 0 ? 'Backbord' : 'Steuerbord'} versetzen (z. B. um eine Minensperre)` : 'Zurück auf die befohlene Route'}">${l}</button>`).join('')}</div>
+      <div class="row"><span class="dim">KONVOI UMLEITEN · SM</span><span data-detour-st class="dim"></span></div>
+      <div class="steps">${DETOURS.map(([m, l]) => `<button data-detour="${m}" title="${m ? `Kurs des Konvois ${Math.abs(m) / 1852} SM nach ${m < 0 ? 'Backbord' : 'Steuerbord'} versetzen (z. B. um eine Minensperre)` : 'Zurück auf die befohlene Route'}">${l}</button>`).join('')}</div>
     </div>
     <div class="dim" data-noconv style="display:none;margin-bottom:4px">KEIN KONVOI · NUR DIE GELEITSCHIFFE</div>
     <div data-esc></div>
@@ -148,7 +147,7 @@ export function mountEscortOrders(el: HTMLElement): { update(s: Snapshot): void;
         setText(root.querySelector<HTMLElement>('[data-zz-st]')!, cur ? `${cur.name} · ${cur.text} · VORAUS ${Math.round(cur.advance * 100)} %${c.zigLeftS !== undefined ? ` · NÄCHSTER SCHLAG ${Math.floor(c.zigLeftS / 60)}:${String(c.zigLeftS % 60).padStart(2, '0')}` : ''}` : 'AUS · GERADER KURS');
         root.querySelectorAll<HTMLButtonElement>('[data-spd]').forEach((b) => b.classList.toggle('on', Number(b.dataset.spd) === c.adj));
         const off = c.offset ?? 0;
-        root.querySelector('[data-detour-st]')!.textContent = off ? `${(Math.abs(off) / 1000).toFixed(1).replace('.', ',')} KM ${off < 0 ? 'BB' : 'STB'}` : 'AUF ROUTE';
+        root.querySelector('[data-detour-st]')!.textContent = off ? `${sm(Math.abs(off))} ${off < 0 ? 'BB' : 'STB'}` : 'AUF ROUTE';
         root.querySelectorAll<HTMLButtonElement>('[data-detour]').forEach((b) => b.classList.toggle('on', Number(b.dataset.detour) === off));
       }
       const datum = !!s.hunt?.datum;

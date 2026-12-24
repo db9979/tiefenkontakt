@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CLASSES, type ClassId, type Sighting } from '@tk/shared';
-import { FOAM, M, add, cyl, smoke } from './parts.js';
+import { M, cyl, smoke } from './parts.js';
+import { Feather } from './puffs.js';
 import { surfacedBoat } from './boats.js';
 import { containerShip, ferry, tanker, tug } from './civil.js';
 import { trawler, yacht } from './smallcraft.js';
@@ -13,8 +14,8 @@ import { glowSightingModel } from './glow-trails.js';
 
 /**
  * Low-poly ship models for the 3D sea view. Bow toward +z, waterline at y = 0.
- * Groups may carry userData.smoke (puffs animated by the scene), userData.radar
- * (a rotating antenna) and objects named 'wake' / 'bow' / 'feather' that follow the speed.
+ * Groups may carry userData.smoke (a Plume the scene drives), userData.radar
+ * (a rotating antenna) and objects named 'wake' / 'bow' that follow the speed.
  * Silhouettes follow real ship types of the era (names in the game are fictional).
  */
 
@@ -84,13 +85,7 @@ export function sightingModel(what: Sighting, cls: ClassId): THREE.Group {
   const g = new THREE.Group();
   const head = cyl(g, what === 'snorkel' ? 0.6 : 0.22, what === 'snorkel' ? 2.2 : 3.4, 0, 1.3, 0, M.black);
   head.name = 'head';
-  // Feather: a narrow white V of spray streaming aft of the mast
-  const f = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([
-    new THREE.Vector3(0, 0.35, 0.8), new THREE.Vector3(2.4, 0.3, -14), new THREE.Vector3(-2.4, 0.3, -14),
-  ]), FOAM.clone());
-  f.name = 'feather';
-  g.add(f);
-  add(g, new THREE.CylinderGeometry(0.4, 1.6, 0.6, 10, 1, true), FOAM, 0, 0.3, 0);
-  if (what === 'snorkel') smoke(g, 0, 2.6, 0, 8, 0x6d7275);
+  g.userData.feather = new Feather(g);
+  if (what === 'snorkel') smoke(g, 0, 2.6, 0, 2, 0x6d7275);
   return g;
 }

@@ -49,7 +49,7 @@ describe('weapon envelopes (F18)', () => {
   it('rocket: refuses with no range, inside 1,8 km and beyond 18 km (as the server does)', () => {
     expect(reach.rocketCheck(undefined).block).toBe('KEINE ENTFERNUNG');
     expect(reach.rocketCheck(1500).block).toMatch(/^ZU NAH/);
-    expect(reach.rocketCheck(18_500).block).toBe('ZU WEIT · ÜBER 18 KM');
+    expect(reach.rocketCheck(18_500).block).toBe('ZU WEIT · ÜBER 9,7 SM');
     expect(reach.rocketCheck(9000)).toEqual({});
   });
 
@@ -57,16 +57,16 @@ describe('weapon envelopes (F18)', () => {
     expect(reach.LIGHT_TORP_RANGE).toBe(8000);
     expect(reach.torpedoCheck(3900)).toEqual({});
     expect(reach.torpedoCheck(7500).warn).toBe('REICHWEITE KNAPP');
-    expect(reach.torpedoCheck(9000).block).toBe('ZU WEIT · ÜBER 8 KM');
+    expect(reach.torpedoCheck(9000).block).toBe('ZU WEIT · ÜBER 4,3 SM');
     // Bearing only: the tube may still fire down the bearing
     expect(reach.torpedoCheck(undefined)).toEqual({});
   });
 
-  it('card line: "8 KM · ZIEL 3,9 KM ✓", out of reach says why', () => {
-    expect(reach.reachText(8000, 3900)).toEqual({ text: '8 KM · ZIEL 3,9 KM ✓', ok: true });
-    expect(reach.reachText(8000, 9400)).toEqual({ text: '8 KM · ZIEL 9,4 KM ZU WEIT', ok: false });
-    expect(reach.reachText(18_000, 1200, 1800).text).toBe('1,8–18 KM · ZIEL 1,2 KM ZU NAH');
-    expect(reach.reachText(18_000, undefined, 1800).text).toBe('1,8–18 KM · ZIEL ?');
+  it('card line: "4,3 SM · ZIEL 2,1 SM ✓", out of reach says why', () => {
+    expect(reach.reachText(8000, 3900)).toEqual({ text: '4,3 SM · ZIEL 2,1 SM ✓', ok: true });
+    expect(reach.reachText(8000, 9400)).toEqual({ text: '4,3 SM · ZIEL 5,1 SM ZU WEIT', ok: false });
+    expect(reach.reachText(18_000, 1200, 1800).text).toBe('1,0–9,7 SM · ZIEL 0,6 SM ZU NAH');
+    expect(reach.reachText(18_000, undefined, 1800).text).toBe('1,0–9,7 SM · ZIEL ?');
   });
 });
 

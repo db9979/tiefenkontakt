@@ -176,9 +176,8 @@ export function ownDetail(g: THREE.Group, cls: OwnDetailCls, eye: number, eyeZ: 
   const out = aftDetail(k, g, d, aft, L, br.ends);
   g.add(out.lines);
   // The generic puffs, wake and navigation lights are made to be seen from afar: close-range ones instead
-  for (const p of (g.userData.smoke as { puffs?: THREE.Mesh[] } | undefined)?.puffs ?? []) p.removeFromParent();
   delete g.userData.smoke;
-  for (const name of ['wake', 'bow', 'navlights']) g.getObjectByName(name)?.removeFromParent();
+  for (const name of ['wake', 'bow', 'navlights', 'smoke']) g.getObjectByName(name)?.removeFromParent();
   const smoke = ownSmoke(g, out.pipes);
   const shimmer = ownShimmer(g, out.pipes);
   const stem = L - (s.rake ?? 6) * (1 - s.draft / (top(L) + s.draft));

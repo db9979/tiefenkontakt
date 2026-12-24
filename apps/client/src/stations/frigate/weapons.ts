@@ -6,7 +6,7 @@ import { FIX_AGE_S, LIGHT_TORP_RANGE, reachText, rocketCheck, torpedoCheck } fro
 import { store } from '../../store.js';
 import type { Station } from '../../screens/game.js';
 import { renderContactList } from '../../widgets/contact-list.js';
-import { h, km, setHtml, tdeg3 } from '../../widgets/format.js';
+import { h, setHtml, sm, tdeg3 } from '../../widgets/format.js';
 import { lastFix } from '../../widgets/contact-pos.js';
 import { Plot } from '../../widgets/plot.js';
 import { fillBox } from '../../widgets/fill.js';
@@ -56,7 +56,7 @@ export function weaponsStation(): Station {
           <button id="decoy" class="warn" title="Nixie-Schleppe ausbringen oder einholen (Taste T)">Täuschkörper${keycap('decoy')}</button>
         </div>
         <div id="ssmp" class="panel wcard span2" style="display:none"><div class="hd"><span>Seezielflugkörper</span></div>
-          <div class="wbody"><div id="ssmn" class="wstat"></div><div class="dim">SEA-SKIMMER 6–40&nbsp;KM, CA. 290&nbsp;M/S. SUCHKOPF ÖFFNET 9 KM VOR DEM ZIELPUNKT UND NIMMT DAS GRÖSSTE ECHO IM KEGEL · AUCH NEUTRALE.</div></div>
+          <div class="wbody"><div id="ssmn" class="wstat"></div><div class="dim">SEA-SKIMMER 3,2–21,6&nbsp;SM, CA. 290&nbsp;M/S. SUCHKOPF ÖFFNET 5 SM VOR DEM ZIELPUNKT UND NIMMT DAS GRÖSSTE ECHO IM KEGEL · AUCH NEUTRALE.</div></div>
           <button id="ssm" class="fire">FK auf Ziel</button>
         </div>
       </div>
@@ -134,7 +134,7 @@ export function weaponsStation(): Station {
       setHtml(q('#target'), c
         ? `<div class="row"><span class="dim">KONTAKT</span><span class="amber">${c.label}</span></div>
            <div class="row"><span class="dim">PEILUNG</span><span>${tdeg3(a?.bearing ?? c.bearing)}°</span></div>
-           <div class="row"><span class="dim">ENTFERNUNG</span><span>${a ? km(a.range) : 'UNBEKANNT · PINGEN ODER TMA'}</span></div>`
+           <div class="row"><span class="dim">ENTFERNUNG</span><span>${a ? sm(a.range) : 'UNBEKANNT · PINGEN ODER TMA'}</span></div>`
         : '<div class="dim">KONTAKT IN DER LISTE WÄHLEN</div>');
       const fk = s.ssm?.left !== undefined ? s.ssm : undefined;
       q('#ssmp').style.display = fk ? '' : 'none';
@@ -159,7 +159,7 @@ export function weaponsStation(): Station {
       const inField = a && rel !== undefined && rel < 8 && a.range >= MORTAR_MIN - 40 && a.range <= MORTAR_MAX + 40;
       setHtml(q('#dcz'), !a ? '<span class="dim">KEINE ENTFERNUNG</span>'
         : inField ? '<span>IM WURFFELD</span>'
-        : `<span class="amber">${km(a.range)} · ${tdeg3(a.bearing)}° · BUG AUF DAS ZIEL, 400–800&nbsp;M</span>`);
+        : `<span class="amber">${sm(a.range)} · ${tdeg3(a.bearing)}° · BUG AUF DAS ZIEL, 400–800&nbsp;M</span>`);
       const rr = reachText(ROCKET_MAX_RANGE, a?.range, ROCKET_MIN_RANGE);
       setHtml(q('#rkr'), `<span class="${rr.ok ? '' : 'amber'}">${rr.text}</span>`);
       const tr = reachText(LIGHT_TORP_RANGE, a?.range);

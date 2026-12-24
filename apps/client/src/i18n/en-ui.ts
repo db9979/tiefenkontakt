@@ -405,7 +405,7 @@ export const EN_UI: [string, string][] = [
   ['Ruderlage, wie der Rudergänger sie legt, und die Drehrate', 'Rudder angle as the helmsman lays it, and the rate of turn'],
   ['Sprungschicht noch nicht gemessen: einmal tief durchtauchen', 'Layer not measured yet: dive deep once'],
   ['KRIEGSSCH.', 'WARSHIP'], ['EIG. TORPEDO', 'OWN TORPEDO'], ['Eigener Torpedo am Draht', 'Own wire-guided torpedo'],
-  ['Entfernung in km · ≈ aus der TMA-Lösung', 'Range in km · ≈ from the TMA solution'],
+  ['Entfernung in km · ≈ aus der TMA-Lösung', 'Range in km · ≈ from the TMA solution'], ['Entfernung in Seemeilen · ≈ aus der TMA-Lösung', 'Range in sea miles · ≈ from the TMA solution'],
   ['Weitere Kartenwerkzeuge', 'More chart tools'], ['Warum der Zeitraffer angehalten hat', 'Why the fast-forward stopped'],
   ['KI-STUFE', 'AI LEVEL'], ['VETERAN', 'VETERAN'], ['KI-STUFE LEICHT', 'AI LEVEL EASY'], ['KI-STUFE NORMAL', 'AI LEVEL NORMAL'], ['KI-STUFE VETERAN', 'AI LEVEL VETERAN'],
   ['Wie gut die KI-Kapitäne spielen. LEICHT: langsamer und ungenauer, weicht Torpedos spät aus. NORMAL: der Standard. VETERAN: schneller, nutzt Sprungschicht und Täuschkörper, variiert seine Muster und lernt stärker aus euren Gewohnheiten.', 'How well the AI captains play. EASY: slower and less accurate, dodges torpedoes late. NORMAL: the standard. VETERAN: faster, uses the layer and decoys, varies its patterns and learns more from your habits.'],

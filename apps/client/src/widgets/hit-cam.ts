@@ -1,7 +1,7 @@
 import { CLASSES, angleDiff, bearing, distance, type ClassId, type Snapshot } from '@tk/shared';
 import type { Periscope3D, PeriscopeTarget } from './periscope3d.js';
 import type { UnderwaterScene } from './sea3d/underwater.js';
-import { km, mastState, tdeg3 } from './format.js';
+import { chartDist, mastState, tdeg3 } from './format.js';
 import { lang } from '../i18n/index.js';
 
 const L = (de: string, en: string) => (lang === 'en' ? en : de);
@@ -102,7 +102,7 @@ export function hitCam(root: HTMLElement): { snap(s: Snapshot): void; frame(s: S
         box.style.display = '';
         box.querySelector('#hc-t')!.textContent = mode === 'under'
           ? L(`TREFFER GEHÖRT · PEILUNG ${tdeg3(a.bearing)}° · REKONSTRUKTION`, `HIT HEARD · BEARING ${tdeg3(a.bearing)}° · RECONSTRUCTION`)
-          : L(`AUSGUCK · TREFFER PEILUNG ${tdeg3(a.bearing)}° · CA. ${km(range)}`, `LOOKOUT · HIT BEARING ${tdeg3(a.bearing)}° · ABOUT ${km(range)}`);
+          : L(`AUSGUCK · TREFFER PEILUNG ${tdeg3(a.bearing)}° · CA. ${chartDist(range, !CLASSES[s.own.cls].submarine)}`, `LOOKOUT · HIT BEARING ${tdeg3(a.bearing)}° · ABOUT ${chartDist(range, !CLASSES[s.own.cls].submarine)}`);
       }
     },
     frame(s) {

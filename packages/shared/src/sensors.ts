@@ -97,6 +97,15 @@ export function pingRangeOf(s: Pick<Ship, 'pingRange'>): PingRange {
   return (PING_RANGES as readonly number[]).includes(s.pingRange ?? 0) ? (s.pingRange as PingRange) : DEFAULT_PING_RANGE;
 }
 
+/**
+ * How far out the scale reaches (m): a boat's sonar is marked in kilometres (4 / 8 / 16), a surface
+ * ship's in sea miles (2 / 4 / 8), as her chart and her radar are.
+ */
+export function pingReach(s: Pick<Ship, 'pingRange'> & { cls: Ship['cls'] }): number {
+  const r = pingRangeOf(s);
+  return CLASSES[s.cls].submarine ? r : (r / 2000) * 1852;
+}
+
 /** Seconds between pings on the ship's range scale (4 / 8 / 16 km → 6 / 11 / 22 s). */
 export function pingInterval(s: Pick<Ship, 'pingRange'>): number {
   return PING_EVERY_S[pingRangeOf(s)];
@@ -472,7 +481,7 @@ function passiveEmitters(obs: Ship, ctx: SensorContext, out: Detection[]): void 
 
 function ping(pinger: Ship, ctx: SensorContext, out: Detection[]): void {
   // Echoes from beyond the range scale come back after the receiver stopped listening
-  const scale = pingRangeOf(pinger);
+  const scale = pingReach(pinger);
   // A slamming dome loses the odd ping altogether (heavy weather, surface ships' hull sonar)
   const pLost = domeDropoutP(pinger, ctx.env.seaState);
   const lost = pLost > 0 && ctx.rng.next() < pLost;

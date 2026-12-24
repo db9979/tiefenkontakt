@@ -13,25 +13,11 @@ import { rangePanel } from '../../widgets/range-panel.js';
 import { pingSources, threatPanel } from '../../widgets/threat-panel.js';
 import { Waterfall } from '../../widgets/waterfall.js';
 
-/** Pick the contact nearest to a clicked bearing on a waterfall. */
-export function pickByBearing(b: number, maxDeg = 6): string | undefined {
+/** The contact or own torpedo whose trace was clicked on a waterfall (only what is still held). */
+export function pickOnWaterfall(wf: Waterfall, cv: HTMLCanvasElement, e: MouseEvent): string | undefined {
   const s = store.snap;
   if (!s) return undefined;
-  let best: string | undefined;
-  let bd = maxDeg;
-  for (const c of s.contacts) {
-    if (c.via !== 'own') continue;
-    for (const cb of c.bearingAlt !== undefined ? [c.bearing, c.bearingAlt] : [c.bearing]) {
-      const d = Math.abs(angleDiff(cb, b));
-      if (d < bd) [best, bd] = [c.label, d];
-    }
-  }
-  // The own torpedoes on the wire can be picked too (fire control steers the selected one)
-  for (const t of s.torpedoes) {
-    const d = Math.abs(angleDiff(bearing(s.own, t), b));
-    if (d < bd) [best, bd] = [t.id, d];
-  }
-  return best;
+  return wf.pickAt(cv, e.clientX, e.clientY, (l) => s.torpedoes.some((t) => t.id === l) || s.contacts.some((c) => c.via === 'own' && c.label === l));
 }
 
 /**
@@ -89,7 +75,7 @@ export function subSonarStation(): Station {
 
   wfCanvas.style.cursor = 'pointer';
   wfCanvas.onmousedown = (e) => {
-    const hit = pickByBearing(wf.bearingAt(wfCanvas, e.clientX));
+    const hit = pickOnWaterfall(wf, wfCanvas, e);
     if (hit) store.selected = hit;
   };
   q<HTMLButtonElement>('#tow').onclick = () => {

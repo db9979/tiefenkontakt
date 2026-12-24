@@ -14,8 +14,8 @@ export const EN_RANGE: [string, string][] = [
 export const EN_RANGE_PHRASES: [RegExp, string][] = [
   [/WIRD GEHÖRT BIS ~/g, 'HEARD BY THEM TO ~'], [/WIRD GEHÖRT (\d)/g, 'HEARD BY THEM $1'],
   [/\bHÖRT (FREGATTE|FRACHTER|WACHSCHIFF|U-BOOT) /g, 'HEARS $1 '],
-  ...NAMES.map(([de, en]): [RegExp, string] => [new RegExp(`\\b${de}(?= BIS ~| \\d+–\\d+ KM JE NACH TIEFE)`, 'g'), en]),
-  [/ BIS ~(\d+) KM/g, ' TO ~$1 KM'], [/ KM JE NACH TIEFE/g, ' KM BY DEPTH'], [/\bKONVERGENZZONE (\d)/g, 'CONVERGENCE ZONE $1'], [/\bSCHATTENZONE (\d)/g, 'SHADOW ZONE $1'], [/^(\d)\. KZ$/, 'CZ $1'],
+  ...NAMES.map(([de, en]): [RegExp, string] => [new RegExp(`\\b${de}(?= BIS ~| \\d+–\\d+ SM JE NACH TIEFE)`, 'g'), en]),
+  [/ BIS ~(\d+) KM/g, ' TO ~$1 KM'], [/ SM JE NACH TIEFE/g, ' NM BY DEPTH'], [/\bKONVERGENZZONE (\d)/g, 'CONVERGENCE ZONE $1'], [/\bSCHATTENZONE (\d)/g, 'SHADOW ZONE $1'], [/^(\d)\. KZ$/, 'CZ $1'],
   // Doppler of a tonal (analysis, waterfall) and the cavitation limit (helm, Zentrale, recognition sheet)
   [/ HZ · NÄHERT/g, ' HZ · CLOSING'], [/ HZ · ENTFERNT SICH/g, ' HZ · OPENING'], [/ HZ · KEINE RADIALFAHRT/g, ' HZ · NO RADIAL MOTION'],
   [/\bKAV AB /g, 'CAV FROM '], [/^KAV (\d+)$/, 'CAV $1'], [/ KN SEHROHRTIEFE · /g, ' KN PERISCOPE DEPTH · '], [/ KN AUF 150 M\b/g, ' KN AT 150 M'],

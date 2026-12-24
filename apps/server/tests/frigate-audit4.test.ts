@@ -29,15 +29,15 @@ describe('frigate audit 4: scenario and briefing', () => {
     expect(text).not.toMatch(/Konvoi/);
     expect(b.intel.some((l) => /^Bedrohung: .*im Anlauf auf die Enge$/.test(l))).toBe(true);
     expect(b.steps[0]).toMatch(/Enge/);
-    // Mine danger with both figures the sim uses: mine-avoidance sonar 1,6 km, active sonar 1 km
-    expect(b.intel.find((l) => l.startsWith('Minengefahr'))).toMatch(/1,6 km.*1 km/);
+    // Mine danger with both figures the sim uses: mine-avoidance sonar 1600 m, active sonar 1000 m
+    expect(b.intel.find((l) => l.startsWith('Minengefahr'))).toMatch(/1600 m.*1000 m/);
   });
 
   it('convoy missions keep the convoy texts; bearings carry the degree sign', () => {
     const w = buildScenario(slots, DEFAULT_SETTINGS, 2);
     const f = w.ships.find((x) => x.id === 'p_w1')!;
     const b = buildBriefing(w, f, DEFAULT_SETTINGS, () => 0.5);
-    expect(b.intel.some((l) => /^Konvoi: Peilung \d{3}°, \d+ km, \d+ Frachter$/.test(l))).toBe(true);
+    expect(b.intel.some((l) => /^Konvoi: Peilung \d{3}°, \d+ SM, \d+ Frachter$/.test(l))).toBe(true);
     expect(b.intel.some((l) => /vermutlich voraus des Konvois$/.test(l))).toBe(true);
     const u = w.ships.find((x) => x.id === 'p_e1')!;
     const bu = buildBriefing(w, u, DEFAULT_SETTINGS, () => 0.5);

@@ -20,5 +20,5 @@ export const EN_WIDGETS: [string, string][] = [
 export const EN_WIDGETS_PHRASES: [RegExp, string][] = [
   [/^INT (\d+) S$/, 'INT $1 S'], [/^(\d+) HZ$/, '$1 HZ'], [/^ALT (\d+) S$/, 'OLD $1 S'], [/^ALT (\d+)MIN$/, 'OLD $1MIN'], [/^(\d+) FK AN BORD$/, '$1 SAM ON BOARD'],
   [/^Jäger anfordern · (\d+)$/, 'Request fighters · $1'], [/^Jäger in (\d+) min$/, 'Fighters in $1 min'], [/^Jäger bereit in (\d+) min$/, 'Fighters ready in $1 min'],
-  [/^Flugkörper an Bord: (\d+) · Reichweite (\d+) km · bis (\d+) km Höhe$/, 'Missiles on board: $1 · range $2 km · up to $3 km altitude'],
+  [/^Flugkörper an Bord: (\d+) · Reichweite (.+) · bis (\d+) km Höhe$/, 'Missiles on board: $1 · range $2 · up to $3 km altitude'],
 ];

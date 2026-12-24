@@ -102,7 +102,7 @@ export const EN_SERVER_RULES: [RegExp, string][] = [
   [/^FLUGABWEHR · ZIEL ABGESCHOSSEN · (.+)$/, 'AIR DEFENCE · TARGET SHOT DOWN · $1'], [/^FLUGABWEHR · ZIEL ABGESCHOSSEN$/, 'AIR DEFENCE · TARGET SHOT DOWN'],
   [/^ABFANGJÄGER ANGEFORDERT VON (.+) · ANKUNFT IN CA\. (.+) MIN$/, 'INTERCEPTORS REQUESTED BY $1 · ARRIVING IN ABOUT $2 MIN'], [/^ABFANGJÄGER ANGEFORDERT · ANKUNFT IN CA\. (.+) MIN$/, 'INTERCEPTORS REQUESTED · ARRIVING IN ABOUT $1 MIN'],
   [/^FÜHRUNG · LUFTAUFKLÄRUNG: KONVOI PEILUNG (.+)° · CA\. (.+) KM · KURS (.+)° · (.+) KN$/, 'COMMAND · AIR RECONNAISSANCE: CONVOY BEARING $1° · ABOUT $2 KM · COURSE $3° · $4 KN'],
-  [/^AUSGUCK · (SEHROHR|SCHNORCHEL|U-BOOT AUFGETAUCHT|LEUCHTSPUR IM WASSER) PEILUNG (.+)° · CA\. (.+) KM$/, 'LOOKOUT · @1 BEARING $2° · ABOUT $3 KM'],
+  [/^AUSGUCK · (SEHROHR|SCHNORCHEL|U-BOOT AUFGETAUCHT|LEUCHTSPUR IM WASSER) PEILUNG (.+)° · CA\. (.+)$/, 'LOOKOUT · @1 BEARING $2° · ABOUT $3'],
   [/^(SEEAUFKLÄRER|BORDHUBSCHRAUBER) · RADARKONTAKT U-BOOT AUFGETAUCHT · PLANQUADRAT (.+)$/, '@1 · RADAR CONTACT SURFACED SUBMARINE · GRID $2'],
   [/^(SEEAUFKLÄRER|BORDHUBSCHRAUBER) · RADARKONTAKT (.+) · PLANQUADRAT (.+)$/, '@1 · RADAR CONTACT @2 · GRID $3'], [/^BORDHUBSCHRAUBER$/, 'HELICOPTER'],
   [/^(.+) · UNTER TESTTIEFE$/, '@1 · BELOW TEST DEPTH'], [/^(\S+)\? \((.+)\)$/, '@1? (@2)'],
@@ -114,17 +114,17 @@ export const EN_SERVER_RULES: [RegExp, string][] = [
   [/^STANDORT DURCH (.+) · ± (.+)$/, 'FIX BY @1 · ± @2'], [/^ECHOLOT: (.+) M UNTER KIEL · KEINE SEEKARTE ZUM VERGLEICH$/, 'ECHO SOUNDER: $1 M UNDER KEEL · NO CHART TO COMPARE'], [/^(.+) M UNTER KIEL$/, '$1 M UNDER KEEL'],
   [/^ECHOLOT: (.+) · GRUND ZU FLACH GENEIGT, STANDORT UNVERÄNDERT$/, 'ECHO SOUNDER: @1 · BOTTOM TOO FLAT, POSITION UNCHANGED'], [/^ECHOLOT: (.+) · KAUM HILFE, STANDORT ± (.+)$/, 'ECHO SOUNDER: @1 · LITTLE HELP, POSITION ± $2'],
   [/^ECHOLOT: (.+) · STANDORT NACH SEEKARTE ± (.+)$/, 'ECHO SOUNDER: @1 · POSITION FROM THE CHART ± $2'],
-  [/^Navigator: zu wenig Wasser unter dem Kiel in ([\d,]+) km(.*)$/, 'Navigator: too little water under the keel in $1 km@2'], [/^Navigator: Untiefe voraus in ([\d,]+) km(.*)$/, 'Navigator: shoal ahead in $1 km@2'],
+  [/^Navigator: zu wenig Wasser unter dem Kiel in ([\d,]+) km(.*)$/, 'Navigator: too little water under the keel in $1 km@2'], [/^Navigator: Untiefe voraus in ([\d,]+ SM)(.*)$/, 'Navigator: shoal ahead in $1@2'],
   [/^ \(Ruder liegt schon\)$/, ' (rudder already over)'], [/^\(Ruder liegt schon\)$/, '(rudder already over)'], [/^ ?– Kurs ändern!$/, ' – change course!'],
   // FLASH orders (shared/orders.ts)
   [/^KONVOI BIS (.+) ANGREIFEN$/, 'ATTACK THE CONVOY BY $1'], [/^FEINDMELDUNG BIS (.+) ABSETZEN$/, 'SEND AN ENEMY REPORT BY $1'], [/^AUF SEHROHRTIEFE GEHEN UND BIS (.+) LAGEBERICHT SENDEN$/, 'GO TO PERISCOPE DEPTH AND SEND A SITREP BY $1'],
-  [/^GEBIET UM PLANQUADRAT (.+) \((.+) KM\) BIS (.+) RÄUMEN$/, 'CLEAR THE AREA AROUND GRID $1 ($2 KM) BY $3'], [/^SEKTOR UM PLANQUADRAT (.+) \((.+) KM\) BIS (.+) ABSUCHEN$/, 'SEARCH THE SECTOR AROUND GRID $1 ($2 KM) BY $3'],
+  [/^GEBIET UM PLANQUADRAT (.+) \((.+) KM\) BIS (.+) RÄUMEN$/, 'CLEAR THE AREA AROUND GRID $1 ($2 KM) BY $3'], [/^SEKTOR UM PLANQUADRAT (.+) \((.+ SM)\) BIS (.+) ABSUCHEN$/, 'SEARCH THE SECTOR AROUND GRID $1 ($2) BY $3'],
   [/^KONVOI BIS (.+) AUF KURS (.+) DREHEN$/, 'TURN THE CONVOY TO $2 BY $1'], [/^FUNKSTILLE BIS (.+)$/, 'RADIO SILENCE UNTIL $1'],
   // Launch cycles (shared/weapons.ts)
   [/^Düppelwerfer lädt nach, noch (\d+) s$/, 'Chaff launcher reloading, $1 s to go'],
   [/^(.+) lädt nach, noch (\d+) s$/, '@1 reloading, $2 s to go'],
   // Range prediction (shared/range-predict.ts)
-  [/^HÖRT (.+) BIS ~(.+) KM$/, 'HEARS @1 TO ~$2 KM'], [/^HÖRT (.+) (\d+–\d+|\S+) KM JE NACH TIEFE$/, 'HEARS @1 $2 KM BY DEPTH'], [/^BIS ~(.+)$/, 'TO ~$1'],
+  [/^HÖRT (.+) BIS ~(.+) KM$/, 'HEARS @1 TO ~$2 KM'], [/^HÖRT (.+?) BIS ~(\d+) SM JE NACH TIEFE$/, 'HEARS @1 TO ~$2 NM BY DEPTH'], [/^HÖRT (.+) (\d+–\d+|\S+) SM JE NACH TIEFE$/, 'HEARS @1 $2 NM BY DEPTH'], [/^BIS ~(.+)$/, 'TO ~$1'],
   // Recognition sheet
   [/^drahtgelenkt bis (.+)$/, 'wire-guided up to $1'], [/^bis (.+) Höhe$/, 'up to $1 altitude'], [/^ab ([\d,]+.*)$/, 'from $1'], [/^Tauchsonar (.+)$/, 'dipping sonar $1'], [/^U-Boot-Mast bis (.+)$/, 'submarine mast up to $1'],
 ];
@@ -140,8 +140,8 @@ export const EN_RADIO_RULES: [RegExp, string][] = [
   [/^HALTE KONTAKT · DATUM (.+) · AKTIV$/, 'HOLDING CONTACT · DATUM $1 · ACTIVE'], [/^ÜBERNEHME ANGRIFF · DATUM (.+) · LAUTLOS$/, 'TAKING THE ATTACK · DATUM $1 · SILENT'], [/^VERFOLGE U-BOOT-KONTAKT$/, 'PROSECUTING SUBMARINE CONTACT'], [/^VERFOLGE U-BOOT-KONTAKT · DATUM (.+)$/, 'PROSECUTING SUBMARINE CONTACT · DATUM $1'],
   [/^DATUM (.+) NICHT ERREICHT · ZURÜCK IN DIE SICHERUNG$/, 'DATUM $1 NOT REACHED · BACK TO THE SCREEN'],
   [/^DATUM (.+) ABGESUCHT · ZURÜCK IN DIE SICHERUNG$/, 'DATUM $1 SEARCHED · BACK TO THE SCREEN'],
-  [/^AN KOMMODORE: MINENSPERRE PASSIERT · ZURÜCK AUF DIE ROUTE$/, 'TO COMMODORE: MINEFIELD PASSED · BACK ONTO THE ROUTE'], [/^AN KOMMODORE: MINENSPERRE VORAUS · AUSWEICHEN (.+) KM STB$/, 'TO COMMODORE: MINEFIELD AHEAD · DIVERT $1 KM TO STARBOARD'],
-  [/^AN KOMMODORE: MINENSPERRE VORAUS · AUSWEICHEN (.+) KM BB$/, 'TO COMMODORE: MINEFIELD AHEAD · DIVERT $1 KM TO PORT'],
+  [/^AN KOMMODORE: MINENSPERRE PASSIERT · ZURÜCK AUF DIE ROUTE$/, 'TO COMMODORE: MINEFIELD PASSED · BACK ONTO THE ROUTE'], [/^AN KOMMODORE: MINENSPERRE VORAUS · AUSWEICHEN (.+ SM) STB$/, 'TO COMMODORE: MINEFIELD AHEAD · DIVERT $1 TO STARBOARD'],
+  [/^AN KOMMODORE: MINENSPERRE VORAUS · AUSWEICHEN (.+ SM) BB$/, 'TO COMMODORE: MINEFIELD AHEAD · DIVERT $1 TO PORT'],
   [/^KONVOI · NOTWENDE 45° BACKBORD · (.+) MIN$/, 'CONVOY · EMERGENCY TURN 45° PORT · $1 MIN'], [/^KONVOI · NOTWENDE 45° STEUERBORD · (.+) MIN$/, 'CONVOY · EMERGENCY TURN 45° STARBOARD · $1 MIN'],
   [/^KONVOI · ZICKZACK PLAN (.+)$/, 'CONVOY · ZIGZAG PLAN $1'], [/^KONVOI · ZURÜCK AUF DIE ROUTE$/, 'CONVOY · BACK ONTO THE ROUTE'], [/^KONVOI · NEUER KURS (.+)$/, 'CONVOY · NEW COURSE $1'],
 ];

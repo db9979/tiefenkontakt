@@ -1,5 +1,5 @@
 import { onTap } from './touch.js';
-import { CHOICE_LABEL, CLASS_LABEL, esc, kmNum, setParts, setRows, setText, tbrg, tdeg3 } from './format.js';
+import { CHOICE_LABEL, CLASS_LABEL, esc, kmNum, smNum, setParts, setRows, setText, tbrg, tdeg3 } from './format.js';
 import { isFriendlyContact } from './friendly.js';
 import { fixRange } from './contact-pos.js';
 import { store } from '../store.js';
@@ -112,6 +112,9 @@ export function renderContactList(el: HTMLElement, filter: (via: string) => bool
   const ranged = rows.some(({ c }) => fixRange(c, s) !== undefined || store.solutions.has(c.label)) || s.torpedoes.length > 0;
   el.classList.toggle('norange', !ranged);
   const sub = CLASSES[s.own.cls].submarine;
+  // Ranges as on the ship's chart: sea miles on a surface ship, kilometres on a boat
+  const unit = sub ? 'KM' : 'SM';
+  const num = sub ? kmNum : smNum;
   const chips = filterChips(ID, [
     { key: 'fresh', label: 'AKTUELL', title: 'Nur Kontakte der letzten 30 s' },
     // Short, so all chips fit on one row in the narrow OPZ column (the tooltip says what it does)
@@ -124,7 +127,7 @@ export function renderContactList(el: HTMLElement, filter: (via: string) => bool
   // The count stands outside the scrolling chip strip, so a narrow column never cuts it ("17/1", N3)
   // The count is written as text below: the chips stay the same nodes while it changes
   const chipRow = `<div class="chiprow">${chips}<span class="dim chipcount" title="Gezeigt / alle Kontakte"></span></div>`;
-  const head = `<div class="row dim ctable">${sortHead(ID, 'label', 'KONTAKT', DEF)}${sortHead(ID, 'brg', 'PEILUNG', DEF)}${ranged ? `<span title="Entfernung in km · ≈ aus der TMA-Lösung">${sortHead(ID, 'range', 'KM', DEF)}</span>` : ''}<span title="${esc(GLYPH_TITLE)}">${sortHead(ID, 'sensor', 'SENS', DEF)}</span>${sortHead(ID, 'cls', 'KLASSE', DEF)}<span title="Signalpegel in dB · ALT: Zeit seit der letzten Peilung">${sortHead(ID, 'lvl', 'PEGEL', DEF)}</span></div>`;
+  const head = `<div class="row dim ctable">${sortHead(ID, 'label', 'KONTAKT', DEF)}${sortHead(ID, 'brg', 'PEILUNG', DEF)}${ranged ? `<span title="Entfernung in ${sub ? 'km' : 'Seemeilen'} · ≈ aus der TMA-Lösung">${sortHead(ID, 'range', unit, DEF)}</span>` : ''}<span title="${esc(GLYPH_TITLE)}">${sortHead(ID, 'sensor', 'SENS', DEF)}</span>${sortHead(ID, 'cls', 'KLASSE', DEF)}<span title="Signalpegel in dB · ALT: Zeit seit der letzten Peilung">${sortHead(ID, 'lvl', 'PEGEL', DEF)}</span></div>`;
   // Chips, header and rows apart: the header's sort buttons stay put while the rows move
   // and the rows are kept by contact (setRows): a row changes in place when its bearing moves
   const items = rows.map(({ c, own, fresh }) => {
@@ -132,10 +135,10 @@ export function renderContactList(el: HTMLElement, filter: (via: string) => bool
       const sol = store.solutions.get(c.label);
       const cls = c.label === store.selected ? 'amber selrow' : own ? 'mute' : age > 30 ? 'dim' : '';
       const fr = fixRange(c, s);
-      // Measured range, else the TMA solution's (S36), in km (the header says so)
-      let range = fr !== undefined ? kmNum(fr) : sol ? `≈ ${kmNum(distance(s.own, targetPosAt(sol, s.time)))}` : '—';
+      // Measured range, else the TMA solution's (S36), in the ship's unit (the header says so)
+      let range = fr !== undefined ? num(fr) : sol ? `≈ ${num(distance(s.own, targetPosAt(sol, s.time)))}` : '—';
       // Doppler in the tooltip (the column holds the range whole)
-      let rangeTitle = fr !== undefined ? `${range} KM` : sol ? `${range} KM AUS DER TMA-LÖSUNG` : '';
+      let rangeTitle = fr !== undefined ? `${range} ${unit}` : sol ? `${range} ${unit} AUS DER TMA-LÖSUNG` : '';
       if (c.dopplerKn !== undefined && c.rangeAt !== undefined && s.time - c.rangeAt < 90 && Math.abs(c.dopplerKn) >= 1) {
         range += c.dopplerKn > 0 ? '↓' : '↑';
         rangeTitle += ` · DOPPLER ${c.dopplerKn > 0 ? 'NÄHERT SICH' : 'ENTFERNT SICH'} ${Math.abs(c.dopplerKn).toFixed(0)} KN`;
@@ -190,7 +193,7 @@ function torpRows(s: NonNullable<typeof store.snap>, ranged: boolean): { key: st
     return { key: `t:${t.id}`, html: `<div class="row ctable clickable ${sel ? 'amber selrow' : ''}" data-c="${esc(t.id)}" title="Eigener Torpedo am Draht · Klicken zum Auswählen">
       <span class="${sel ? '' : 'red'}">${esc(t.id)}</span>
       <span>${tbrg(bearing(s.own, t))}</span>
-      ${ranged ? `<span>${kmNum(distance(s.own, t))}</span>` : ''}
+      ${ranged ? `<span>${(CLASSES[s.own.cls].submarine ? kmNum : smNum)(distance(s.own, t))}</span>` : ''}
       <span class="glyphs" title="Draht">D</span>
       <span class="${sel ? '' : 'red'}" title="Eigener Torpedo am Draht">EIG. TORPEDO</span>
       <span class="lvl">${t.homing ? 'ERFASST' : 'LÄUFT'}</span>

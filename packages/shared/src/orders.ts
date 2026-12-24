@@ -215,7 +215,7 @@ function issue(w: World, st: OrdersState, p: OrdersState['plan'][number]): Flash
       const from = center ?? mean(own.map((s) => s.pos));
       const c = lead ? { x: lead.x + rng.gauss(0, 4000), y: lead.y + rng.gauss(0, 4000) } : { x: from.x + ahead.x * 10_000, y: from.y + ahead.y * 10_000 };
       o.area = { x: Math.round(c.x), y: Math.round(c.y), r: SEARCH_R };
-      o.text = `SEKTOR UM PLANQUADRAT ${gridRef(o.area.x, o.area.y)} (${SEARCH_R / 1000} KM) BIS ${until} ABSUCHEN`;
+      o.text = `SEKTOR UM PLANQUADRAT ${gridRef(o.area.x, o.area.y)} (${(SEARCH_R / 1852).toFixed(1).replace('.', ',')} SM) BIS ${until} ABSUCHEN`;
       break;
     }
     case 'silence':

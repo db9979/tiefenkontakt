@@ -48,7 +48,7 @@ describe('no German left in English mode', () => {
     expect(t('PARTIE „Nordwache“')).toBe('MATCH “Nordwache”');
   });
   it('translates the tooltip of a log line behind its time', () => {
-    expect(t('T+00:45 Navigator: Untiefe voraus in 0,3 km – Kurs ändern!')).toBe('T+00:45 Navigator: shoal ahead in 0.3 km – change course!');
+    expect(t('T+00:45 Navigator: Untiefe voraus in 0,3 SM – Kurs ändern!')).toBe('T+00:45 Navigator: shoal ahead in 0.3 NM – change course!');
     expect(t('T+01:10 FLUGABWEHR · ZIEL ABGESCHOSSEN · FERNAUFKLÄRER')).not.toMatch(/ZIEL|ABGESCHOSSEN/);
   });
 });

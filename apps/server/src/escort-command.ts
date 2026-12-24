@@ -79,14 +79,14 @@ export function escortTask(w: World, s: Ship, m: Extract<ClientMsg, { t: 'escort
       rel = wrap360(bearing(center, { x: m.x, y: m.y }) - (w.convoy?.baseHeading ?? w.convoy?.guideHeading ?? 0));
     }
     if (rel === undefined || r === undefined) return 'Station: Punkt oder Peilung und Abstand angeben';
-    if (r < 1000 || r > 20_000) return 'Station 1–20 km vom Konvoi';
+    if (r < 1000 || r > 20_000) return 'Station 0,5–10,8 SM vom Konvoi';
     cmds[ship.id] = { kind: 'station', rel: Math.round(rel), r: Math.round(r), ...at };
-    teamRadio(w, ship, `VERSTANDEN · STATION ${Math.round(rel)}° RELATIV · ${(r / 1000).toFixed(1).replace('.', ',')} KM`);
+    teamRadio(w, ship, `VERSTANDEN · STATION ${Math.round(rel)}° RELATIV · ${(r / 1852).toFixed(1).replace('.', ',')} SM`);
     return undefined;
   }
   if (m.x === undefined || m.y === undefined) return 'Auftrag braucht einen Punkt auf der Karte';
   const p = { x: m.x, y: m.y };
-  if (distance(center ?? s.pos, p) > TASK_REACH_M) return 'Punkt zu weit weg (höchstens 40 km)';
+  if (distance(center ?? s.pos, p) > TASK_REACH_M) return `Punkt zu weit weg (höchstens ${Math.round(TASK_REACH_M / 1852)} SM)`;
   if (m.task === 'helo' && !hasHelicopter(ship.cls)) return `${ship.name} hat keinen Hubschrauber`;
   cmds[ship.id] = { kind: m.task, x: Math.round(p.x), y: Math.round(p.y), ...at };
   teamRadio(w, ship, { sector: 'VERSTANDEN · SUCHE IM SEKTOR', datum: 'VERSTANDEN · VERFOLGE DATUM', helo: 'VERSTANDEN · HUBSCHRAUBER STARTET' }[m.task]);

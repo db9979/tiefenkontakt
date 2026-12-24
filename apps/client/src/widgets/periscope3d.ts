@@ -14,6 +14,11 @@ import { applyWaves, hullOnSea, oceanGrid, ownRoll, seaWaves, waveHeight, waveUn
 import { wakeUniforms } from './sea3d/wake.js';
 import { bridgeFront, cullNear, handShake } from './sea3d/own-ship.js';
 import { ownDetail, type OwnFx } from './sea3d/own-detail.js';
+import { Blast } from './sea3d/blast.js';
+import { hullSize } from './sea3d/hull-size.js';
+import { dimLines } from './sea3d/hullkit.js';
+import { showNavLights } from './sea3d/nav-lights.js';
+import { apparentWind, type Feather, type Plume } from './sea3d/puffs.js';
 import { createAftermath, updateAftermath } from './sea3d/aftermath.js';
 import { GlowTracks, styleGlowSighting } from './sea3d/glow-trails.js';
 import { addSlick, applyWreck, startSinking, stepSinking, updateSlicks, type Sinking, type Slick } from './sea3d/wreck.js';
@@ -120,6 +125,9 @@ export class Periscope3D {
   /** Sighted torpedoes' glowing tracks at night; screen pixels per radian of the view this frame. */
   private glowTracks = new GlowTracks(this.scene);
   private pxPerRad = 1000;
+  /** True wind over the sea and apparent wind of the ship being drawn (m/s, world axes). */
+  private wind = new THREE.Vector3();
+  private air = new THREE.Vector3();
   /** Graphics level this scene was built for (a station rebuilds it when the level changes, lazy-gl.ts). */
   readonly level = quality();
 
@@ -174,20 +182,12 @@ export class Periscope3D {
 
   private effectGroup(): THREE.Group {
     const g = new THREE.Group();
-    const water = new THREE.Mesh(new THREE.ConeGeometry(14, 90, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xeef6f7, transparent: true, opacity: 0.9 }));
-    water.name = 'water';
-    water.position.y = 45;
-    g.add(water);
-    for (let i = 0; i < 7; i++) {
-      const puff = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshLambertMaterial({ color: 0x2a2c2e, transparent: true, opacity: 0.75 }));
-      puff.name = `smoke${i}`;
-      g.add(puff);
-    }
+    g.userData.blast = new Blast(g);
     g.add(createAftermath(Math.random() * 6));
     return g;
   }
 
-  /** Detonations: a water column that collapses, then a smoke column drifting up and away. */
+  /** Detonations: the water column and smoke in the air (blast.ts), foam, oil and debris on the water. */
   private updateEffects(list: PeriscopeEffect[], light: number): void {
     const seen = new Set<string>();
     let glow = 0;
@@ -206,8 +206,7 @@ export class Periscope3D {
           const d = Math.abs(((s.bearing - e.bearing + 540) % 360) - 180);
           if (d >= bestD) continue;
           bestD = d;
-          const box = new THREE.Box3().setFromObject(s.g).getSize(new THREE.Vector3());
-          best = { len: box.z, oil: !!s.g.userData.oil };
+          best = { len: hullSize(s.g).len, oil: !!s.g.userData.oil };
         }
         g.userData.k = best ? Math.max(0.35, Math.min(1.6, best.len / 130)) : 1;
         g.userData.oil = best?.oil ? 2.5 : 1;
@@ -218,24 +217,13 @@ export class Periscope3D {
       const drop = (e.range * e.range) / (2 * EARTH_R);
       if (e.x !== undefined && e.y !== undefined) g.position.set(e.x - this.ownPos.x, -drop, -(e.y - this.ownPos.y));
       else g.position.set(Math.sin(b) * e.range, -drop, -Math.cos(b) * e.range);
-      const water = g.getObjectByName('water') as THREE.Mesh<THREE.ConeGeometry, THREE.MeshBasicMaterial>;
-      const rise = Math.min(1, e.age / 2.5);
-      const fall = Math.max(0, 1 - Math.max(0, e.age - 4) / 6);
-      const k = (g.userData.k as number | undefined) ?? 1;
-      const kh = Math.sqrt(k);
-      water.scale.set((1 + e.age * 0.25) * k, Math.max(0.01, rise * fall) * kh, (1 + e.age * 0.25) * k);
-      water.position.y = 45 * rise * fall * kh;
-      water.material.opacity = 0.9 * fall;
-      for (let i = 0; i < 7; i++) {
-        const puff = g.getObjectByName(`smoke${i}`) as THREE.Mesh<THREE.SphereGeometry, THREE.MeshLambertMaterial>;
-        const a = Math.max(0, e.age - 2 - i * 1.5);
-        puff.visible = a > 0;
-        puff.scale.setScalar((8 + a * 2.5 + i * 2) * kh);
-        puff.position.set(a * 3 + i * 2, 15 + a * 6 + i * 10, Math.sin(i) * 6);
-        puff.material.opacity = Math.max(0, 0.75 - a / 120);
-      }
+      // The torpedo strikes the side, not the keel line: show the column on the near side of the ship
+      const near = 12 * ((g.userData.k as number | undefined) ?? 1);
+      const r0 = Math.max(1, Math.hypot(g.position.x, g.position.z));
+      if (r0 > 3 * near) g.position.multiplyScalar(1 - near / r0);
+      (g.userData.blast as Blast).update(e.age, this.wind, (g.userData.k as number | undefined) ?? 1);
       const am = g.getObjectByName('aftermath') as THREE.Group;
-      updateAftermath(am, e.age, performance.now() / 1000, light, (e.bearing * 7) % 6, (g.userData.oil as number | undefined) ?? 1);
+      updateAftermath(am, e.age, performance.now() / 1000, light, (e.bearing * 7) % 6, this.wind, (g.userData.oil as number | undefined) ?? 1);
       // Burning oil keeps lighting the scene at night for a few minutes
       const burnS = 240 * ((g.userData.oil as number | undefined) ?? 1);
       if (e.age < burnS) glow = Math.max(glow, (1 - light) * (1 - e.age / burnS));
@@ -250,19 +238,10 @@ export class Periscope3D {
     }
   }
 
-  /** Funnel smoke and snorkel haze drift downwind and fade; radars turn. */
-  private animate(g: THREE.Group, t: number, kn: number, seed: number): void {
-    const sm = g.userData.smoke as { puffs: THREE.Mesh<THREE.SphereGeometry, THREE.MeshLambertMaterial>[]; origin: THREE.Vector3 } | undefined;
-    if (sm) {
-      const n = sm.puffs.length;
-      sm.puffs.forEach((p, i) => {
-        const ph = (t * 0.12 + i / n + seed) % 1;
-        // Apparent wind: the smoke streams aft at speed and drifts to one side
-        p.position.set(sm.origin.x + ph * 14, sm.origin.y + ph * 16, sm.origin.z - ph * (8 + kn * 3));
-        p.scale.setScalar(1.5 + ph * 7);
-        p.material.opacity = 0.45 * (1 - ph);
-      });
-    }
+  /** Funnel smoke streams with the apparent wind; radars turn. */
+  private animate(g: THREE.Group, t: number, course: number, kn: number, seed: number): void {
+    (g.userData.smoke as Plume | undefined)?.update(t, apparentWind(this.waves.wind, this.sea, course, kn, this.air), seed);
+    (g.userData.feather as Feather | undefined)?.update(t, course, kn);
     const radar = g.userData.radar as THREE.Mesh | undefined;
     if (radar) radar.rotation.y = t * 2.1 + seed * 6;
   }
@@ -398,16 +377,18 @@ export class Periscope3D {
     wakeUniforms.uFogDensity!.value = sky.fogDensity;
     this.sigma = sky.fogDensity;
     this.scene.fog = new THREE.FogExp2(sky.haze, sky.fogDensity);
+    apparentWind(sw.wind, o.sea, 0, 0, this.wind);
     this.updateEffects(o.effects ?? [], o.light);
     this.place(o.targets, o.t, o.sea, amp, o.light);
     this.glowTracks.update(o.glowTracks, { own: this.ownPos, cam: this.camera.position, waves: sw, eye: this.eye, pxPerRad: this.pxPerRad, light: o.light, t: o.t });
-    this.slicks = updateSlicks(this.slicks, this.scene, o.t, this.ownPos.x, this.ownPos.y, o.light);
+    this.slicks = updateSlicks(this.slicks, this.scene, o.t, this.ownPos.x, this.ownPos.y, o.light, this.wind);
     this.fire.intensity = this.glow * 4;
     this.missiles.update(o.missiles?.list ?? [], o.missiles?.me ?? { x: 0, y: 0 }, o.t, o.light);
     if (this.own) {
       // The own hull was posed with the eye (above): wake, bow wave, smoke and radar
       const g = this.own.g;
-      this.animate(g, o.t, o.ownKn ?? 12, 0.3);
+      this.animate(g, o.t, o.ownHeading ?? 0, o.ownKn ?? 12, 0.3);
+      dimLines(g, o.light);
       const bow = g.getObjectByName('bow');
       if (bow) bow.scale.setScalar(Math.max(0.2, (o.ownKn ?? 12) / 12));
       g.getObjectByName('wake')?.scale.set(1, 1, Math.max(0.05, (o.ownKn ?? 12) / 10));
@@ -446,17 +427,11 @@ export class Periscope3D {
 
   /** The own ship on the sea at the eye (bridge view): heave, pitch (bow up) and roll (port up). */
   private ownMotion(heading: number): { heave: number; pitch: number; roll: number } {
-    const g = this.own!.g;
-    const ud = g.userData as { len?: number; beam?: number };
-    if (ud.len === undefined) {
-      const size = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());
-      ud.len = size.z;
-      ud.beam = size.x;
-    }
+    const { len, beam } = hullSize(this.own!.g);
     // Midships is bridgeZ aft of the eye
     const c = (heading * Math.PI) / 180;
-    const r = hullOnSea(this.waves, -this.own!.bridgeZ * Math.sin(c), this.own!.bridgeZ * Math.cos(c), heading, ud.len, ud.beam ?? 14);
-    return { heave: r.heave, pitch: r.pitch * 1.1, roll: r.roll * 0.9 + ownRoll(this.sea, ud.len, ud.beam ?? 14, this.t, 0.7) };
+    const r = hullOnSea(this.waves, -this.own!.bridgeZ * Math.sin(c), this.own!.bridgeZ * Math.cos(c), heading, len, beam);
+    return { heave: r.heave, pitch: r.pitch * 1.1, roll: r.roll * 0.9 + ownRoll(this.sea, len, beam, this.t, 0.7) };
   }
 
   private place(targets: PeriscopeTarget[], t: number, sea: number, amp: number, light: number): void {
@@ -499,24 +474,22 @@ export class Periscope3D {
         s.g.visible = tg.alpha > 0.05;
         continue;
       }
-      // Wake, bow wave and periscope feather follow the speed
+      // Wake and bow wave follow the speed
       const kn = tg.speedKn ?? DEFAULT_KN[tg.cls] ?? 4;
       const wake = s.g.getObjectByName('wake');
       if (wake) wake.scale.set(1, 1, Math.max(0.05, kn / 10));
       const bow = s.g.getObjectByName('bow');
       if (bow) bow.scale.setScalar(Math.max(0.2, kn / 12));
-      const feather = s.g.getObjectByName('feather');
-      if (feather) feather.scale.set(Math.max(0.3, kn / 6), 1, Math.max(0.2, kn / 5));
       const seed = (tg.label.charCodeAt(1) || 0) / 10;
-      this.animate(s.g, t, kn, seed);
+      const course = tg.course ?? tg.bearing + 90;
+      this.animate(s.g, t, course, kn, seed);
+      dimLines(s.g, light);
       const b = (tg.bearing * Math.PI) / 180;
       // Earth curvature; the small lift keeps hulls from sinking into the wave crests at periscope height
       const drop = (tg.range * tg.range) / (2 * EARTH_R) - 0.4;
       // Ship motion: fixed phase per ship; roll period and amplitude follow its size and the sea state
       const ph = phaseOf(tg.label);
-      const len = (s.g.userData.len as number | undefined) ?? (s.g.userData.len = new THREE.Box3().setFromObject(s.g).getSize(new THREE.Vector3()).z);
-      const beam = (s.g.userData.beam as number | undefined) ?? (s.g.userData.beam = new THREE.Box3().setFromObject(s.g).getSize(new THREE.Vector3()).x);
-      const course = tg.course ?? tg.bearing + 90;
+      const { len, beam } = hullSize(s.g);
       const sx = Math.sin(b) * tg.range, sz = -Math.cos(b) * tg.range;
       // Riding the waves where she is: heave, pitch and roll from the sea surface under her hull
       const ride = hullOnSea(this.waves, sx, sz, course, len, beam);
@@ -528,14 +501,20 @@ export class Periscope3D {
       s.g.rotation.order = 'YXZ';
       s.g.rotation.z = ride.roll * 0.9 + ownRoll(sea, len, beam, t, ph);
       s.g.rotation.x = -ride.pitch * 1.15;
+      if (tg.sighting && tg.sighting !== 'surfaced') {
+        // Only a mast shows: the boat holds it upright at her depth while the waves run past it
+        s.g.position.y = -drop;
+        s.g.rotation.x = s.g.rotation.z = 0;
+      }
       // Damage: list, trim and settling; fire and smoke on deck (lights the night)
-      const fire = applyWreck(s.g, tg.wreck, t, light, seed, burning);
+      const fire = applyWreck(s.g, tg.wreck, t, light, seed, burning, this.air, course);
       if (fire > 0 && fire * (1 - light) > this.glow) {
         this.glow = fire * (1 - light);
         this.fire.position.copy(s.g.position).setY(25);
       }
-      const ud = s.g.userData as { wreck?: WreckView; wpos?: { x: number; y: number } };
+      const ud = s.g.userData as { wreck?: WreckView; wpos?: { x: number; y: number }; course?: number };
       ud.wreck = tg.wreck;
+      ud.course = course;
       ud.wpos = { x: this.ownPos.x + s.g.position.x, y: this.ownPos.y - s.g.position.z };
       s.g.visible = tg.alpha > 0.05;
       const cab = s.g.getObjectByName('cabinlights');
@@ -544,11 +523,7 @@ export class Periscope3D {
       if (nav) {
         nav.visible = !!tg.lit && light < 0.6;
         // A lamp is a point of high contrast: it carries about twice as far as the hull, then fades
-        const k = Math.exp(-0.5 * this.sigma * tg.range);
-        nav.traverse((o) => {
-          const m = (o as THREE.Sprite).material as THREE.SpriteMaterial | undefined;
-          if (m?.isSpriteMaterial) m.opacity = k;
-        });
+        if (nav.visible) showNavLights(nav, tg.bearing + 180 - course, tg.range, Math.exp(-0.5 * this.sigma * tg.range), this.pxPerRad);
       }
     }
     for (const [label, s] of this.ships) {
@@ -556,10 +531,10 @@ export class Periscope3D {
         this.ships.delete(label);
         // A ship reported sinking goes down by the bow or stern with a list instead of popping
         // away, and leaves oil and wreckage on the water
-        const ud = s.g.userData as { doomed?: number; wreck?: WreckView; wpos?: { x: number; y: number } };
+        const ud = s.g.userData as { doomed?: number; wreck?: WreckView; wpos?: { x: number; y: number }; course?: number };
         if (ud.doomed !== undefined && this.sinking.length < 6) {
           const seed = label.charCodeAt(label.length - 1) || 0;
-          this.sinking.push(startSinking(s.g, t, ud.wreck, seed));
+          this.sinking.push(startSinking(s.g, t, ud.wreck, seed, ud.course ?? 0));
           const p = ud.wpos;
           const nearBlast = [...this.effects.values()].some((g) => g.position.distanceTo(s.g.position) < 300);
           if (p && !nearBlast) addSlick(this.slicks, this.scene, p.x, p.y, t, seed % 6);
@@ -577,7 +552,7 @@ export class Periscope3D {
       return true;
     });
     this.sinking = this.sinking.filter((k) => {
-      const going = stepSinking(k, t);
+      const going = stepSinking(k, t, light, this.wind);
       if (!going) disposeModel(k.g);
       return going;
     });

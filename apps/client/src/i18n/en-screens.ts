@@ -54,7 +54,7 @@ export const EN_SCREENS: [string, string][] = [
   // Depth alarm
   ['OBERGRENZE', 'UPPER LIMIT'], ['UNTERGRENZE', 'LOWER LIMIT'], ['GRUND · WARNUNG', 'BOTTOM · WARNING'], ['GRUND · GEFAHR', 'BOTTOM · DANGER'],
   // Helicopter
-  ['Linie quer zur Sichtlinie, 1,3 sm (2,5 km) Abstand', 'Line across the line of sight, 1.3 nm (2.5 km) apart'], ['LANDUNG', 'LANDING'],
+  ['Linie quer zur Sichtlinie, 1,3 SM Abstand', 'Line across the line of sight, 1.3 NM apart'], ['LANDUNG', 'LANDING'],
   ['Je Tauchstelle etwa 4–5 min: einschweben, Dom fieren (4,5 m/s), über und unter der gemessenen Schicht pingen, Dom hieven, dann gut 2 sm weiter in Suchrichtung (3 Tauchstellen)', 'About 4–5 min per dip: come to the hover, lower the dome (4.5 m/s), ping above and below the measured layer, raise the dome, then a good 2 nm further along the search direction (3 dips)'],
   // Orders, crew, ranges, analysis
   ['OFFEN', 'OPEN'], ['WAHRHEITSANSICHT · SANDKASTEN', 'TRUTH VIEW · SANDBOX'], ['ALLE KONTAKTE', 'ALL CONTACTS'], ['NUR GEWÄHLTER KONTAKT', 'SELECTED CONTACT ONLY'], ['KLASSENBIBLIOTHEK', 'CLASS LIBRARY'], ['KLASSENBIBLIOTHEK · NUR HINWEIS (WENIGER ALS 2 MARKEN)', 'CLASS LIBRARY · HINT ONLY (FEWER THAN 2 MARKS)'],
@@ -100,14 +100,14 @@ export const EN_SCREENS_RULES: [RegExp, string][] = [
   [/^TIEFENBESCHRÄNKUNG (.+) M$/, 'DEPTH LIMIT $1 M'], [/^TAUCHGRENZE EIGENES BOOT · GRUND (.+) M$/, 'DIVING LIMIT · BOTTOM $1 M'], [/^EIGENE TIEFE (.+) M$/, 'OWN DEPTH $1 M'], [/^SPRUNGSCHICHT (.+) M$/, 'LAYER $1 M'], [/^RASTER (.+) SM$/, 'GRID $1 NM'],
   [/^LADUNG VERLANGSAMT · VOLL (.+)$/, 'CHARGE SLOWING · FULL $1'], [/^LADUNG VERLANGSAMT (.+)$/, 'CHARGE SLOWING $1'], [/^LÄDT NICHT · (.+)$/, 'NOT CHARGING · $1'], [/^LÄDT (.+) %\/H · VOLL IN (.+)$/, 'CHARGING $1 %/H · FULL IN $2'], [/^LÄDT (.+) %\/H$/, 'CHARGING $1 %/H'],
   [/^PRESSLUFT (.*)$/, 'HP AIR $1'], [/^SICHTBAR UND PEILBAR$/, 'VISIBLE AND DF-ABLE'], [/^BLÄST AN$/, 'BLOWING'], [/^DRUCKKÖRPER BESCHÄDIGT$/, 'PRESSURE HULL DAMAGED'], [/^(.+) VOR (\S+)$/, '@1 $2 AGO'], [/^VOR (\S+) S$/, '$1 S AGO'], [/^SATELLIT EMPFANG (.+) %$/, 'SATELLITE RECEIVING $1 %'], [/^STERNE (.+) %$/, 'STARS $1 %'], [/^NÄCHSTER SATELLIT IN (.+)$/, 'NEXT SATELLITE IN $1'],
-  [/^KOPPELORT (.+)$/, 'DR POSITION $1'], [/^EMPFANG (.+) %$/, 'COPYING $1 %'],
+  [/^KURS (\d+°) · (\d+ KN\d*)((?: · .+)?)$/, 'COURSE $1 · $2@3'], [/^KOPPELORT (.+)$/, 'DR POSITION $1'], [/^EMPFANG (.+) %$/, 'COPYING $1 %'],
   // Radio orders, command
   [/^(\d+:\d+) SPÄT GELESEN$/, 'READ $1 LATE'], [/^(\S+) SPÄT GELESEN$/, 'READ $1 LATE'], [/^NOCH (\d+) T (\d+) H$/, '$1 D $2 H LEFT'], [/^NOCH CA\. (.+) S$/, 'ABOUT $1 S LEFT'], [/^NOCH ([\d:,]*)$/, '$1 LEFT'], [/^ALTER (.+)$/, 'AGE $1'], [/^GÜTE (\S+)$/, 'QUALITY $1'],
-  [/^(.+)° REL · (.+) KM$/, '$1° REL · $2 KM'], [/^Auftrag an (.+) · Punkte auf der Karte: Rechtsklick$/, 'Task for $1 · points on the chart: right-click'], [/^ZICKZACK (.+)$/, 'ZIGZAG $1'],
+  [/^(.+)° REL · (.+ SM)$/, '$1° REL · $2'], [/^Auftrag an (.+) · Punkte auf der Karte: Rechtsklick$/, 'Task for $1 · points on the chart: right-click'], [/^ZICKZACK (.+)$/, 'ZIGZAG $1'],
   [/^Zickzack-(?:Plan )?(.+): (.+) · Fortschritt (.+) % der Fahrt \(schwerer zu treffen, langsamer voran\)$/, 'Zigzag plan $1: @2 · progress $3 % of the speed (harder to hit, slower headway)'],
   [/^VORAUS (.+) %$/, 'HEADWAY $1 %'], [/^VORAUS (.+)$/, 'LEAD @1'], [/^NÄCHSTER SCHLAG (.+)$/, 'NEXT ZIG $1'],
   // Contacts and tools
-  [/^(.+) KM AUS DER TMA-LÖSUNG$/, '$1 KM FROM THE TMA SOLUTION'], [/^DOPPLER NÄHERT SICH (.+) KN$/, 'DOPPLER CLOSING $1 KN'], [/^DOPPLER ENTFERNT SICH (.+) KN$/, 'DOPPLER OPENING $1 KN'], [/^GRUNDTON (.+) HZ$/, 'FUNDAMENTAL $1 HZ'], [/^WELLE (.+) HZ$/, 'SHAFT $1 HZ'], [/^BLATT (.+) HZ$/, 'BLADE $1 HZ'],
+  [/^(.+) AUS DER TMA-LÖSUNG$/, '$1 FROM THE TMA SOLUTION'], [/^DOPPLER NÄHERT SICH (.+) KN$/, 'DOPPLER CLOSING $1 KN'], [/^DOPPLER ENTFERNT SICH (.+) KN$/, 'DOPPLER OPENING $1 KN'], [/^GRUNDTON (.+) HZ$/, 'FUNDAMENTAL $1 HZ'], [/^WELLE (.+) HZ$/, 'SHAFT $1 HZ'], [/^BLATT (.+) HZ$/, 'BLADE $1 HZ'],
   [/^↓ (.+) KN NÄHERT$/, '↓ $1 KN CLOSING'], [/^↑ (.+) KN ENTFERNT$/, '↑ $1 KN OPENING'], [/^(\S+) Peilung (.+)°$/, '$1 bearing $2°'], [/^(\d+) BLATT$/, '$1 BLADES'], [/^EIS (.+)\/10$/, 'ICE $1/10'], [/^UMLAUF (.+) S$/, 'SWEEP $1 S'], [/^FÄHRE (.+)$/, 'FERRY $1'],
   [/^MAUS (.+)$/, 'MOUSE $1'], [/^BLICK (.+)°$/, 'VIEW $1°'], [/^(\d+) IN SICHT$/, '$1 IN SIGHT'], [/^(.+) HOCH$/, '$1 HIGH'], [/^(.+) HÖHE$/, '$1 ALT'], [/^Vergr (.+)$/, 'Mag $1'], [/^(\d+) ABT\.$/, '$1 COMP.'], [/^(.+) % SINKT$/, '$1 % SINKING'], [/^Brand (.+) %$/, 'Fire $1 %'], [/^Schaden (.+) %$/, 'Damage $1 %'],
   // Chart menu
@@ -117,7 +117,7 @@ export const EN_SCREENS_RULES: [RegExp, string][] = [
   // Air defence, anti-ship missiles
   [/^Luftziel (.+) (\S+) wählen$/, 'Select air target @1 $2'], [/^Flugabwehr: Feuer auf (.+) \((.+) · TREFFER CA\. (.+) %\)$/, 'Air defence: fire at @1 ($2 · HIT ABOUT $3 %)'], [/^Flugabwehr: (.+)$/, 'Air defence: @1'], [/^TREFFER CA\. (.+) %$/, 'HIT ABOUT $1 %'],
   [/^Abfangjäger unterwegs · (.+) min$/, 'Interceptors inbound · $1 min'], [/^Abfangjäger bereit in (.+) min$/, 'Interceptors ready in $1 min'], [/^Abfangjäger anfordern \((.+) Einsätze\)$/, 'Request interceptors ($1 sorties)'], [/^Starter lädt (\d*) s$/, 'Launcher reloading $1 s'],
-  [/^Flugkörper an Bord: (.+) · Reichweite (.+) km · bis (.+) km Höhe$/, 'Missiles on board: $1 · range $2 km · up to $3 km altitude'], [/^FK (\S+)$/, 'MSL $1'], [/^FK (\S+) → (.+)$/, 'MSL $1 → $2'], [/^MINE (.+) · SCHARF IN KÜRZE$/, 'MINE $1 · ARMED SHORTLY'],
+  [/^Flugkörper an Bord: (.+) · Reichweite (.+) · bis (.+) km Höhe$/, 'Missiles on board: $1 · range $2 · up to $3 km altitude'], [/^FK (\S+)$/, 'MSL $1'], [/^FK (\S+) → (.+)$/, 'MSL $1 → $2'], [/^MINE (.+) · SCHARF IN KÜRZE$/, 'MINE $1 · ARMED SHORTLY'],
   [/^(VERKEHR|KLEINFLZ\.?|AUFKL\.?|SEEAUFKL\.?|HUBSCHR) (.+)$/, '@1 $2'], [/^(\d+) (VERKEHRSFLUGZEUG|KLEINFLUGZEUG|SEEAUFKLÄRER|FERNAUFKLÄRER|HUBSCHRAUBER)$/, '$1 @2'],
   [/^GRUNDMINE BIS (.+) M WASSERTIEFE, ANKERTAUMINE BIS (.+) M\. SCHARF NACH (.+) MIN, TRIFFT JEDES SCHIFF\.$/, 'GROUND MINE IN UP TO $1 M OF WATER, MOORED MINE UP TO $2 M. ARMED AFTER $3 MIN, HITS ANY SHIP.'], [/^(\d+) AN BORD$/, '$1 ABOARD'], [/^(\d+) GELEGT$/, '$1 LAID'],
   // Helicopter

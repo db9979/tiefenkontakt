@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { K, type Hull } from './hullkit.js';
+import { K, type Hull, lettering, textTexture } from './hullkit.js';
 
 /**
  * Helpers for the merchant and civil ship models. A Kit collects every solid fitting of one
@@ -297,35 +297,23 @@ export function winRow(k: Kit, along: 'x' | 'z', x: number, y: number, z: number
   }
 }
 
-const names = new Map<string, THREE.MeshBasicMaterial>();
+const names = new Map<string, THREE.MeshLambertMaterial>();
 
 /** Ship's name painted on both bows at station z, its centre at height y, letters hgt tall (one cached decal per name). */
 export function shipName(g: THREE.Object3D, h: Hull, name: string, z: number, y: number, hgt: number, color = '#e4e6e3'): void {
   let m = names.get(name + color);
   if (!m) {
-    const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 64;
-    const x = c.getContext('2d')!;
-    x.fillStyle = color;
-    x.font = 'bold 50px Helvetica, Arial, sans-serif';
-    x.textAlign = 'center';
-    x.textBaseline = 'middle';
-    x.fillText(name, 256, 34);
-    m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+    const { tex, aspect } = textTexture(name, color);
+    m = new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+    m.userData.aspect = aspect;
     names.set(name + color, m);
   }
-  const w = hgt * 8;
-  // Follow the taper of the bow so the decal lies flat on the plating
-  const yaw = Math.atan2(h.halfBeamAt(z - w / 2, y) - h.halfBeamAt(z + w / 2, y), w);
-  for (const sx of [-1, 1]) {
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, hgt), m);
-    p.position.set(sx * (h.halfBeamAt(z, y) + 0.12), y, z);
-    p.rotation.y = sx > 0 ? Math.PI / 2 - yaw : -Math.PI / 2 + yaw;
-    p.renderOrder = 2;
-    p.userData.keep = true;
-    g.add(p);
-  }
+  // A long name is lettered smaller: it has to end before the deckhouse
+  const aspect = m.userData.aspect as number;
+  hgt *= Math.min(1, 6.6 / aspect);
+  const w = hgt * aspect;
+  // It starts at the same distance from the stem and runs further aft
+  lettering(g, h, m, z - Math.max(0, w / 2 - hgt * 2.6), y, w, hgt);
 }
 
 /** Seeded random numbers (one stream per model so its variety stays fixed while it exists). */

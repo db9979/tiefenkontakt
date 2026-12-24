@@ -129,7 +129,7 @@ export function fireSam(w: World, ship: Ship, planeId: string): true | string {
   if (!plane) return 'Ziel nicht bekämpfbar';
   const range = distance(ship.pos, plane.pos);
   if (range < spec.minRange) return 'Ziel zu nah';
-  if (range > spec.maxRange) return `Ziel außer Reichweite (max. ${Math.round(spec.maxRange / 1000)} km)`;
+  if (range > spec.maxRange) return `Ziel außer Reichweite (max. ${Math.round(spec.maxRange / 1852)} SM)`;
   if (plane.alt > spec.maxAlt) return 'Ziel zu hoch';
   if (plane.alt < spec.minAlt) return 'Ziel zu tief';
   const st = airDefOf(w);

@@ -35,6 +35,19 @@ Abschnitt dieser Datei und das Docker-Image `ghcr.io/db9979/tiefenkontakt:X.Y.Z`
   „Auto“ wirkt sofort.
 
 ### Behoben
+- **Schiffe auf See wirken echter:** Sie rollen und stampfen nach ihrer eigenen Länge und Breite (vorher zählte das
+  Kielwasser mit). Schornsteinrauch, Brandrauch und Schnorchelfahne sind weiche Wolken und ziehen mit dem Wind.
+- **Torpedotreffer und Feuer neu:** Wassersäule mit Gischtring am Rumpf, danach Rauch; Flammen stehen auf dem Deck und
+  glimmen nachts, ohne das Meer zu überstrahlen.
+- **Positionslichter nach den Kollisionsverhütungsregeln:** kleine Lichtpunkte, jedes nur aus seinem Winkel sichtbar
+  (Rot backbord, Grün steuerbord, Hecklicht von achtern, zweites Topplicht bei großen Frachtern). So lässt sich nachts
+  die Lage eines Schiffs ablesen.
+- Keine Kante mehr im Himmel über dem Horizont; Heck der Schiffe geschlossen, U-Boote liegen aufgetaucht tiefer,
+  Rumpfnummern und Namen vollständig, Reling leuchtet nachts nicht mehr.
+- **Wasserfall:** Die Namen stehen über der neuesten Zeile, also dort, wo die Spur jetzt ist. Ein Klick auf eine alte
+  Spur wählt den Kontakt, der sie gezeichnet hat, und nicht den, der heute in dieser Peilung steht.
+- **Überwasserschiffe rechnen durchgehend in Seemeilen:** Kontaktliste, Waffenreichweiten, Aktivsonar (Messbereiche 2, 4
+  und 8 SM), Reichweitenvorhersage, Flugabwehr, Verbandsbefehle und Meldungen. U-Boote bleiben bei Kilometern.
 - Nach einem Klick auf einen Schieberegler (Tiefe, TMA) reagierten die Tasten nicht mehr, auch nicht Alarmtauchen und
   Täuschkörper.
 - Radarechos verblassen jetzt ganz; der Sandkasten-Kasten schob den Spielschirm zur Seite; abgeschnittene Texte bei

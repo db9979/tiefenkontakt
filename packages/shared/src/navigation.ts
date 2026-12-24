@@ -191,7 +191,7 @@ export function shoalWarning(w: World, s: Ship): void {
   const ahead = Math.abs(angleDiff(s.heading, s.order.heading)) > 30 ? ' (Ruder liegt schon)' : ' – Kurs ändern!';
   w.events.push({
     kind: 'boat', time: w.time, shipId: s.id, what: 'shoal',
-    text: sub ? `Navigator: zu wenig Wasser unter dem Kiel in ${km} km${ahead}` : `Navigator: Untiefe voraus in ${km} km${ahead}`,
+    text: sub ? `Navigator: zu wenig Wasser unter dem Kiel in ${km} km${ahead}` : `Navigator: Untiefe voraus in ${(r / 1852).toFixed(1).replace('.', ',')} SM${ahead}`,
   });
 }
 

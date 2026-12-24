@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { add, box, cyl, navLights, smoke, wake } from './parts.js';
+import { add, box, cyl, smoke, wake } from './parts.js';
+import { navLights } from './nav-lights.js';
 import { K, loftHull, mast, railing, whip, windowBand, hullNumber, type HullSpec } from './hullkit.js';
 import { COLORS, MARK, base, boat, bridgeGlass, house, lattice, profileSolid, rbu, vlathe } from './warkit.js';
 
@@ -122,7 +123,7 @@ export function asw(g: THREE.Group): void {
   g.add(ring);
   railing(g, h, -66, 40);
   hullNumber(g, h, 'F 212', 52, h.deckAt(52) - 2.6, 2.6);
-  navLights(g, 136, 14, mt + 5, 12, h.deckAt(0));
+  navLights(g, 136, 14, mt + 5, 17, h.deckAt(0), undefined, 7.6);
   wake(g, 190, 14, 68, -68);
 }
 
@@ -222,6 +223,6 @@ export function patrolShip(g: THREE.Group): void {
   railing(g, h, -61, -40);
   railing(g, h, -16, 52);
   hullNumber(g, h, '711', 50, h.deckAt(50) - 2.8, 2.6);
-  navLights(g, L, B, mt + 2.5, 22, h.deckAt(22));
+  navLights(g, L, B, mt + 2.5, 22, h.deckAt(22), undefined, zm);
   wake(g, 175, B, L / 2, -L / 2);
 }

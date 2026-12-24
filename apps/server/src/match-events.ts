@@ -74,9 +74,11 @@ export function alertsFor(w: World, fresh: GameEvent[], ctx: AlertContext): void
       for (const s of ctx.slots) if (s.team === from.team) ctx.radio?.(s.playerId, { time: e.time, from: from.name, text: e.text });
     } else if (e.kind === 'sighting') {
       const b = trueDeg3(w, e.bearing);
-      const r = (Math.round(e.range / 100) / 10).toFixed(1).replace('.', ',');
+      // In the unit of the ship's own chart: sea miles on a surface ship, kilometres on a boat
+      const boat = CLASSES[shipById(w, e.shipId)?.cls ?? 'ffg'].submarine;
+      const r = `${(e.range / (boat ? 1000 : 1852)).toFixed(1).replace('.', ',')} ${boat ? 'KM' : 'SM'}`;
       for (const slot of ctx.aboard(e.shipId)) {
-        ctx.alert(slot.playerId, { time: e.time, kind: 'sighting', bearing: e.bearing, range: e.range, what: e.what, label: e.label, text: `AUSGUCK · ${SIGHTING_TEXT[e.what]} PEILUNG ${b}° · CA. ${r} KM` });
+        ctx.alert(slot.playerId, { time: e.time, kind: 'sighting', bearing: e.bearing, range: e.range, what: e.what, label: e.label, text: `AUSGUCK · ${SIGHTING_TEXT[e.what]} PEILUNG ${b}° · CA. ${r}` });
       }
     } else if (e.kind === 'hit') {
       // A warhead on a surface ship: a detonation everyone around hears and lookouts may see

@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
-import { navLights, smoke, wake } from './parts.js';
+import { smoke, wake } from './parts.js';
+import { navLights } from './nav-lights.js';
 import { loftHull, type Hull } from './hullkit.js';
 import { C, Kit, base, bulwark, derrick, funnel, hatch, lifeboat, loftBlock, narrowest, pole, radar, raisedDeck, shipName, windlass, winRow, type V3 } from './civilkit.js';
 import { hullFor, pick, stretch, type Look } from './variety.js';
@@ -195,7 +196,7 @@ export function cargoShip(g: THREE.Group, lk: Look, kind: CargoKind = 'cargo'): 
   k.done();
   shipName(g, h, pick(r, NAMES), L - 8.5, h.deckAt(L - 9) + 0.9, 1.5);
   smoke(g, top[0], top[1] + 0.5, top[2], 7);
-  navLights(g, len, beam, hs.roof + 5.3, zF - 5, h.deckAt(0));
+  navLights(g, len, beam, hs.roof + 5.3, zF - 5, h.deckAt(0), { z: fc + 3, y: Math.min(hs.roof + 2, h.deckAt(fc + 3) + 15.8) });
   wake(g, 200, beam, L, -L);
   stretch(g, lk);
 }
@@ -227,7 +228,7 @@ export function bulkCarrier(g: THREE.Group, lk: Look): void {
   k.done();
   shipName(g, h, pick(r, NAMES), L - 8, h.deckAt(L - 8) + 1, 1.8);
   smoke(g, top[0], top[1] + 0.5, top[2], 7);
-  navLights(g, len, beam, hs.roof + 5.3, zF - 5, h.deckAt(0));
+  navLights(g, len, beam, hs.roof + 5.3, zF - 5, h.deckAt(0), { z: L - 10, y: h.deckAt(L - 10) + 12.5 });
   wake(g, 240, beam, L, -L);
   stretch(g, lk, 0.1, 0.05);
 }
@@ -319,7 +320,7 @@ export function productTanker(g: THREE.Group, lk: Look): void {
   k.done();
   shipName(g, h, pick(r, ['PETRO ATLAS', 'NORDIC SUN', 'BERLIN FJORD', 'NORGE TRADER', 'ENDEAVOUR STAR', 'SEA EAGLE', 'MARINER SPIRIT', 'AEGEAN SPIRIT']), L - 8, h.deckAt(L - 8) + 1.1, 1.7);
   smoke(g, top[0], top[1] + 0.5, top[2], 6);
-  navLights(g, len, beam, hs.roof + 5.3, zH - 5, h.deckAt(0));
+  navLights(g, len, beam, hs.roof + 5.3, zH - 5, h.deckAt(0), { z: L - 10, y: h.deckAt(L - 10) + 11.5 });
   wake(g, 220, beam, L, -L);
   stretch(g, lk, 0.1, 0.05);
 }

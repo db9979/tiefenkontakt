@@ -14,7 +14,7 @@ export const UNIT = sharedGeometry(new THREE.CylinderGeometry(1, 1, 1, 5, 1, tru
 export const WALL = std(0x6b767c, { side: THREE.DoubleSide });
 export const DARK2 = std(0x24292c, { side: THREE.DoubleSide });
 export const YELLOW = std(0xd8a12e, { roughness: 0.6 });
-export const MARK = new THREE.MeshBasicMaterial({ color: 0xd9d9d0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+export const MARK = new THREE.MeshLambertMaterial({ color: 0xd9d9d0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
 export const COLORS = { top: 0x6b767c, boot: 0x1a1d1f, bottom: 0x5a2a24 };
 
 /** Lowest deck point between z0 and z1 (sampled), slightly sunk: a base that never floats. */
@@ -148,6 +148,8 @@ export function forecastle(g: THREE.Object3D, h: Hull, z0: number, rise: number)
     spec: h.spec,
     deckAt: (z) => h.deckAt(z) + (z >= z0 ? rise : 0),
     halfBeamAt: (z, y) => h.halfBeamAt(z, Math.min(y, h.deckAt(z))),
+    // The raised plating stands straight up on the deck edge, without the hull's rake
+    skinAt: (z, y) => (y > h.deckAt(z) ? h.halfBeamAt(z, h.deckAt(z)) : h.skinAt(z, y)),
   };
 }
 /** RBU-6000 style ASW rocket launcher: pedestal, cradle and a ring of 12 barrels, trained ahead. */

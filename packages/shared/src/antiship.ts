@@ -100,8 +100,8 @@ export function fireSsm(w: World, ship: Ship, aim: Vec2): true | string {
   const wait = spec.cycleS - (w.time - (st.lastShot[ship.id] ?? -1e9));
   if (wait > 0) return `Starter lädt nach · ${Math.ceil(wait)} s`;
   const r = distance(ship.pos, aim);
-  if (r < spec.minRange) return `Ziel zu nah · mindestens ${spec.minRange / 1000} km`;
-  if (r > spec.maxRange) return `Ziel zu weit · höchstens ${spec.maxRange / 1000} km`;
+  if (r < spec.minRange) return `Ziel zu nah · mindestens ${(spec.minRange / 1852).toFixed(1).replace('.', ',')} SM`;
+  if (r > spec.maxRange) return `Ziel zu weit · höchstens ${(spec.maxRange / 1852).toFixed(1).replace('.', ',')} SM`;
   st.lastShot[ship.id] = w.time;
   st.fired[ship.id] = (st.fired[ship.id] ?? 0) + 1;
   st.missiles.push({

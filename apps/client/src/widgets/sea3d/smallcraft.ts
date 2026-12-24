@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { navLights, smoke, wake } from './parts.js';
+import { smoke, wake } from './parts.js';
+import { navLights } from './nav-lights.js';
 import { loftHull, railing } from './hullkit.js';
 import { C, Kit, base, bulwark, funnel, loftBlock, narrowest, pole, radar, raisedDeck, type V3 } from './civilkit.js';
 import { blockWindows, deckPaint } from './civil.js';

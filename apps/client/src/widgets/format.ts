@@ -15,6 +15,8 @@ export const km = (m: number) => (m / 1000).toFixed(1).replace('.', ',') + ' KM'
 export const kmNum = (m: number) => (m / 1000).toFixed(1).replace('.', ',');
 /** Sea miles, for the frigate's chart and radar (F19): "9,9 SM". */
 export const sm = (m: number) => (m / 1852).toFixed(1).replace('.', ',') + ' SM';
+/** Sea miles without the unit (a column whose header says SM): "9,9". */
+export const smNum = (m: number) => (m / 1852).toFixed(1).replace('.', ',');
 /** A range on a chart: sea miles on a surface ship's chart (SM grid), kilometres on the boat's (F19). */
 export const chartDist = (m: number, surface: boolean) => (surface ? sm(m) : km(m));
 export const kn = (v: number) => v.toFixed(1).replace('.', ',') + ' KN';

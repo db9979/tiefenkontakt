@@ -24,7 +24,7 @@ const listOf = (m: THREE.Material | THREE.Material[] | undefined): THREE.Materia
  * This model's own copy of a material. Shader materials (wake, bow wave) stay shared: a copy would
  * freeze their uniforms (time, waves, light), and they do not fade by `opacity` anyway.
  */
-function ownMaterial(m: THREE.Material): THREE.Material {
+export function ownMaterial(m: THREE.Material): THREE.Material {
   if (m.userData.own || (m as THREE.ShaderMaterial).isShaderMaterial) return m;
   const c = m.clone();
   c.userData.own = true;
@@ -42,6 +42,12 @@ export function fadeModel(g: THREE.Object3D, k: number): void {
   g.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.material) return;
+    // Smoke, fire and spray fade by their own uniform
+    const fade = (m.material as THREE.ShaderMaterial).uniforms?.uFade;
+    if (fade) {
+      fade.value = full ? 1 : k;
+      return;
+    }
     m.material = Array.isArray(m.material) ? m.material.map(ownMaterial) : ownMaterial(m.material);
     for (const mat of listOf(m.material)) {
       if (!mat.userData.own) continue;

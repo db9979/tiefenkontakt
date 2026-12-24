@@ -7,6 +7,9 @@ import { clampTextX, plateText } from './canvas-text.js';
 
 const BINS = 360;
 const ROWS = 240;
+/** Room above the picture: contact labels (three rows and the overflow), then the bearing scale. */
+const PT = 66;
+const PB = 6;
 /** Left margin of the picture: room for the time axis ("−4 MIN") inside the canvas. */
 const PL = 50;
 
@@ -73,6 +76,19 @@ export function endfireSpread(relDeg: number): number {
   return 1 / Math.max(1 / 3, Math.abs(Math.sin((relDeg * Math.PI) / 180)));
 }
 
+/** Nearest trace to bearing `b` (true) at `row` of the history, a row's distance counting 0.15°. */
+export function pickTrace(heard: readonly (readonly [string, number][])[], row: number, b: number, held: (label: string) => boolean, maxDeg = 6): string | undefined {
+  let best: string | undefined;
+  let bd = maxDeg;
+  for (let i = Math.max(0, row - 20); i <= Math.min(heard.length - 1, row + 20); i++) {
+    for (const [label, hb] of heard[i]!) {
+      const d = Math.abs(angleDiff(hb, b)) + Math.abs(i - row) * 0.15;
+      if (d < bd && held(label)) [best, bd] = [label, d];
+    }
+  }
+  return best;
+}
+
 export class Waterfall {
   /** Picture in the current ink (light mode inks every row as it is put). */
   private buf = document.createElement('canvas');
@@ -86,6 +102,8 @@ export class Waterfall {
   /** Display settings (shared by every waterfall, stored): normaliser, averaging, gain, contrast, baffle shading. */
   opts = loadOpts();
   private acc = new Float32Array(BINS);
+  /** What was heard in each row of the picture (newest first): label and true bearing, for clicks on old traces. */
+  private heard: [string, number][][] = [];
 
   constructor(private sensors: readonly string[] = ['hull', 'towed', 'intercept', 'active']) {
     this.buf.width = BINS;
@@ -115,6 +133,7 @@ export class Waterfall {
     const deaf = towed && !(s.own.towedLength > 0);
     const bow = trueDeg(s.own.heading);
     const lines: Line[] = [];
+    const heard: [string, number][] = [];
     for (const c of deaf ? [] : s.contacts) {
       if (c.via !== 'own' || s.time - c.lastSeen > 2) continue;
       // Only what this array hears now: a contact another sensor holds (radar, eye) leaves no trace here,
@@ -122,6 +141,8 @@ export class Waterfall {
       const seen = c.seenBy as Record<string, number | undefined> | undefined;
       const heardNow = this.sensors.some((x) => (seen?.[x] ?? ((c.sensors as string[]).includes(x) ? c.lastSeen : -Infinity)) >= s.time - 2);
       if (!heardNow) continue;
+      heard.push([c.label, trueDeg(c.bearing)]);
+      if (c.bearingAlt !== undefined) heard.push([c.label, trueDeg(c.bearingAlt)]);
       // dB brightness with slow multipath fading; weak contacts break up, loud ones spread
       const db = c.se + this.fader.at(c.label, s.time);
       if (Math.random() > showChance(db)) continue;
@@ -132,7 +153,13 @@ export class Waterfall {
       if (c.bearingAlt !== undefined) lines.push({ b: trueDeg(c.bearingAlt), amp, width });
     }
     // Own wire-guided torpedoes: loud and close, a bright narrow trace on their bearing
-    for (const t of deaf ? [] : s.torpedoes) lines.push({ b: trueDeg(bearing(s.own, t)), amp: 0.95, width: beamWidth(26) });
+    for (const t of deaf ? [] : s.torpedoes) {
+      const b = trueDeg(bearing(s.own, t));
+      heard.push([t.id, b]);
+      lines.push({ b, amp: 0.95, width: beamWidth(26) });
+    }
+    this.heard.unshift(heard);
+    if (this.heard.length > ROWS) this.heard.length = ROWS;
     const row = this.bctx.createImageData(BINS, 1);
     const stern = trueDeg(s.own.heading + 180);
     const selfNoise = Math.min(0.35, Math.max(0, (s.own.noiseDb - 110) / 120));
@@ -178,9 +205,9 @@ export class Waterfall {
     const ctx = fitCanvas(canvas, height);
     const w = canvas.clientWidth;
     const pl = PL;
-    const pt = 18;
+    const pt = PT;
     const pw = w - pl - 8;
-    const ph = height - pt - 54;
+    const ph = height - pt - PB;
     ctx.fillStyle = COL.bg;
     ctx.fillRect(0, 0, w, height);
     ctx.imageSmoothingEnabled = false;
@@ -198,7 +225,7 @@ export class Waterfall {
     const step = pw / 12 < ctx.measureText('000').width + 8 ? 60 : 30;
     for (let a = 0; a <= 360; a += step) {
       const x = pl + (a / 360) * pw;
-      ctx.fillText(deg3(a), clampTextX(ctx, deg3(a), x, 1, w - 1), 12);
+      ctx.fillText(deg3(a), clampTextX(ctx, deg3(a), x, 1, w - 1), pt - 6);
       ctx.fillRect(x, pt - 3, 1, 3);
     }
     // Time axis: newest on top, the picture holds four minutes
@@ -208,7 +235,7 @@ export class Waterfall {
     ctx.fillText('−4 MIN', pl - 4, pt + ph);
     if (!s) return;
     const stern = trueDeg(s.own.heading + 180);
-    // The deaf sector's name inside the picture at its foot, kept clear of the edges and of the contact labels below
+    // The deaf sector's name inside the picture at its foot, kept clear of the edges
     ctx.fillStyle = COL.dim;
     ctx.textAlign = 'center';
     ctx.fillText('TOTER WINKEL', Math.min(pl + pw - 44, Math.max(pl + 44, pl + (stern / 360) * pw)), pt + ph - 5);
@@ -248,7 +275,8 @@ export class Waterfall {
       plateText(ctx, l2, pl + pw / 2, pt + ph / 2 + 8);
       ctx.font = '11px ui-monospace, monospace';
     }
-    // Labels in up to three rows; a label goes into the first row where it touches no other
+    // The labels stand over the newest row, where each trace is now (a trace wanders: under the oldest
+    // row they would name its neighbour). Up to three rows, the first next to the picture; a label goes into the first row where it touches no other
     // (by its real width); what does not fit is summed up as "+N" in a fourth row
     const rows: [number, number][][] = [[], [], []];
     const overflow: { x: number; n: number }[] = [];
@@ -270,11 +298,11 @@ export class Waterfall {
       }
     }
     ctx.fillStyle = COL.dim;
-    for (const o of overflow) ctx.fillText(`+${o.n}`, clampTextX(ctx, `+${o.n}`, o.x, 1, w - 1), pt + ph + 13 + 3 * 12);
+    for (const o of overflow) ctx.fillText(`+${o.n}`, clampTextX(ctx, `+${o.n}`, o.x, 1, w - 1), pt - 20 - 3 * 12);
     for (const { c, x, row } of placed) {
       const sel = c.label === selected;
       ctx.fillStyle = sel ? COL.amber : c.torp ? COL.red : COL.g2;
-      ctx.fillText(c.label, x, pt + ph + 13 + row * 12);
+      ctx.fillText(c.label, x, pt - 20 - row * 12);
       if (sel) {
         ctx.strokeStyle = COL.amber;
         ctx.setLineDash([3, 3]);
@@ -289,7 +317,8 @@ export class Waterfall {
         if (dop !== undefined) {
           const t = dopplerLabel(dop);
           ctx.fillStyle = COL.amber;
-          plateText(ctx, t, clampTextX(ctx, t, bx, pl + 2, pl + pw - 2), pt + 24);
+          // At the foot, over the oldest rows: at the top it would hide where the trace is now
+          plateText(ctx, t, clampTextX(ctx, t, bx, pl + 2, pl + pw - 2), pt + ph - 22);
         }
       }
     }
@@ -328,6 +357,18 @@ export class Waterfall {
     };
     paint();
     return el;
+  }
+
+  /**
+   * The contact whose trace lies under a click. A trace wanders with time, so the click is compared with
+   * what was heard in the clicked row (and the rows round it, for a trace that just faded); above the
+   * picture, on the labels, with the newest row. Only contacts still held can be picked.
+   */
+  pickAt(canvas: HTMLCanvasElement, clientX: number, clientY: number, held: (label: string) => boolean, maxDeg = 6): string | undefined {
+    const r = canvas.getBoundingClientRect();
+    const b = trueDeg(this.bearingAt(canvas, clientX));
+    const row = Math.max(0, Math.min(ROWS - 1, Math.floor(((clientY - r.top - PT) / (r.height - PT - PB)) * ROWS)));
+    return pickTrace(this.heard, row, b, held, maxDeg);
   }
 
   /** Bearing under a canvas x coordinate (for click-to-select), in the game frame like contact bearings. */

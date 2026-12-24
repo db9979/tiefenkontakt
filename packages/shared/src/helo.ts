@@ -160,7 +160,7 @@ function orderCheck(w: World, ship: Ship, h: Helo | undefined, o: HeloOrder, que
   if (!ship.alive) return 'Schiff ist gesunken';
   if (o.kind === 'return') return undefined;
   if (!o.at) return 'Kein Zielpunkt';
-  if (distance(ship.pos, o.at) > HELO_RANGE) return `Außer Reichweite des Hubschraubers (${HELO_RANGE / 1000} km)`;
+  if (distance(ship.pos, o.at) > HELO_RANGE) return `Außer Reichweite des Hubschraubers (${Math.round(HELO_RANGE / 1852)} SM)`;
   if (queued >= QUEUE_MAX) return 'Auftragsliste voll';
   const air = w.air!;
   if (o.kind === 'buoys' && h.buoys + (air.stock.get(ship.id) ?? 0) <= 0) return 'Keine Sonarbojen mehr';

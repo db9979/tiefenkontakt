@@ -1,5 +1,5 @@
 import { predictRanges, predictionSummary, rowRange, type RangePrediction, type Snapshot } from '@tk/shared';
-import { COL, esc, fitCanvas, FONT, h, setHtml, setText } from './format.js';
+import { chartDist, COL, esc, fitCanvas, FONT, h, setHtml, setText } from './format.js';
 import { plateText } from './canvas-text.js';
 
 /**
@@ -49,7 +49,7 @@ export function rangePanel(opts: { height?: () => number } = {}): { el: HTMLElem
     if (i < 0 || j < 0 || i >= pred.ranges.length || j >= pred.depths.length) return setText(el.querySelector('#rp-hover')!, '');
     const n = j * pred.ranges.length + i;
     const db = (v: number) => (Number.isFinite(v) ? `${v > 0 ? '+' : ''}${v.toFixed(0)} DB` : '—');
-    setText(el.querySelector('#rp-hover')!, `${(pred.ranges[i]! / 1000).toFixed(1)} KM · ${pred.depths[j]!.toFixed(0)} M · HÖREN ${db(pred.hear[0][n]!)} · GEHÖRT ${db(pred.heard[n]!)}`);
+    setText(el.querySelector('#rp-hover')!, `${chartDist(pred.ranges[i]!, pred.axis !== 'own')} · ${pred.depths[j]!.toFixed(0)} M · HÖREN ${db(pred.hear[0][n]!)} · GEHÖRT ${db(pred.heard[n]!)}`);
   });
   return {
     el,
@@ -133,10 +133,12 @@ function draw(cv: HTMLCanvasElement, p: RangePrediction, ownDepth: number): void
   ctx.font = FONT.tick;
   ctx.fillStyle = COL.dim;
   ctx.textAlign = 'center';
-  const stepKm = p.maxRange > 40_000 ? 10 : 5;
-  for (let km = 0; km * 1000 <= p.maxRange; km += stepKm) {
-    ctx.fillRect(x(km * 1000), g.t + g.h, 1, 3);
-    ctx.fillText(km ? `${km}` : '0 KM', x(km * 1000) + (km ? 0 : 10), HEIGHT - 4);
+  // Kilometres on a boat, sea miles on a surface ship
+  const [unit, unitM] = p.axis === 'own' ? ['KM', 1000] : ['SM', 1852];
+  const step = p.maxRange > 40 * unitM ? 10 : 5;
+  for (let d = 0; d * unitM <= p.maxRange; d += step) {
+    ctx.fillRect(x(d * unitM), g.t + g.h, 1, 3);
+    ctx.fillText(d ? `${d}` : `0 ${unit}`, x(d * unitM) + (d ? 0 : 10), HEIGHT - 4);
   }
   ctx.textAlign = 'right';
   const stepM = p.maxDepth > 200 ? 100 : 50;

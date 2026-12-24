@@ -5,14 +5,13 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
  * Draw-call diet for detailed models: all static meshes of a model that share a material are
  * baked into one mesh (transforms applied), and so are line sets (railings, rigging). Moving or
  * special parts stay separate: anything named (wake, bow, feather, contrail, rotor, navlights,
- * hull…), smoke puffs, transparent decals. The turning radar antenna stays its own object but
+ * hull, smoke…), transparent decals. The turning radar antenna stays its own object but
  * its parts are baked into it. A frigate goes from ~190 meshes to about a dozen draw calls.
  */
 export function mergeStatic(g: THREE.Group): THREE.Group {
   const keep = new Set<THREE.Object3D>();
   const radar = g.userData.radar as THREE.Object3D | undefined;
   if (radar) keep.add(radar);
-  for (const p of (g.userData.smoke as { puffs?: THREE.Object3D[] } | undefined)?.puffs ?? []) keep.add(p);
   bake(g, (o) => {
     for (let x: THREE.Object3D | null = o; x && x !== g; x = x.parent) if (x.name || keep.has(x)) return true;
     return false;

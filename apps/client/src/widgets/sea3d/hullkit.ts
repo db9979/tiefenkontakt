@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { ownTexture } from './model-life.js';
+import type { HullSize } from './hull-size.js';
+import { ownMaterial, ownTexture } from './model-life.js';
 
 /**
  * Second-generation building blocks for ship and boat models:
@@ -57,6 +58,8 @@ export interface Hull {
   deckAt(z: number): number;
   /** Half breadth of the hull at station z and height y (y at or below the deck). */
   halfBeamAt(z: number, y: number): number;
+  /** Half breadth of the plating actually found at z and height y (the raked stem taken into account). */
+  skinAt(z: number, y: number): number;
   spec: HullSpec;
 }
 
@@ -173,8 +176,14 @@ export function loftHull(g: THREE.Object3D, s: HullSpec): Hull {
       if (b0i !== b1i) idx.push(a1, b0i, b1i);
     }
   }
-  // Transom: fan from the stern ring's centre
-  const stern = rings[0]!;
+  // Transom: its own copy of the stern ring (a crisp edge), closed across the deck edge
+  const stern: number[] = [];
+  for (const i of rings[0]!) {
+    pos.push(pos[i * 3]!, pos[i * 3 + 1]!, pos[i * 3 + 2]!);
+    col.push(col[i * 3]!, col[i * 3 + 1]!, col[i * 3 + 2]!);
+    stern.push(vi++);
+  }
+  stern.push(stern[0]!);
   const cIdx = vi++;
   pos.push(0, deckAt(-L) * 0.5 - s.draft * 0.3, -L);
   col.push(cTop.r, cTop.g, cTop.b);
@@ -205,10 +214,20 @@ export function loftHull(g: THREE.Object3D, s: HullSpec): Hull {
   const deck = new THREE.Mesh(dgeo, K.deck);
   deck.name = 'deck';
   g.add(deck);
+  (g.userData as { hull?: HullSize }).hull ??= { len: s.len, beam: s.beam, deck: deckAt(0) };
   return {
     spec: s,
     deckAt,
     halfBeamAt: (z: number, y: number) => halfAt(Math.min(1, Math.max(0, (z + L) / s.len)), Math.min(y, deckAt(z)), z),
+    skinAt(z: number, y: number) {
+      // The raked stem pulls the low part of a station aft: find the station whose skin lies at z
+      let st = z;
+      for (let i = 0; i < 4; i++) {
+        const t = Math.min(1, (st + L) / s.len);
+        st = Math.min(L, z + (t > 0.9 ? rake * (1 - (y + s.draft) / ht(st)) * smooth(0.9, 1, t) : 0));
+      }
+      return halfAt(Math.max(0, (st + L) / s.len), Math.min(y, deckAt(st)), st);
+    },
   };
 }
 
@@ -228,6 +247,64 @@ export function lathe(g: THREE.Object3D, profile: [number, number][], m: THREE.M
 }
 
 const RAIL = new THREE.LineBasicMaterial({ color: 0x9aa3a8 });
+
+/**
+ * Railings and rigging are bare lines without shading: scale their colour by the daylight, or they
+ * would shine at night. Works on the model's own copy of the material.
+ */
+export function dimLines(g: THREE.Object3D, light: number): void {
+  const ud = g.userData as { lineLight?: number };
+  if (ud.lineLight !== undefined && Math.abs(ud.lineLight - light) < 0.01) return;
+  ud.lineLight = light;
+  g.traverse((o) => {
+    const l = o as THREE.LineSegments;
+    if (!l.isLineSegments) return;
+    const m = (l.material = ownMaterial(l.material as THREE.Material) as THREE.LineBasicMaterial);
+    const base = (m.userData.base ??= m.color.getHex()) as number;
+    m.color.setHex(base).multiplyScalar(0.04 + 0.96 * light);
+  });
+}
+
+/**
+ * Painted lettering that follows the plating (taper and flare of the bow) on both sides, centred at
+ * z and y. The texture decides the width, so nothing is cut off.
+ */
+export function lettering(g: THREE.Object3D, h: Hull, m: THREE.Material, z: number, y: number, w: number, hgt: number): void {
+  for (const sx of [-1, 1]) {
+    const geo = new THREE.PlaneGeometry(w, hgt, 10, 2);
+    const p = geo.attributes.position!;
+    for (let i = 0; i < p.count; i++) {
+      // Read from outside, the text runs forward on the starboard side and aft on the port side
+      const zz = z - sx * p.getX(i);
+      const yy = y + p.getY(i);
+      p.setXYZ(i, sx * (h.skinAt(zz, yy) + 0.07), yy, zz);
+    }
+    geo.computeVertexNormals();
+    const d = new THREE.Mesh(geo, m);
+    d.renderOrder = 2;
+    d.userData.keep = true;
+    g.add(d);
+  }
+}
+
+/** Text painted on a transparent strip just wide enough for it; `aspect` is width over height. */
+export function textTexture(text: string, color: string): { tex: THREE.Texture; aspect: number } {
+  const c = document.createElement('canvas');
+  const font = 'bold 76px Helvetica, Arial, sans-serif';
+  const probe = c.getContext('2d')!;
+  probe.font = font;
+  c.width = Math.ceil(probe.measureText(text).width) + 16;
+  c.height = 96;
+  const x = c.getContext('2d')!;
+  x.fillStyle = color;
+  x.font = font;
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.fillText(text, c.width / 2, 51);
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  return { tex, aspect: c.width / c.height };
+}
 
 /** Deck-edge railing on both sides between z0 and z1 (thin lines, cheap). */
 export function railing(g: THREE.Object3D, h: Hull, z0: number, z1: number, height = 1.1, inset = 0.25): void {
@@ -259,29 +336,11 @@ export function windowBand(g: THREE.Object3D, w: number, h: number, x: number, y
   g.add(m);
 }
 
-/** Painted hull number on both bows (fictional pennants), placed flush against the side at z. */
+/** Painted hull number on both bows (fictional pennants), lying on the plating at z. */
 export function hullNumber(g: THREE.Object3D, h: Hull, text: string, z: number, y: number, size = 2.4): void {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 96;
-  const x = c.getContext('2d')!;
-  x.fillStyle = 'rgba(0,0,0,0)';
-  x.fillRect(0, 0, 256, 96);
-  x.fillStyle = '#e9ecec';
-  x.font = 'bold 72px Helvetica, Arial, sans-serif';
-  x.textAlign = 'center';
-  x.textBaseline = 'middle';
-  x.fillText(text, 128, 52);
-  const tex = ownTexture(new THREE.CanvasTexture(c));
-  const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
-  for (const sx of [-1, 1]) {
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(size * 2.6, size), m);
-    p.position.set(sx * (h.halfBeamAt(z, y + size / 2) + 0.15), y, z);
-    p.renderOrder = 2;
-    p.userData.keep = true;
-    p.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
-    g.add(p);
-  }
+  const { tex, aspect } = textTexture(text, '#e9ecec');
+  const m = new THREE.MeshLambertMaterial({ map: ownTexture(tex), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+  lettering(g, h, m, z, y, size * aspect, size);
 }
 
 /** Tapered pole mast from y0 up by height, with optional yards (cross arms) at fractions of the height. */

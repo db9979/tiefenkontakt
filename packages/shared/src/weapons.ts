@@ -364,7 +364,7 @@ export function launchAswRocket(w: World, shooter: Ship, aim: Vec2): true | stri
   if (busy) return busy;
   const r = distance(shooter.pos, aim);
   if (r > ROCKET_MAX_RANGE) return 'Ziel außer Reichweite';
-  if (r < ROCKET_MIN_RANGE) return 'Ziel zu nah: U-Jagd-Rakete erst ab 1,8 km';
+  if (r < ROCKET_MIN_RANGE) return 'Ziel zu nah: U-Jagd-Rakete erst ab 1 SM';
   const haven = havenBlocks(w, shooter.team, aim);
   if (haven) return haven;
   l.rockets -= 1;

@@ -11,7 +11,7 @@ import { h, setHtml, setText } from '../../widgets/format.js';
 import { panelTabs, tabRow } from '../../widgets/panel-tabs.js';
 import { rangePanel } from '../../widgets/range-panel.js';
 import { Waterfall } from '../../widgets/waterfall.js';
-import { pickByBearing } from '../sub/sonar.js';
+import { pickOnWaterfall } from '../sub/sonar.js';
 
 /**
  * Sonar (surface ships): hull and towed-array waterfalls stacked on the left, sharing the
@@ -57,7 +57,7 @@ export function frigateSonarStation(): Station {
           <div class="btnrow">
             <button id="xbt" title="Bathythermograph werfen: misst die Sprungschicht">BT messen</button>
             <button id="vds" title="Tiefensonar unter die Sprungschicht absenken (nur bis 18 kn)">VDS absenken</button>
-            <button id="mav" title="Hochfrequentes Minenmeidesonar: findet verankerte Minen voraus bis etwa 1,6 km (±70°), nur bis 15 kn, kaum weit zu hören">Minenmeiden</button>
+            <button id="mav" title="Hochfrequentes Minenmeidesonar: findet verankerte Minen voraus bis etwa 1600 m (±70°), nur bis 15 kn, kaum weit zu hören">Minenmeiden</button>
           </div>
           <div id="o-rows"></div>
           <div id="range-slot"></div>
@@ -106,7 +106,7 @@ export function frigateSonarStation(): Station {
   for (const [wf, cv] of [[hull, hullCv], [tow, towCv]] as const) {
     cv.style.cursor = 'pointer';
     cv.onmousedown = (e) => {
-      const hit = pickByBearing(wf.bearingAt(cv, e.clientX));
+      const hit = pickOnWaterfall(wf, cv, e);
       if (hit) store.selected = hit;
     };
   }

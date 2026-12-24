@@ -30,6 +30,8 @@ import { MISSIONS, seaMinutes, simTimeLimit, type ScenarioSettings } from './sce
 import { escapeS, shadowGoalS } from './rules.js';
 
 const km = (m: number) => `${Math.round(m / 1000)} km`;
+/** A surface ship's ranges are in sea miles. */
+const sm = (m: number) => `${Math.round(m / 1852)} SM`;
 
 /**
  * What the sea, the weather and the night of this match mean for this ship: deep-water sound in
@@ -41,7 +43,7 @@ function environmentNotes(w: World, ship: Ship, sub: boolean, night: boolean): s
   const ac = areaAcoustics(w.env.seabed);
   if (areaKind(w.env.seabed) === 'open') {
     if (ac.halfChannel) out.push('Arktischer Halbkanal: der Schall läuft an der Oberfläche entlang, keine Schattenzone und keine Konvergenzzone');
-    else if (ac.czKm) out.push(`Tiefwasser: hinter dem direkten Weg (6–20 km) liegt die Schattenzone, die 1. Konvergenzzone bei etwa ${ac.czKm} km (über mehr als ${ac.czDepthM} m Wasser)`);
+    else if (ac.czKm) out.push(`Tiefwasser: hinter dem direkten Weg (${sub ? '6–20 km' : '3–11 SM'}) liegt die Schattenzone, die 1. Konvergenzzone bei etwa ${sub ? `${ac.czKm} km` : `${Math.round(ac.czKm / 1.852)} SM`} (über mehr als ${ac.czDepthM} m Wasser)`);
   }
   if (ac.shippingDb >= 5) out.push(`Starker Schiffsverkehr im Gebiet: Störpegel +${ac.shippingDb} dB`);
   const ss = w.env.seaState;
@@ -88,7 +90,7 @@ export function buildBriefing(w: World, ship: Ship, settings: ScenarioSettings, 
     intel.push(`Eskorte: ${enemies.length} ${enemies.length === 1 ? 'Geleitschiff' : 'Geleitschiffe'} mit Schleppsonar${enemies.some((e) => hasHelicopter(e.cls)) ? ', Hubschrauber' : ''} und U-Jagd-Raketen`);
   } else {
     goal = harbour ? 'Die Einfahrt halten, bis die Zeit abläuft.' : 'Den Konvoi ins Ziel bringen oder alle U-Boote versenken.';
-    if (centre) intel.push(`${harbour ? 'Ankerplatz' : 'Konvoi'}: Peilung ${trueDeg3(w, bearing(ship.pos, centre))}°, ${km(distance(ship.pos, centre))}, ${merchants.length} Frachter`);
+    if (centre) intel.push(`${harbour ? 'Ankerplatz' : 'Konvoi'}: Peilung ${trueDeg3(w, bearing(ship.pos, centre))}°, ${sm(distance(ship.pos, centre))}, ${merchants.length} Frachter`);
     const where = merchants.length ? 'vermutlich voraus des Konvois' : settings.mission === 'meerenge' ? 'vermutlich im Anlauf auf die Enge' : 'Standort unbekannt';
     intel.push(`Bedrohung: ${enemies.length} ${enemies.length === 1 ? 'U-Boot' : 'U-Boote'}, ${where}`);
   }
@@ -121,7 +123,7 @@ export function buildBriefing(w: World, ship: Ship, settings: ScenarioSettings, 
   const ai = enemies.find((e) => e.id.startsWith('p_') && aiHelm(e));
   if (ai && rnd() < 0.6) intel.push(`Feindlagebild: Der gegnerische Kommandant ${ai.name} gilt als ${TRAITS[commanderTrait(ai.id, w.env.seed ?? 0)].de}`);
   if (sub && !duel) intel.push('Funksprüche der Führung alle 20 Minuten: Empfang auf höchstens 25 m oder mit Schleppantenne (bis 60 m, höchstens 6 kn)');
-  if ((settings.mission === 'hafen' || settings.mission === 'meerenge') && (!sub || w.weapons?.loadouts.get(ship.id)?.mines)) intel.push(sub ? 'Minen: Wo die Eskorte patrouilliert, sperren ein paar Minen ihr Fahrwasser (Feuerleitung, bis 300 m Wassertiefe)' : 'Minengefahr: Minenmeidesonar (bis 15 kn) findet Minen voraus auf etwa 1,6 km, das Aktivsonar auf etwa 1 km');
+  if ((settings.mission === 'hafen' || settings.mission === 'meerenge') && (!sub || w.weapons?.loadouts.get(ship.id)?.mines)) intel.push(sub ? 'Minen: Wo die Eskorte patrouilliert, sperren ein paar Minen ihr Fahrwasser (Feuerleitung, bis 300 m Wassertiefe)' : 'Minengefahr: Minenmeidesonar (bis 15 kn) findet Minen voraus auf etwa 1600 m, das Aktivsonar auf etwa 1000 m');
   // Diesel boats: how much the patrol left in the battery and how long that lasts at a creep
   const cap = CLASSES[ship.cls].battery?.capacityKnH;
   if (cap && ship.battery !== undefined) {

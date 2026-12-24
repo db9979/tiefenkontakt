@@ -15,7 +15,7 @@ export const EN_WEAPONS: [string, string][] = [
   ['Wasserbombenwerfer', 'ASW mortar'], ['WERFER', 'MORTAR'], ['Salve voraus werfen', 'Throw salvo ahead'],
   ['ZIEL 400–800 M VORAUS AUF EIGENEM KURS', 'TARGET 400–800 M AHEAD ON OWN HEADING'],
   ['U-Jagd-Rakete: 1,8–18 km Reichweite', 'ASW rocket: 1.8–18 km range'],
-  ['Ziel zu nah: U-Jagd-Rakete erst ab 1,8 km', 'Target too close: ASW rocket from 1.8 km'],
+  ['Ziel zu nah: U-Jagd-Rakete erst ab 1 SM', 'Target too close: ASW rocket from 1 NM'],
   ['GEFECHTSSTATIONEN · ALARM', 'BATTLE STATIONS · ALARM'], ['GEFECHTSSTATIONEN AUFGEHOBEN', 'STAND DOWN FROM BATTLE STATIONS'],
   ['MAST EINGEFAHREN · ÜBER 10 KN BRICHT ER AB', 'MAST LOWERED · ABOVE 10 KN IT WOULD BREAK'],
   ['Mast und Sehrohr erst unter 10 kn', 'Mast and periscope only below 10 kn'],
@@ -25,7 +25,7 @@ export const EN_WEAPONS: [string, string][] = [
   ['SCHIFF SCHWER GETROFFEN · FÄLLT ZURÜCK', 'SHIP BADLY HIT · FALLING BEHIND'],
   ['+10 % Leistung, ermüdet die Crew in etwa 90 Minuten; bei Alarm von selbst', '+10 % performance, tires the crew in about 90 minutes; called on its own on an alarm'],
   ['−3 dB; Reparaturen und Nachladen halb so schnell, Nachladen und Trimmen bleiben hörbar', '−3 dB; repairs and reloads at half speed, reloading and trimming can still be heard'],
-  ['IM WURFFELD', 'IN THE PATTERN'], ['ZU NAH · UNTER 1,8 KM', 'TOO CLOSE · UNDER 1.8 KM'], ['Werfer leer', 'Mortar empty'],
+  ['IM WURFFELD', 'IN THE PATTERN'], ['ZU NAH · UNTER 1,0 SM', 'TOO CLOSE · UNDER 1.0 NM'], ['Werfer leer', 'Mortar empty'],
   ['Salve 400–800 m voraus geworfen', 'salvo thrown 400–800 m ahead'],
   // Realism round 5 (F16 wire, F17 run presets, F18 wake homer, F19 under-keel, F20 rocket and mortar)
   ['DRAHT GERISSEN', 'WIRE BROKEN'], ['OHNE DRAHT', 'NO WIRE'], ['KIELWASSER', 'WAKE'], ['KIELWASSERTORPEDO', 'WAKE HOMER'],
@@ -77,6 +77,6 @@ export const EN_WEAPONS_PHRASES: [RegExp, string][] = [
   [/^Keine Düppelwerfer an Bord$/, 'No chaff launchers aboard'], [/^Keine Düppel mehr$/, 'No chaff left'], [/^Düppel$/, 'Chaff'], [/^DÜPPEL$/, 'CHAFF'],
   [/^Kein Störsender an Bord$/, 'No jammer aboard'], [/^Störsender EIN$/, 'Jammer ON'], [/^Störsender AUS$/, 'Jammer OFF'], [/^Störsender$/, 'Jammer'],
   [/^SEEZIELFLUGKÖRPER FOLGT DEN DÜPPELN · ABGELENKT$/, 'ANTI-SHIP MISSILE FOLLOWS THE CHAFF · DECOYED'],
-  [/^Düppelwolke neben dem Schiff: .*$/, 'Chaff cloud beside the ship: draws anti-ship missiles away. Best before their seeker switches on (about 9 km short of the target)'],
-  [/^Störsender: Flugkörper sehen .*$/, 'Jammer: missiles see the own ship only from about 4 km, chaff works better. It radiates like a radar: the enemy can take a bearing on it'],
+  [/^Düppelwolke neben dem Schiff: .*$/, 'Chaff cloud beside the ship: draws anti-ship missiles away. Best before their seeker switches on (about 5 NM short of the target)'],
+  [/^Störsender: Flugkörper sehen .*$/, 'Jammer: missiles see the own ship only from about 2 NM, chaff works better. It radiates like a radar: the enemy can take a bearing on it'],
 ];

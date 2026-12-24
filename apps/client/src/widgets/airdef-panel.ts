@@ -1,7 +1,7 @@
 import { distance, hitChance, type PlaneView, type SamSpec, type Snapshot, type Vec2 } from '@tk/shared';
 import { net } from '../net.js';
 import { store } from '../store.js';
-import { esc, h, km, setHtml, tdeg3 } from './format.js';
+import { esc, h, setHtml, sm, tdeg3 } from './format.js';
 import type { MenuItem } from './menu.js';
 
 /**
@@ -50,7 +50,7 @@ export function samAction(p: Vec2, tol: number): MenuItem[] {
   const items: MenuItem[] = [{ label: `Luftziel ${NAME[hit.kind]} ${hit.id} wählen`, run: () => (airSel.id = hit.id) }];
   if (s.airdef.sam && hit.side !== 'neutral') {
     items.push(st.ok
-      ? { label: `Flugabwehr: Feuer auf ${NAME[hit.kind]} (${km(st.range!)} · TREFFER CA. ${Math.round((st.pk ?? 0) * 100)} %)`, danger: true, run: () => { airSel.id = hit.id; net.send({ t: 'sam', planeId: hit.id }); } }
+      ? { label: `Flugabwehr: Feuer auf ${NAME[hit.kind]} (${sm(st.range!)} · TREFFER CA. ${Math.round((st.pk ?? 0) * 100)} %)`, danger: true, run: () => { airSel.id = hit.id; net.send({ t: 'sam', planeId: hit.id }); } }
       : { label: `Flugabwehr: ${st.text}`, run: () => undefined, info: true });
   }
   if (hit.side === 'hostile' && s.airdef.fighter) items.push(...fighterAction(s));
@@ -71,7 +71,7 @@ export function airDefPanel(): { el: HTMLElement; update(): void } {
     <div id="ad-list"></div>
     <div class="row"><span class="dim">ZIEL</span><span id="ad-sel" class="amber">—</span></div>
     <div style="display:flex;gap:4px;margin-top:6px"><button id="ad-fire" class="fire" style="flex:1;white-space:nowrap">Feuer</button><button id="ad-ftr" style="flex:1;min-width:0;line-height:1.2" title="Abfangjäger von Land anfordern">Jäger anfordern</button></div>
-    <div id="ad-soft" style="display:flex;gap:4px;margin-top:6px"><button id="ad-chaff" style="flex:1;white-space:nowrap" title="Düppelwolke neben dem Schiff: lenkt Seezielflugkörper ab. Am besten, bevor ihr Suchkopf einschaltet (etwa 9 km vor dem Ziel)">Düppel</button><button id="ad-jam" style="flex:1;white-space:nowrap" title="Störsender: Flugkörper sehen das eigene Schiff erst ab etwa 4 km, Düppel wirken besser. Er strahlt wie ein Radar: Der Gegner kann ihn anpeilen">Störsender</button></div>
+    <div id="ad-soft" style="display:flex;gap:4px;margin-top:6px"><button id="ad-chaff" style="flex:1;white-space:nowrap" title="Düppelwolke neben dem Schiff: lenkt Seezielflugkörper ab. Am besten, bevor ihr Suchkopf einschaltet (etwa 5 SM vor dem Ziel)">Düppel</button><button id="ad-jam" style="flex:1;white-space:nowrap" title="Störsender: Flugkörper sehen das eigene Schiff erst ab etwa 2 SM, Düppel wirken besser. Er strahlt wie ein Radar: Der Gegner kann ihn anpeilen">Störsender</button></div>
     <div id="ad-fk" style="margin-top:4px"></div>
   </div>`);
   const q = <T extends HTMLElement>(sel: string) => el.querySelector<T>(sel)!;
@@ -93,7 +93,7 @@ export function airDefPanel(): { el: HTMLElement; update(): void } {
       // Header: what is left; the envelope in words in the tooltip
       const mag = q('#ad-mag');
       mag.textContent = a.sam ? `${a.sam.left} FK AN BORD` : '';
-      mag.title = a.sam ? `Flugkörper an Bord: ${a.sam.left} · Reichweite ${Math.round(a.sam.maxRange / 1000)} km · bis ${(a.sam.maxAlt / 1000).toFixed(0)} km Höhe` : '';
+      mag.title = a.sam ? `Flugkörper an Bord: ${a.sam.left} · Reichweite ${sm(a.sam.maxRange)} · bis ${(a.sam.maxAlt / 1000).toFixed(0)} km Höhe` : '';
       const air = (s.planes ?? []).filter((p) => p.side !== 'friend' && p.side !== 'neutral');
       if (airSel.id && !air.some((p) => p.id === airSel.id)) airSel.id = undefined;
       if (!airSel.id && air.length === 1) airSel.id = air[0]!.id;
@@ -101,7 +101,7 @@ export function airDefPanel(): { el: HTMLElement; update(): void } {
         const st = samStatus(s, p);
         const sel = p.id === airSel.id;
         return `<div class="row" data-air="${esc(p.id)}" style="cursor:pointer${sel ? ';background:rgba(250,199,117,0.12)' : ''}">
-          <span class="${sel ? 'amber' : ''}">${NAME[p.kind]} ${esc(p.id)} · ${tdeg3(p.bearing)}° · ${st.range !== undefined ? km(st.range) : '—'} · ${altText(p.alt)}</span>
+          <span class="${sel ? 'amber' : ''}">${NAME[p.kind]} ${esc(p.id)} · ${tdeg3(p.bearing)}° · ${st.range !== undefined ? sm(st.range) : '—'} · ${altText(p.alt)}</span>
           <span class="${st.ok ? '' : 'dim'}">${st.text}${st.pk !== undefined ? ` · ${Math.round(st.pk * 100)} %` : ''}</span></div>`;
       }).join('') : '<div class="dim">KEIN FEINDLICHES LUFTZIEL · ESM UND RADAR BEOBACHTEN</div>');
       const target = air.find((p) => p.id === airSel.id);

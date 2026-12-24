@@ -13,5 +13,5 @@ export const HAVEN_M = 4000;
 /** Why a weapon may not go in at p for this team (an own boat nearby), or undefined. */
 export function havenBlocks(w: World, team: Team, p: Vec2): string | undefined {
   const boat = w.ships.find((s) => s.alive && s.team === team && CLASSES[s.cls].submarine && distance(s.pos, p) < HAVEN_M);
-  return boat ? `Sperrgebiet: eigenes U-Boot ${boat.name} innerhalb ${HAVEN_M / 1000} km` : undefined;
+  return boat ? `Sperrgebiet: eigenes U-Boot ${boat.name} innerhalb ${(HAVEN_M / 1852).toFixed(1).replace('.', ',')} SM` : undefined;
 }

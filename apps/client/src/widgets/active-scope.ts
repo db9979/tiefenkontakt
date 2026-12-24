@@ -1,9 +1,9 @@
-import { DEFAULT_PING_RANGE, PING_RANGES, pingInterval, type Snapshot } from '@tk/shared';
+import { CLASSES, PING_RANGES, pingReach, pingInterval, type Snapshot } from '@tk/shared';
 import { net } from '../net.js';
 import { store } from '../store.js';
 import { trueDeg } from '../north.js';
 import { btnState } from './btn-state.js';
-import { COL, deg3, esc, fitCanvas, FONT, h, km, setHtml } from './format.js';
+import { COL, deg3, esc, fitCanvas, FONT, h, chartDist, setHtml } from './format.js';
 import { simNow } from './smooth.js';
 import { keycap } from './keys.js';
 
@@ -29,12 +29,18 @@ const STRIP_MIN_H = 90;
  */
 export function activeScope(opts: { height?: number | (() => number); compact?: boolean; pingKey?: boolean } = {}): { el: HTMLElement; frame(): void; snap(): void } {
   const compact = !!opts.compact;
+  // The scales in the ship's own unit: a boat's in kilometres, a surface ship's in sea miles
+  const surface = !!store.snap && !CLASSES[store.snap.own.cls].submarine;
+  const unit = surface ? 'SM' : 'KM';
+  const unitM = surface ? 1852 : 1000;
+  const dist = (m: number) => chartDist(m, surface);
+  const scaleOf = (r: number) => (surface ? `${r / 2000} SM` : `${r / 1000} KM`);
   const el = h(`<div class="panel">
     <div class="hd"><span>Aktivsonar</span><span id="as-st" class="dim"></span></div>
     <div class="as-bar">
       <span class="seg"><button id="as-one" class="warn" title="Ein einzelner Ping: Entfernung und Peilung, verrät aber das eigene Schiff weit hinaus">Einzelping${opts.pingKey ? keycap('ping') : ''}</button><button id="as-ping" title="Dauerpingen im Takt des Messbereichs: jeder hört dich weit hinaus">Dauer</button></span>
       <span class="seg"><button data-pulse="cw" title="CW: grobe Entfernung, misst die Annäherung (Doppler)">CW</button><button data-pulse="lfm" title="LFM: genaue Entfernung, findet auch langsame Ziele im Nachhall">LFM</button></span>
-      <span class="seg as-range" title="Messbereich">${RANGES_M.map((r) => `<button data-asr="${r}" title="Messbereich ${r / 1000} km: Echos von weiter draußen kommen zu spät · ein Ping alle ${pingInterval({ pingRange: r })} s">${r / 1000} KM</button>`).join('')}</span>
+      <span class="seg as-range" title="Messbereich">${RANGES_M.map((r) => `<button data-asr="${r}" title="Messbereich ${scaleOf(r).replace('KM', 'km')}: Echos von weiter draußen kommen zu spät · ein Ping alle ${pingInterval({ pingRange: r })} s">${scaleOf(r)}</button>`).join('')}</span>
     </div>
     <canvas id="as-ppi"></canvas>
     ${compact ? '' : '<div id="as-echoes" style="margin-top:6px"></div>'}
@@ -70,7 +76,7 @@ export function activeScope(opts: { height?: number | (() => number); compact?: 
     for (let i = echoes.length - 1; i >= 0; i--) if (!pings.includes(echoes[i]!.ping)) echoes.splice(i, 1);
   };
 
-  const rangeM = (s: Snapshot) => s.own.pingRange ?? DEFAULT_PING_RANGE;
+  const rangeM = (s: Snapshot) => pingReach(s.own);
 
   /**
    * Range-time strip (F26): one row per ping, newest on top, range across. A closing ship's
@@ -94,7 +100,7 @@ export function activeScope(opts: { height?: number | (() => number); compact?: 
     for (let i = 0; i <= 4; i++) {
       const x = x0 + ((x1 - x0) * i) / 4;
       ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, top + rowH * HISTORY_PINGS); ctx.stroke();
-      if (i > 0) ctx.fillText(`${((rM * i) / 4000).toLocaleString('de-DE')}${i === 4 ? ' KM' : ''}`, i === 4 ? x1 - 14 : x, top + rowH * HISTORY_PINGS + 11);
+      if (i > 0) ctx.fillText(`${((rM * i) / 4 / unitM).toLocaleString('de-DE')}${i === 4 ? ` ${unit}` : ''}`, i === 4 ? x1 - 14 : x, top + rowH * HISTORY_PINGS + 11);
     }
     ctx.textAlign = 'right';
     pingTimes.forEach((p, row) => {
@@ -144,7 +150,7 @@ export function activeScope(opts: { height?: number | (() => number); compact?: 
       btnState(el.querySelector<HTMLElement>('#as-one'), o.pingPending ? { label: left > 0 ? `IN ${left} S` : '…', tone: 'busy' } : {});
       el.querySelectorAll<HTMLButtonElement>('[data-pulse]').forEach((b) => b.classList.toggle('on', b.dataset.pulse === o.pulse));
       const rM = rangeM(s);
-      el.querySelectorAll<HTMLButtonElement>('[data-asr]').forEach((b) => b.classList.toggle('on', Number(b.dataset.asr) === rM));
+      el.querySelectorAll<HTMLButtonElement>('[data-asr]').forEach((b) => b.classList.toggle('on', Number(b.dataset.asr) === (o.pingRange ?? 8000)));
       st.className = o.activeSonar || o.pingPending ? 'amber' : 'dim';
       st.textContent = o.activeSonar ? `SENDET ALLE ${every} S · JEDER HÖRT DICH WEIT HINAUS` : o.pingPending ? 'EINZELPING · GEHT RAUS'
         : since !== undefined && since < 60 ? 'AUS · NACHHALL' : 'AUS · NUR HORCHEN';
@@ -153,7 +159,7 @@ export function activeScope(opts: { height?: number | (() => number); compact?: 
       setHtml(el.querySelector('#as-echoes')!, last.length
         ? `<div class="row dim"><span>ECHO</span><span>PEILUNG</span><span>ENTF.</span><span>DOPPLER</span></div>` + last.map((e) => {
           const dop = e.doppler === undefined || o.pulse === 'lfm' ? '—' : Math.abs(e.doppler) < 1 ? 'STEHT' : e.doppler > 0 ? `↓ ${e.doppler.toFixed(0)} KN NÄHERT` : `↑ ${(-e.doppler).toFixed(0)} KN ENTFERNT`;
-          return `<div class="row clickable ${e.label === store.selected ? 'amber selrow' : ''}" data-c="${esc(e.label)}"><span>${esc(e.label)}</span><span>${deg3(e.b)}°</span><span>${km(e.r)}</span><span>${dop}</span></div>`;
+          return `<div class="row clickable ${e.label === store.selected ? 'amber selrow' : ''}" data-c="${esc(e.label)}"><span>${esc(e.label)}</span><span>${deg3(e.b)}°</span><span>${dist(e.r)}</span><span>${dop}</span></div>`;
         }).join('')
         : `<div class="dim">${o.activeSonar || (since !== undefined && since < every * 2) ? 'NOCH KEIN ECHO IM LETZTEN PING' : 'AKTIVSONAR AUS – EINZELPING FÜR EINE ENTFERNUNG'}</div>`);
       el.querySelectorAll<HTMLElement>('#as-echoes [data-c]').forEach((r) => (r.onclick = () => (store.selected = r.dataset.c)));
@@ -254,7 +260,7 @@ export function activeScope(opts: { height?: number | (() => number); compact?: 
       ctx.font = FONT.tick;
       ctx.textAlign = 'left';
       ctx.fillStyle = COL.dim;
-      ctx.fillText(`RING ${(rM / 4000).toLocaleString('de-DE')} KM`, 6, H - 6);
+      ctx.fillText(`RING ${(rM / 4 / unitM).toLocaleString('de-DE')} ${unit}`, 6, H - 6);
       if (o.pulse === 'cw') {
         ctx.textAlign = 'right';
         ctx.fillText('AMBER NÄHERT · BLAU ENTFERNT', w - 6, H - 6);

@@ -80,7 +80,7 @@ describe('active pulses', () => {
         const ffg = createShip({ id: 'f', cls: 'ffg', name: 'F', pos: { x: 0, y: 0 }, heading: 0, speedKn: 10 });
         ffg.activeSonar = true;
         ffg.pulse = p;
-        const sub = createShip({ id: 'u', cls: 'ssk', name: 'U', pos: { x: 0, y: 7500 }, heading: 90, speedKn: 1, depth: 60 });
+        const sub = createShip({ id: 'u', cls: 'ssk', name: 'U', pos: { x: 0, y: 7300 }, heading: 90, speedKn: 1, depth: 60 });
         return runSensors({ ships: [ffg, sub], env: shallow, time: 1000, rng: new Rng(seed) }).some((d) => d.sensor === 'active');
       };
       if (far('cw')) cwHits++;

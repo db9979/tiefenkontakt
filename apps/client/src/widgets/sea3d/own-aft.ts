@@ -415,7 +415,8 @@ export function aftDetail(k: Kit, g: THREE.Group, d: Deck, a: Aft, L: number, en
         k.tube(V(lg.x * s0, y0 + m.raise * f0, m.z + lg.z * s0), V(nx.x * s1, y0 + m.raise * f1, m.z + nx.z * s1), 0.04, C.hazeD, P.paint, 4);
       }
     }
-    k.box(2.4, 0.15, 0.15, 0, m.yardY, m.z, C.hazeD);
+    // The yard reaches out to the whips and halyards at its ends
+    k.box(2 * m.yardHalf + 0.3, 0.16, 0.16, 0, m.yardY, m.z, C.hazeD);
     const radar = g.userData.radar as THREE.Object3D | undefined;
     if (radar) radar.position.y += m.raise;
     k.cyl(0.3, 0.8, 0, m.top, m.z, C.hazeD, P.paint, 8);

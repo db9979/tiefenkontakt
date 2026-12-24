@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { navLights, smoke, wake } from './parts.js';
+import { smoke, wake } from './parts.js';
+import { navLights } from './nav-lights.js';
 import { loftHull, railing, type Hull } from './hullkit.js';
 import { C, Kit, base, bulwark, funnel, lifeboat, loftBlock, narrowest, pole, radar, raisedDeck, shipName, windlass, winRow, type V3 } from './civilkit.js';
 import { hullFor, pick, stretch, type Look } from './variety.js';
@@ -120,7 +121,7 @@ export function tanker(g: THREE.Group, lk: Look): void {
   k.done();
   shipName(g, h, pick(r, ['PETRO ATLAS', 'OCEAN REGENT', 'NORDIC SUN', 'GULF PIONEER', 'AEGEAN SPIRIT', 'SEA EAGLE', 'BERLIN FJORD', 'NORGE TRADER', 'ENDEAVOUR STAR', 'MARINER SPIRIT']), 110, h.deckAt(110) + 1.2, 2);
   smoke(g, top[0], top[1] + 0.6, top[2], 8);
-  navLights(g, len, beam, tops[5]! + 7, -90, h.deckAt(0));
+  navLights(g, len, beam, tops[5]! + 7, -90, h.deckAt(0), { z: 107, y: h.deckAt(107) + 12.9 });
   wake(g, 320, beam, len / 2, -len / 2);
   stretch(g, lk, 0.15, 0.08);
 }
@@ -184,7 +185,7 @@ export function containerShip(g: THREE.Group, lk: Look): void {
   k.done();
   shipName(g, h, pick(r, ['ATLANTIC CROWN', 'BISCAY BAY', 'HANSE EXPRESS', 'NORTH SEA LINK', 'CARIBIA', 'ORIENT FAITH', 'DELFT EXPRESS', 'CELTIC TRADER', 'MERSEY CHALLENGE']), 92, h.deckAt(92) + 1.0, 1.8);
   smoke(g, top[0], top[1] + 0.6, top[2], 6);
-  navLights(g, len, beam, tops[6]! + 6, -46, h.deckAt(0));
+  navLights(g, len, beam, tops[6]! + 6, -46, h.deckAt(0), { z: 90, y: h.deckAt(90) + 11.5 });
   wake(g, 280, beam, len / 2, -len / 2);
   stretch(g, lk, 0.15, 0.06);
 }

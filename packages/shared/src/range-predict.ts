@@ -207,8 +207,9 @@ export function rangeSpread(p: RangePrediction, se: Float32Array): [number, numb
 }
 
 const km = (m: number) => (m <= 0 ? '0' : m < 1000 ? '1' : String(Math.round(m / 1000)));
+const nm = (m: number) => (m <= 0 ? '0' : m < 1852 ? '1' : String(Math.round(m / 1852)));
 
-/** One-line summary, e.g. "HÖRT FREGATTE BIS ~14 KM · WIRD GEHÖRT BIS ~6 KM". */
+/** One-line summary, e.g. "HÖRT FREGATTE BIS ~14 KM · WIRD GEHÖRT BIS ~6 KM" (a surface ship's in sea miles). */
 export function predictionSummary(p: RangePrediction): string {
   const parts: string[] = [];
   if (p.axis === 'own') {
@@ -219,11 +220,11 @@ export function predictionSummary(p: RangePrediction): string {
     if (cz) parts.push(`SCHATTENZONE ${km(rowRange(p, p.hear[0], row))}–${km(cz[0])} KM`, `KONVERGENZZONE ${km(cz[0])}–${km(cz[1])} KM`);
   } else {
     const span = (se: Float32Array) => {
-      const [lo, hi] = rangeSpread(p, se).map(km);
+      const [lo, hi] = rangeSpread(p, se).map(nm);
       return lo === hi ? `BIS ~${hi}` : `${lo}–${hi}`;
     };
-    parts.push(`HÖRT ${p.refs[0].name} ${span(p.hear[0])} KM JE NACH TIEFE`);
-    parts.push(`WIRD GEHÖRT ${span(p.heard)} KM`);
+    parts.push(`HÖRT ${p.refs[0].name} ${span(p.hear[0])} SM JE NACH TIEFE`);
+    parts.push(`WIRD GEHÖRT ${span(p.heard)} SM`);
   }
   return parts.join(' · ');
 }

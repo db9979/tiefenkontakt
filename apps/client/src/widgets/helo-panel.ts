@@ -32,9 +32,9 @@ const KIND: Record<HeloTaskKind, string> = { dip: 'TAUCHSONAR', buoys: 'BOJENLIN
 /** Buoy patterns (F15) as named in the panel and the queue. */
 export const PATTERN_NAME: Record<BuoyPattern, string> = { line: 'LINIE', barrier: 'SPERRE', circle: 'KREIS', chevron: 'KEIL' };
 const PATTERN_TITLE: Record<BuoyPattern, string> = {
-  line: 'Linie quer zur Sichtlinie, 1,3 sm (2,5 km) Abstand',
+  line: 'Linie quer zur Sichtlinie, 1,3 SM Abstand',
   barrier: 'Sperre: zwei versetzte Reihen quer zum Anmarschweg, die Lücken der einen deckt die andere',
-  circle: 'Kreis um das Datum (1,5 sm Radius): das Boot kann nach keiner Seite unbemerkt ablaufen',
+  circle: 'Kreis um das Datum (1,5 SM Radius): das Boot kann nach keiner Seite unbemerkt ablaufen',
   chevron: 'Keil vor einem schnellen Boot: Spitze voraus auf seinem Kurs (TMA), die Schenkel laufen zurück',
 };
 let pattern: BuoyPattern = 'line';

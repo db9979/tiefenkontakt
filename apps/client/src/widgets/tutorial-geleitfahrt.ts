@@ -35,7 +35,7 @@ export const FIRST_ESCORT_STEPS: Lesson & { sequential: true } = {
     },
     {
       station: 'opz', where: 'Sonarboje', target: '#plot',
-      do: 'Rechtsklick in die Karte etwa 4 km vor das eigene Schiff (Richtung Osten), dann „Hubschrauber ▸“ und „Bojenlinie hier“.',
+      do: 'Rechtsklick in die Karte etwa 2 SM vor das eigene Schiff (Richtung Osten), dann „Hubschrauber ▸“ und „Bojenlinie hier“.',
       why: 'Der Bordhubschrauber legt die Bojen quer vor den Konvoi; sie hören dort, wo er gleich hinfährt. Er startet nach 2 Minuten Startvorbereitung, wenn das Schiff eine Minute ruhig auf Flugkurs liegt (Wind höchstens 30° vom Bug). Meldet das Flugdeck „FLUGKURS NÖTIG“: Reiter „Hubschrauber“, „FLUGKURS STEUERN“.',
       done: (s) => (s.air?.buoys.length ?? 0) > 0,
     },
@@ -54,19 +54,19 @@ export const FIRST_ESCORT_STEPS: Lesson & { sequential: true } = {
     {
       station: 'opz', where: 'Konvoi warnen', target: '[data-ptab="group"]',
       do: 'Reiter „Verband“, Feld „Konvoi umleiten“: den Konvoi vom U-Boot weg versetzen.',
-      why: 'Das U-Boot steht vor dem Geleitzug. Steht es nördlich, also an Backbord des Konvois: „3 km ▶“. Alternativ eine Funkmeldung an den Konvoi (Reiter „Funk“).',
+      why: 'Das U-Boot steht vor dem Geleitzug. Steht es nördlich, also an Backbord des Konvois: „2 ▶“. Alternativ eine Funkmeldung an den Konvoi (Reiter „Funk“).',
       done: (s) => (s.own.convoyOffset ?? 0) !== 0 || s.radio.some((r) => r.from === s.own.name),
     },
     {
       station: 'sonar', where: 'Entfernung', target: '#as-one',
-      do: 'Reiter „Aktiv“: „LFM“ und „16 KM“ wählen, dann Einzelpings, bis eine Entfernung steht.',
+      do: 'Reiter „Aktiv“: „LFM“ und „8 SM“ wählen, dann Einzelpings, bis eine Entfernung steht.',
       why: 'Passiv gibt es nur die Peilung; LFM misst die Entfernung genau. Nicht jeder Ping bringt ein Echo: nach dem Nachhall noch einmal. Jeder Ping verrät die Fregatte. Liegt das U-Boot achteraus, erst darauf zudrehen: achtern ist das Rumpfsonar taub.',
       done: (s) => !!sub(s)?.sensors.includes('active') && sub(s)?.range !== undefined,
     },
     {
       station: 'waffen', where: 'Rakete', target: '#rocket',
       do: 'Den U-Boot-Kontakt wählen und „Rakete auf Ziel“.',
-      why: 'Sie zielt auf die frische Ortung (nicht älter als 45 s, sonst erneut pingen). Flugzeit 5 s plus 1 s je 300 m, auf 9 km also etwa 35 s.',
+      why: 'Sie zielt auf die frische Ortung (nicht älter als 45 s, sonst erneut pingen). Flugzeit 5 s plus 1 s je 300 m, auf 5 SM also etwa 35 s.',
       done: (s) => s.own.loadout.rockets < ROCKETS,
     },
     {

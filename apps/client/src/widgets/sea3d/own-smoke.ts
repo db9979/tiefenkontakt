@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { puffTexture } from './puffs.js';
 
 /**
  * Funnel exhaust of the own ship seen from her bridge: a thin plume of camera-facing soft puffs
@@ -11,42 +12,6 @@ import * as THREE from 'three';
 const PER = 22;
 /** Seconds a puff lives. */
 const LIFE = 7;
-
-let puffTex: THREE.Texture | undefined;
-/** Soft cloudy blob: a few overlapping soft discs under a radial fade, transparent at the rim. */
-function puffTexture(): THREE.Texture {
-  if (puffTex) return puffTex;
-  const n = 128;
-  const c = document.createElement('canvas');
-  c.width = c.height = n;
-  const x = c.getContext('2d')!;
-  let seed = 7;
-  const r = () => {
-    seed = (seed * 16807) % 2147483647;
-    return (seed - 1) / 2147483646;
-  };
-  for (let i = 0; i < 14; i++) {
-    const a = r() * Math.PI * 2;
-    const d = r() * n * 0.16;
-    const px = n / 2 + Math.cos(a) * d;
-    const py = n / 2 + Math.sin(a) * d;
-    const rr = n * (0.2 + r() * 0.14);
-    const g = x.createRadialGradient(px, py, 0, px, py, rr);
-    g.addColorStop(0, 'rgba(255,255,255,0.32)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    x.fillStyle = g;
-    x.fillRect(0, 0, n, n);
-  }
-  // Fade to nothing well inside the square, so no puff shows an edge
-  x.globalCompositeOperation = 'destination-in';
-  const f = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
-  f.addColorStop(0, 'rgba(255,255,255,1)');
-  f.addColorStop(0.55, 'rgba(255,255,255,0.75)');
-  f.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = f;
-  x.fillRect(0, 0, n, n);
-  return (puffTex = new THREE.CanvasTexture(c));
-}
 
 const VERT = `
 attribute vec4 iPos; // xyz centre, w size

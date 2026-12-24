@@ -155,7 +155,9 @@ void main() {
   // Cumulus / stratus deck, lit from the sun side
   float c = cloudAt(d);
   if (c > 0.0) {
-    float toward = d.y > 0.03 ? cloudDens(cloudUv(d) + normalize(sd.xz + 1e-5) * 0.12) : c;
+    // Same blend to the mean cover as cloudAt: low down the shading fades out with the pattern (no seam)
+    float far = smoothstep(0.03, 0.22, d.y);
+    float toward = far > 0.0 ? mix(clamp(uCover * 1.25, 0.0, 1.0), cloudDens(cloudUv(d) + normalize(sd.xz + 1e-5) * 0.12), far) : c;
     float shade = clamp(0.62 + (c - toward) * 1.6 * (1.0 - 0.75 * uOvercast) - uOvercast * 0.35, 0.0, 1.0);
     vec3 base = mix(vec3(0.5, 0.54, 0.57), vec3(0.3, 0.33, 0.36), uOvercast);
     vec3 top = mix(vec3(0.97, 0.97, 0.96), vec3(0.62, 0.66, 0.69), uOvercast);

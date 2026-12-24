@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Plume } from './puffs.js';
 import { addWake } from './wake.js';
 
 /**
@@ -12,7 +13,6 @@ export const M = {
   hullDark: mat(0x30363b), hullGrey: mat(0x5f686e), red: mat(0x5a2a24), deck: mat(0x4b4e4c), white: mat(0x9aa1a4),
   grey: mat(0x6c757a), black: mat(0x1c1f21), cargo: mat(0x5b4334), glass: mat(0x0c1214), sub: mat(0x1f2427),
 };
-export const FOAM = new THREE.MeshBasicMaterial({ color: 0xe6f0f2, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
 
 export function add(g: THREE.Object3D, geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number): THREE.Mesh {
   const mesh = new THREE.Mesh(geo, m);
@@ -61,56 +61,12 @@ export function deckCap(g: THREE.Object3D, len: number, beam: number, y: number,
   add(g, geo, m, 0, y + 0.05, 0);
 }
 
-/** Funnel smoke: a chain of puffs the scene drifts and fades. */
+/** Funnel smoke at the pipe's mouth; `n` its strength (1 a wisp … 8 a big steamer). The scene drives it. */
 export function smoke(g: THREE.Group, x: number, y: number, z: number, n: number, color = 0x3a3c3e): void {
-  const puffs: THREE.Mesh[] = [];
-  for (let i = 0; i < n; i++) {
-    const p = add(g, new THREE.SphereGeometry(1, 7, 5), new THREE.MeshLambertMaterial({ color, transparent: true, opacity: 0.4, depthWrite: false }), x, y, z);
-    puffs.push(p);
-  }
-  g.userData.smoke = { puffs, origin: new THREE.Vector3(x, y, z) };
+  g.userData.smoke = new Plume(g, new THREE.Vector3(x, y, z), n, color);
 }
 
 /** Stern wake and bow wave lying on the sea (see wake.ts); scaled by speed in the scene. */
 export function wake(g: THREE.Group, len: number, beam: number, bowZ: number, sternZ: number): void {
   addWake(g, len, beam, bowZ, sternZ);
 }
-
-let glowTex: THREE.Texture | undefined;
-/** Soft round glow for light points (shared texture). */
-function glow(): THREE.Texture {
-  if (glowTex) return glowTex;
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d')!;
-  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.25, 'rgba(255,255,255,0.8)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 64, 64);
-  return (glowTex = new THREE.CanvasTexture(c));
-}
-
-/**
- * Navigation lights: masthead (white) over the bridge, sidelights red to port and green to
- * starboard, stern light (white). Screen-sized glows so they show for miles at night.
- * Bow is +z, so port (left looking forward) is +x.
- */
-export function navLights(g: THREE.Group, len: number, beam: number, mastY: number, bridgeZ: number, deckY: number): void {
-  const n = new THREE.Group();
-  n.name = 'navlights';
-  n.visible = false;
-  const lamp = (color: number, x: number, y: number, z: number, size: number) => {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(), color, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: false, transparent: true, fog: false }));
-    sp.scale.setScalar(size);
-    sp.position.set(x, y, z);
-    n.add(sp);
-  };
-  lamp(0xfff6e0, 0, mastY, bridgeZ, 0.009);
-  lamp(0xff3b30, beam / 2, deckY + 2, bridgeZ, 0.007);
-  lamp(0x3dff7a, -beam / 2, deckY + 2, bridgeZ, 0.007);
-  lamp(0xfff6e0, 0, deckY + 1, -len / 2 + 2, 0.006);
-  g.add(n);
-}
-

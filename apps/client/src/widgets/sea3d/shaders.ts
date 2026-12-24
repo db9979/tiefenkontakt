@@ -99,12 +99,12 @@ void main() {
     // Gale: spindrift, long foam streaks blown out along the wind
 #ifndef LOW
     if (uSpin > 0.0) {
-      // Wavy lanes a few metres apart, broken into patches; left out where a pixel spans a lane
-      vec2 sq = wq + vec2(0.0, (noise(wq * 0.05) - 0.5) * 14.0);
-      float lane = noise(sq * vec2(0.03, 0.45) + vec2(uTime * 0.05, 0.0));
-      float patchy = smoothstep(0.4, 0.75, noise(wq * vec2(0.012, 0.05) + 9.0));
-      float sharp = 1.0 - smoothstep(0.6, 2.5, foot);
-      foam += uSpin * mix(0.08, smoothstep(0.6, 0.82, lane) * patchy * 0.45, sharp) * farF;
+      // Thin wavering threads, frayed by a fine grain and broken into patches; left out where a pixel spans one
+      vec2 sq = wq + vec2(0.0, (noise(wq * 0.05) - 0.5) * 9.0 + (noise(wq * 0.21 + 4.0) - 0.5) * 2.2);
+      float lane = noise(sq * vec2(0.045, 1.25) + vec2(uTime * 0.05, 0.0)) * 0.7 + noise(sq * vec2(0.11, 2.9) + 7.0) * 0.3;
+      float patchy = smoothstep(0.4, 0.75, noise(wq * vec2(0.012, 0.05) + 9.0)) * smoothstep(0.2, 0.75, fbm(wq * vec2(0.5, 1.9)));
+      float sharp = 1.0 - smoothstep(0.25, 1.1, foot);
+      foam += uSpin * mix(0.08, smoothstep(0.55, 0.8, lane) * patchy * 0.5, sharp) * farF;
     }
 #else
     foam += uSpin * 0.08 * farF;

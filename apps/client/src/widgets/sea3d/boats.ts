@@ -244,10 +244,10 @@ function sail(b: THREE.Group, o: { base: number; top: number; le: number; te: nu
     });
   }
   foil(b, st, S, true, 0.35);
-  // Bridge cockpit and windows at the top front, periscope and mast heads standing in the top
+  // Open bridge cockpit let into the top behind the leading edge, periscope and mast heads standing in the top
   const zf = o.le - o.lean * 0.9;
-  const bw = new THREE.Mesh(new THREE.BoxGeometry(o.t * 1.1, 0.5, 1.6), K.glass);
-  bw.position.set(0, o.top - 0.27, zf - 1.2);
+  const bw = new THREE.Mesh(new THREE.BoxGeometry(o.t * 0.55, 0.3, 1.5), K.glass);
+  bw.position.set(0, o.top - 0.13, zf - 1.9);
   b.add(bw);
   const zm = (o.le - o.lean + o.te + (o.rake ?? 0)) / 2;
   rod(b, [0.25, o.top - 1, zm + 0.8], [0.25, o.top + 1.6, zm + 0.8], 0.14, K.black);
@@ -393,9 +393,11 @@ function ssw(b: THREE.Group): void {
 export function surfacedBoat(g: THREE.Group, cls: ClassId): void {
   const b = new THREE.Group();
   const r = cls === 'ssn' ? 5.3 : cls === 'ssc' ? 2.35 : cls === 'ssa' ? 3.1 : cls === 'ssw' ? 4.3 : 4.9;
-  // Hull axis 16 % of the radius under water (≈ 42 % of the hull above), trimmed a little by the
-  // stern; the small coastal boat rides much deeper, almost awash
-  b.position.y = (cls === 'ssc' ? -0.7 : -0.16) * r;
+  // How deep the hull axis lies, in radii. The big double-hulled boats have a reserve of buoyancy of
+  // a quarter to a third and ride high; single-hulled ones (S-14, Projekt 6) about a tenth: only
+  // the casing and a low back show. The small coastal boat is almost awash. All trim a little by the stern
+  const deep = cls === 'ssc' ? 0.7 : cls === 'ssa' ? 0.62 : cls === 'ssw' ? 0.66 : 0.16;
+  b.position.y = -deep * r;
   b.rotation.x = -0.012;
   if (cls === 'ssn') ssn(b);
   else if (cls === 'ssc') ssc(b);
@@ -404,5 +406,6 @@ export function surfacedBoat(g: THREE.Group, cls: ClassId): void {
   else ssk(b);
   g.add(b);
   const len = cls === 'ssn' ? 100 : cls === 'ssc' ? 48 : cls === 'ssa' ? 60 : cls === 'ssw' ? 85 : 72;
-  wake(g, len * 0.9, r * 1.7, len / 2 + 2, -len / 2);
+  g.userData.hull = { len, beam: r * 2, deck: r * (1 - deep) };
+  wake(g, len * 0.9, r * 1.72 * Math.sqrt(1 - deep * deep), len / 2 + 2, -len / 2);
 }

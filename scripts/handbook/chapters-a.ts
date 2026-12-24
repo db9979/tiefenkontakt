@@ -115,7 +115,7 @@ Partie und entscheidet über die Seiten; die anderen kommen mit „Revanche anne
 <table class="grid">
 <tr><td>Karte</td><td>Ziehen verschiebt, Rad zoomt, Linksklick wählt einen Kontakt. <b>Rechtsklick</b> öffnet Aktionen: Kurs hierher, Torpedo hierher, Rakete, Boje, Hubschrauber, TMA.</td></tr>
 <tr><td>Kompass</td><td>Klicken oder ziehen setzt den Kurs. Gelb = befohlen, blau = aktuell.</td></tr>
-<tr><td>Wasserfall, Radar</td><td>Klick auf eine Spur oder ein Echo wählt den Kontakt.</td></tr>
+<tr><td>Wasserfall, Radar</td><td>Klick auf eine Spur oder ein Echo wählt den Kontakt. Im Wasserfall stehen die Namen über der neuesten Zeile; auch eine alte Spur weiter unten führt zu dem Kontakt, der sie gezeichnet hat.</td></tr>
 <tr><td>Listen</td><td>Spaltenköpfe sortieren, Filterchips grenzen ein (aktuell, ohne eigene, Sonar, ESM, Optik).</td></tr>
 </table>
 `;

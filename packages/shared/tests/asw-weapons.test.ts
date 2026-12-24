@@ -29,7 +29,7 @@ function frigate(btLayer?: number) {
 describe('ASW rocket (C10)', () => {
   it('has a minimum range of 1.8 km', () => {
     const { w, ffg } = frigate();
-    expect(launchAswRocket(w, ffg, { x: 0, y: 1500 })).toBe('Ziel zu nah: U-Jagd-Rakete erst ab 1,8 km');
+    expect(launchAswRocket(w, ffg, { x: 0, y: 1500 })).toBe('Ziel zu nah: U-Jagd-Rakete erst ab 1 SM');
     expect(launchAswRocket(w, ffg, { x: 0, y: 2000 })).toBe(true);
   });
 

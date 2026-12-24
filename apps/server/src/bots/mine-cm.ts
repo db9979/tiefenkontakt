@@ -146,7 +146,7 @@ export function leadDetour(w: World, team: 'west' | 'east', ai: Ship[]): void {
   if (!silent) {
     const text = next === 0
       ? 'AN KOMMODORE: MINENSPERRE PASSIERT · ZURÜCK AUF DIE ROUTE'
-      : `AN KOMMODORE: MINENSPERRE VORAUS · AUSWEICHEN ${(Math.abs(next) / 1000).toFixed(1)} KM ${next > 0 ? 'STB' : 'BB'}`;
+      : `AN KOMMODORE: MINENSPERRE VORAUS · AUSWEICHEN ${(Math.abs(next) / 1852).toFixed(1).replace('.', ',')} SM ${next > 0 ? 'STB' : 'BB'}`;
     w.events.push({ kind: 'teamradio', time: w.time, senderId: lead.id, text });
   }
 }

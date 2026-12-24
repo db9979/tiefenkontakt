@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { add, box, cyl, navLights, smoke, wake } from './parts.js';
+import { add, box, cyl, smoke, wake } from './parts.js';
+import { navLights } from './nav-lights.js';
 import { K, lathe, loftHull, mast, railing, whip, windowBand, hullNumber, type HullSpec } from './hullkit.js';
 import { COLORS, DARK2, MARK, V, YELLOW, base, boat, bridgeGlass, forecastle, house, lattice, profileSolid, rbu, strut, vlathe } from './warkit.js';
 
@@ -130,7 +131,7 @@ export function vdsFrigate(g: THREE.Group): void {
   railing(g, h, -56, -47.5);
   railing(g, h, -28, 52);
   hullNumber(g, h, 'F 230', 44, h.deckAt(44) - 2.8, 2.6);
-  navLights(g, L, B, mt + 5.6, 19, h.deckAt(19));
+  navLights(g, L, B, mt + 5.6, 19, h.deckAt(19), undefined, 9.95);
   wake(g, 165, B, L / 2, -L / 2);
 }
 
@@ -210,9 +211,8 @@ export function corvette(g: THREE.Group): void {
   }
   railing(g, fc, -12, 33);
   railing(g, h, -35.5, -12.5);
-  // Number flush with the widest (aft) end of its plate, where the bow is fullest
-  hullNumber(g, { ...fc, halfBeamAt: (z, y) => fc.halfBeamAt(z - 2.3, y) }, 'K 701', 23, fc.deckAt(23) - 2, 1.8);
-  navLights(g, L, B, mt + 2.4, 8, fc.deckAt(8));
+  hullNumber(g, fc, 'K 701', 23, fc.deckAt(23) - 2, 1.8);
+  navLights(g, L, B, mt + 2.4, 8, fc.deckAt(8), undefined, 0.8);
   wake(g, 115, B, L / 2, -L / 2);
 }
 

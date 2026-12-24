@@ -130,17 +130,22 @@ export function hullOnSea(w: Waves, x: number, z: number, course: number, len: n
   const fx = Math.sin(c), fz = -Math.cos(c);
   const rx = Math.cos(c), rz = Math.sin(c);
   const hl = Math.max(4, len / 2);
-  const hb = Math.max(3, beam);
-  const bow = waveHeight(w, x + fx * hl, z + fz * hl);
-  const stern = waveHeight(w, x - fx * hl, z - fz * hl);
-  const mid = waveHeight(w, x, z);
-  const port = waveHeight(w, x - rx * hb, z - rz * hb);
-  const stbd = waveHeight(w, x + rx * hb, z + rz * hb);
-  return {
-    heave: (bow + stern + 2 * mid + port + stbd) / 6,
-    pitch: Math.atan2(bow - stern, 2 * hl),
-    roll: Math.atan2(port - stbd, 2 * hb),
-  };
+  const hb = Math.max(1.5, beam / 2);
+  // Averaged over her whole waterplane: waves shorter than the hull cancel out under it
+  let heave = 0, slope = 0, tilt = 0, sq = 0;
+  for (let i = -4; i <= 4; i++) {
+    const a = (i / 4.5) * hl;
+    const px = x + fx * a, pz = z + fz * a;
+    const w0 = 1 - 0.4 * (i / 4) ** 2;
+    const p = waveHeight(w, px - rx * hb, pz - rz * hb);
+    const s = waveHeight(w, px + rx * hb, pz + rz * hb);
+    const h = (p + s) / 2;
+    heave += h;
+    slope += h * a * w0;
+    sq += a * a * w0;
+    tilt += p - s;
+  }
+  return { heave: heave / 9, pitch: Math.atan2(slope, sq), roll: Math.atan2(tilt / 9, 2 * hb) };
 }
 
 /**
