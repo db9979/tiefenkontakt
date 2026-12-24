@@ -190,7 +190,7 @@ export const GROENLAND_BANK_FRAC = 0.4;
 export function startGeometry(mission: MissionId, k: number): { subFrac: number; spread: number; harbourSubY: number; straitStartY: number; straitExitY: number } {
   // 0 at the designed long battle, 1 at 40 minutes in real time; tuned values in between
   const t = Math.sqrt(Math.max(0, Math.min(1, (1 - k) / (2 / 3))));
-  const short = { ...SHORT_GEOMETRY[mission], ...JSON.parse(process.env.TK_GEO ?? '{}') }; // TUNING ONLY
+  const short = SHORT_GEOMETRY[mission] ?? {};
   const lerp = (a: number, b: number) => a + (b - a) * t;
   return {
     subFrac: lerp(0.45, short.subFrac ?? 0.45),
@@ -207,15 +207,18 @@ export function startGeometry(mission: MissionId, k: number): { subFrac: number;
  * sideways distance, the harbour boats' start line and the strait's start and exit lines (m).
  */
 const SHORT_GEOMETRY: Partial<Record<MissionId, { subFrac?: number; spread?: number; harbourSubY?: number; straitStartY?: number; straitExitY?: number }>> = {
-  groenland: { subFrac: 0.6, spread: 0.6 },
+  // Two against two (package 6), 40 games each: 0.6 escorts 27:13, 0.5 23:17
+  groenland: { subFrac: 0.5, spread: 0.6 },
   // Shallow water and reverberation hurt the boats: the first waits 2.4 km off the route and a
   // little earlier along it (with the paced AI attack, arena seeds 3/17/42/77: 0.45 and 3.6 km
   // escorts 14:2, 0.4 and 2.4 km 9:7; before the pacing, 3.6 km 35:37 at 1000/5000/11000)
   // New simulation and bots (package 5): 0.4 escorts 41:19, 0.35 23:17, 0.33 19:21; closer to the route (spread 0.12) 28:12
-  schelf: { subFrac: 0.33, spread: 0.2 },
+  // Two against two (package 6): 0.33/0.2 escorts 25:15, 0.28/0.3 11:9
+  schelf: { subFrac: 0.28, spread: 0.3 },
   // The narrows favour their defender: the boat waits further up the fjord, 3 km off the deep
   // channel, so it has less time under the convoy (0.65/1.5 km: escorts 16:32 at 1000/5000)
-  fjord: { subFrac: 0.8, spread: 1.2 },
+  // Two against two (package 6): 1.2 escorts 28:12, 0.9 24:16
+  fjord: { subFrac: 0.8, spread: 0.9 },
   // The anchorage lies about 3.5 km up the bay, the escorts' gate at 6.5 km. With the paced AI the
   // boats came in range too late for a second salvo: from 11 km the escorts held 53:19 (arena seeds
   // 3/17/42 × 24); 10.3 km 40:32, 10.2 km 41:55, 10 km 25:47, 9.5 km 28:44. 10.25 km: 46:50 (seeds
@@ -225,7 +228,8 @@ const SHORT_GEOMETRY: Partial<Record<MissionId, { subFrac?: number; spread?: num
   // 10.25 km 13:19 (harbour only, seeds 3/17/42/77(/5/9) × 8)
   // New simulation and bots (package 5), frigates no longer stop: 10.5 km 14:6, 10.25 km 22:18, 10.15 km 27:33, 10 km 18:22
   hafen: { harbourSubY: 10_200 },
-  meerenge: { straitStartY: 4800, straitExitY: 11_500 },
+  // Two against two (package 6): 4800 escorts 14:26, 4000 18:22, 3500 12:8
+  meerenge: { straitStartY: 4000, straitExitY: 11_500 },
 };
 
 /** Sandbox matches run without a time limit (the time scale changes while they run). */

@@ -15,6 +15,8 @@ Abschnitt dieser Datei und das Docker-Image `ghcr.io/db9979/tiefenkontakt:X.Y.Z`
 - **Gemeinsame Lagekarte an Bord:** Sehrohrentfernungen, TMA-Lösungen und Zeichnungen der Besatzung erscheinen mit Uhrzeit
   und Rufnamen auf allen Karten des Schiffs; „Übernehmen“ holt sie in die eigene Rechnung. Zeichnungen gelten jetzt an
   allen Stationen.
+- **Auswertung „Was wusstest du, was war wahr“:** „Mein Bild“ zeigt im Ablauf, was das eigene Schiff vom Gegner hielt; dazu
+  die lehrreichsten Momente (Annahme gegen Wahrheit beim Schuss, falsche Klassifizierung, ungehörter Gegner) zum Anklicken.
 - **Pause** für Partien allein gegen die KI, **Revanche** mit denselben oder getauschten Seiten für alle Mitspieler.
 - **KI-Stufe LEICHT · NORMAL · VETERAN** in der Lobby (Hauptseite) und im Schnellstart: LEICHT feuert später und
   ungenauer, weicht träger aus und verzichtet auf Kielwasser-Torpedos, Hubschrauber und Seefernaufklärer; VETERAN

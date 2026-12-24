@@ -103,6 +103,11 @@ Wer schon zugeschaut hat, kann nicht mehr einsteigen.</p>
 Wertung bleibt erhalten), <b>„Zuschauen (verzögert)“</b> zeigt die wahre Lage mit vier Minuten Verzögerung, damit niemand seinem Team helfen kann, und
 <b>„Nachbesprechung jetzt“</b> zeigt die Auswertung bis zu diesem Zeitpunkt (ebenfalls verzögert) und verlässt die Partie.
 Die Reihenfolge zählt: Wer zugeschaut oder die vorzeitige Nachbesprechung gesehen hat, kennt die wahre Lage und kann danach bei niemandem mehr mitfahren.</p>
+<h2>Was wusstest du, was war wahr</h2>
+<p>Die Nachbesprechung stellt das eigene Bild neben die Wahrheit. <b>„Mein Bild“</b> über der Karte zeigt zu jedem Zeitpunkt, was das eigene Schiff vom Gegner hielt:
+reine Peilungen als Linien, Kontakte mit Entfernung als Marke neben dem wahren Ort, nicht gehaltene Einheiten mit gestricheltem Ring und „nicht gehört“.
+Darunter stehen die lehrreichsten Momente: angenommene gegen wahre Entfernung und Fahrt beim Schuss, falsche Klassifizierungen, ein naher Gegner, den niemand hörte.
+Ein Klick springt im Ablauf dorthin.</p>
 <h2>Revanche</h2>
 <p>Unter der Nachbesprechung stehen <b>„Revanche“</b> (dieselbe Lage noch einmal) und <b>„Revanche · Seiten getauscht“</b>. Wer zuerst drückt, eröffnet die neue
 Partie und entscheidet über die Seiten; die anderen kommen mit „Revanche annehmen“ dazu.</p>
