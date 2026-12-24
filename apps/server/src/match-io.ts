@@ -65,6 +65,8 @@ export function spectateView(recorder: Recorder, w: World, slots: PlayerSlot[], 
     photos: full.photos?.filter((p) => p.t <= cutoff),
     // How an order ended is known only at its end: the running match shows none
     orders: undefined,
+    // What the crews knew: not for spectators; a sunk player gets the own ship's (provisionalDebrief)
+    picture: undefined,
   };
 }
 

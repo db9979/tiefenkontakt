@@ -1,6 +1,7 @@
-import { CLASSES, aiHelm, KN, NM, mastExposed, orderResults, type ClassId, type Debrief, type PhotoRecord, type Habits, type PlayerSlot, type PlayerStats, type World } from '@tk/shared';
+import { CLASSES, aiHelm, KN, NM, mastExposed, orderResults, type ClassChoice, type ClassId, type Debrief, type PhotoRecord, type Habits, type PlayerSlot, type PlayerStats, type World } from '@tk/shared';
 import type { MatchResult } from './rules.js';
 import { classGroupKey } from './snapshot.js';
+import { drainShots, finishPicture, notePictureMark, samplePicture, type PictureState } from './picture.js';
 import { emptySamples, gradeFigures, sampleContacts, type ContactSamples } from './debrief-grade.js';
 
 const FRAME_EVERY = 15; // sim s
@@ -21,6 +22,8 @@ export interface RecorderState {
   ident?: Record<string, Record<string, ClassId>>;
   /** Contacts held and being held, for the debrief grade (debrief-grade.ts). */
   contacts?: ContactSamples;
+  /** What each crew held, classified and assumed (picture.ts). */
+  picture?: PictureState;
 }
 
 function habitsOf(h?: [number, number, number, number, number]): Habits | undefined {
@@ -53,6 +56,7 @@ export class Recorder {
     if (w.time - this.s.lastFrame < FRAME_EVERY) return;
     this.s.lastFrame = w.time;
     sampleContacts(w, (this.s.contacts ??= emptySamples()), FRAME_EVERY);
+    samplePicture(w, (this.s.picture ??= {}));
     const r = (v: number) => Math.round(v);
     this.s.frames.push([r(w.time), w.ships.map((x) => [x.id, r(x.pos.x), r(x.pos.y), r(x.heading), x.alive ? 1 : 0])]);
     this.s.torpedoes.push([r(w.time), (w.weapons?.torpedoes ?? []).map((t) => [t.id, r(t.pos.x), r(t.pos.y)])]);
@@ -78,7 +82,14 @@ export class Recorder {
     else delete g[targetId];
   }
 
+  /** Remember what a crew classified one of its contacts as (label as that crew sees it). */
+  mark(w: World, shipId: string, targetId: string, label: string, choice: ClassChoice, cls?: ClassId): void {
+    notePictureMark(w, (this.s.picture ??= {}), shipId, targetId, label, choice, cls);
+  }
+
   debrief(w: World, slots: PlayerSlot[], result: MatchResult): Debrief {
+    // Shots of the last seconds, after the last sample
+    drainShots(w, (this.s.picture ??= {}));
     const events: Debrief['events'] = [];
     for (const e of w.events) {
       if (e.kind === 'sunk') events.push({ t: Math.round(e.time), kind: 'sunk', shipId: e.shipId, byId: e.byId });
@@ -129,6 +140,7 @@ export class Recorder {
       region: w.env.seabed?.region,
       orders: orders.list.length ? orders.list : undefined,
       photos: this.s.photos?.length ? this.s.photos : undefined,
+      picture: finishPicture(this.s.picture, slots),
     };
   }
 }

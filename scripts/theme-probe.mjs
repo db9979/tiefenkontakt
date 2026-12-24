@@ -90,7 +90,35 @@ export function fakeDebrief() {
     events: [{ t: 900, kind: 'sunk', shipId: 'm2', byId: 'p_e', what: 'Torpedo' }, { t: 1100, kind: 'sunk', shipId: 'p_e', byId: 'p_w', what: 'U-Jagd-Rakete' }],
     stats: [stat('w', 'Kommodore', 'west', 'ffg', true), stat('e', 'Kaleun', 'east', 'ssk', false)],
     winner: 'west', reason: 'Alle U-Boote versenkt', duration: 1200,
+    picture: {
+      p_w: {
+        c: [['p_e', 'S4', [[300, 330, 0, 2, 40], [480, 335, 0, 1], [700, 338, 9000, 5], [900]], undefined]],
+        m: [[420, 'p_e', 'S4', 'merchant']],
+        s: [{ t: 720, what: 'rocket', label: 'S4', id: 'p_e', r: 9000, kn: 4, tr: 11_300, tkn: 9 }],
+      },
+      p_e: {
+        c: [['m1', 'S1', [[100, 170, 0, 1]]], ['m2', 'S2', [[200, 165, 6200, 16]]]],
+        m: [[260, 'm2', 'S2', 'warship', 'ffg']],
+        s: [{ t: 880, what: 'torpedo', label: 'S2', id: 'm2', r: 4200, kn: 8, tr: 5100, tkn: 11 }],
+      },
+    },
     learned: ['Der Gegner taucht öfter unter die Sprungschicht.'],
     setup: { seed: 4242, settings: { mission: 'groenland', timeOfDay: 'tag', weather: 'wechselhaft', seaState: 3, timeLimitMin: 40, merchants: 8, fillBots: true, botSkill: 'normal', variation: 'leicht' } },
   });
 }
+
+/**
+ * Page expression that opens the synthetic debrief as the own ship's: the player's id takes the
+ * place of the escort's (or boat's), and the first key moment is chosen, so the own picture shows.
+ */
+export const openOwnDebrief = (json = fakeDebrief(), side = 'w') => `(async () => {
+  const { store } = await import('/src/store.ts');
+  const m = await import('/src/screens/debrief.ts');
+  const own = store.snap?.own.id ?? 'p_' + store.playerId;
+  m.debriefOverlay(JSON.parse(JSON.stringify(${json}).replaceAll('"p_${side}"', JSON.stringify(own))), () => {});
+  const row = document.querySelector('[data-km]');
+  const r = row?.getBoundingClientRect();
+  const at = r && { bubbles: true, button: 0, pointerId: 1, clientX: r.x + 5, clientY: r.y + 5 };
+  if (row) for (const e of ['pointerdown', 'pointerup']) row.dispatchEvent(new PointerEvent(e, at));
+  return !!row;
+})()`;

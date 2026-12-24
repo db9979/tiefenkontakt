@@ -47,9 +47,12 @@ import {
 } from '@tk/shared';
 import { z } from 'zod';
 import { convoyOrder, escortTask } from './escort-command.js';
+import { noteShot } from './picture.js';
 
 const deg = z.number().finite().min(0).max(360);
 const team = z.enum(['west', 'east']);
+/** What the crew assumed when firing: for the debrief only, so a bad one is dropped and never stops the shot. */
+const aim = z.object({ label: z.string().regex(/^[A-Z0-9-]{1,24}$/), range: z.number().finite().min(0).max(400_000).optional(), kn: z.number().finite().min(0).max(80).optional() }).optional().catch(undefined);
 /** Lobby settings (the settings message and a rematch's setup share them). */
 const settingsFields = {
   mission: z.enum(['groenland', 'schelf', 'fjord', 'duell', 'hafen', 'eigene', 'fuehlung', 'meerenge', 'aufklaerung']).optional(),
@@ -132,11 +135,11 @@ export const clientMsgSchema = z.discriminatedUnion('t', [
     t: z.literal('fire'), heading: deg, enableAfter: z.number().finite().min(0).max(30_000),
     mode: z.enum(['passive', 'active', 'wake']), searchDepth: z.number().finite().min(5).max(500), speedKn: z.number().finite().min(20).max(50),
     transitKn: z.number().finite().min(20).max(50).optional(),
-    salvo: z.number().int().min(1).max(4).optional(), spread: z.number().finite().min(0).max(10).optional(),
+    salvo: z.number().int().min(1).max(4).optional(), spread: z.number().finite().min(0).max(10).optional(), aim,
   }),
   z.object({ t: z.literal('steer'), torpId: z.string().max(20), heading: deg }),
-  z.object({ t: z.literal('rocket'), bearing: deg, range: z.number().finite().min(1000).max(20_000) }),
-  z.object({ t: z.literal('ssm'), bearing: deg, range: z.number().finite().min(1000).max(60_000) }),
+  z.object({ t: z.literal('rocket'), bearing: deg, range: z.number().finite().min(1000).max(20_000), aim }),
+  z.object({ t: z.literal('ssm'), bearing: deg, range: z.number().finite().min(1000).max(60_000), aim }),
   z.object({ t: z.literal('dc'), depth: z.number().finite().min(20).max(400) }),
   z.object({ t: z.literal('noisemaker') }),
   z.object({ t: z.literal('chaff') }),
@@ -300,18 +303,22 @@ export function applyCommand(w: World, s: Ship, m: GameCommand): string | undefi
     case 'fire': {
       const o = { heading: m.heading, enableAfter: m.enableAfter, mode: m.mode, searchDepth: m.searchDepth, speedKn: m.speedKn, transitKn: m.transitKn };
       const r = fireSalvo(w, s, o, m.salvo ?? 1, m.spread ?? 0);
-      return typeof r === 'string' ? r : undefined;
+      if (typeof r === 'string') return r;
+      noteShot(w, s, 'torpedo', m.aim);
+      return undefined;
     }
     case 'steer':
       return steerTorpedo(w, s, m.torpId, m.heading) ? undefined : 'Draht gerissen';
     case 'rocket': {
       const v = headingVec(m.bearing);
       const r = launchAswRocket(w, s, { x: s.pos.x + v.x * m.range, y: s.pos.y + v.y * m.range });
+      if (r === true) noteShot(w, s, 'rocket', m.aim);
       return r === true ? undefined : r;
     }
     case 'ssm': {
       const v = headingVec(m.bearing);
       const r = fireSsm(w, s, { x: s.pos.x + v.x * m.range, y: s.pos.y + v.y * m.range });
+      if (r === true) noteShot(w, s, 'ssm', m.aim);
       return r === true ? undefined : r;
     }
     case 'dc': {
