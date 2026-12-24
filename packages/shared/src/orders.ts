@@ -177,7 +177,8 @@ function issue(w: World, st: OrdersState, p: OrdersState['plan'][number]): Flash
   const deadline = w.time + p.dur;
   const until = clockAt(w, deadline);
   const o: FlashOrder = { id: `F${st.nextId++}`, team: p.team, kind: p.kind, text: '', issuedAt: w.time, deadline, status: 'active', readAt: {} };
-  if (own.every(isBoat)) o.k = Math.floor((w.time + 1 - BROADCAST_FIRST_S) / BROADCAST_EVERY_S);
+  // Boats read it with the broadcast window it goes out in, or the next one (in a mixed side the surface ships read it at once)
+  if (own.some(isBoat)) o.k = Math.max(0, Math.ceil((w.time - 1 - BROADCAST_FIRST_S) / BROADCAST_EVERY_S));
   const center = convoyCenter(w);
   switch (p.kind) {
     case 'attack':
