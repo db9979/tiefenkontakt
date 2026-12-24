@@ -323,7 +323,7 @@ export function planSide(w: World, team: 'west' | 'east', mems: Map<string, BotM
       continue;
     }
     tasks.set(s.id, { role });
-    say(w, plan, s, role, role === 'director' ? `HALTE KONTAKT · DATUM ${grid} · AKTIV` : role === 'attacker' ? `ÜBERNEHME ANGRIFF · DATUM ${grid} · LAUTLOS` : `VERFOLGE U-BOOT-KONTAKT · DATUM ${grid}`);
+    say(w, plan, s, role, role === 'director' ? `HALTE KONTAKT · DATUM ${grid} · AKTIV` : role === 'attacker' ? `ÜBERNEHME ANGRIFF · DATUM ${grid} · LAUTLOS` : `VERFOLGE U-BOOT-KONTAKT${grid ? ` · DATUM ${grid}` : ''}`);
   }
 
   // Screen: the others take stations on the threat axis (or ahead): one close, long arrays outside

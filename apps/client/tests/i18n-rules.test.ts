@@ -31,6 +31,7 @@ describe('radio log', () => {
   it('translates the calls the game sends', () => {
     expect(i18n.radioText('S-14: Konvoi gesichtet · S07 Peilung 052°')).toBe('S-14: Convoy sighted · S07 bearing 052°');
     expect(i18n.radioText('F-12: VERFOLGE U-BOOT-KONTAKT · DATUM 12')).toBe('F-12: PROSECUTING SUBMARINE CONTACT · DATUM 12');
+    expect(i18n.radioText('KI-Geleit-1: VERFOLGE U-BOOT-KONTAKT')).toBe('KI-Geleit-1: PROSECUTING SUBMARINE CONTACT');
   });
   it('leaves what players type alone', () => {
     expect(i18n.radioText('Anna: Kontakt links, ich tauche')).toBe('Anna: Kontakt links, ich tauche');
