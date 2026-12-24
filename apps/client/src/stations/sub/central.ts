@@ -36,7 +36,7 @@ export function centralStation(): Station {
       <div class="c-air" id="c-air" hidden><span class="red blink" id="c-air-txt"></span><button data-crash class="warn" title="Alarmtauchen: Mast und Schnorchel ein, tief und schnell weg">ALARMTAUCHEN${keycap('crashDive')}</button></div>
       <div class="panel grow"><div class="hd"><span>Zentrale · Koppeltisch</span><span id="c-alarm" class="red"></span></div>
         <div class="fill" id="plot-box"><canvas id="plot"></canvas></div>
-        <div class="hint">${touchText('KLICK WÄHLT · RECHTSKLICK = KURS')}</div>
+        <div class="hint">${touchText('KLICK WÄHLT · VOM BOOT AUS ZIEHEN = KURS')}</div>
       </div>
       <div class="panel zc-prof"><div class="hd"><span>Tiefenprofil</span><span id="dd" class="dim"></span></div>
         <div class="fill" id="prof-box"><canvas id="prof"></canvas></div>

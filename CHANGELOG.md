@@ -6,6 +6,19 @@ Abschnitt dieser Datei und das Docker-Image `ghcr.io/db9979/tiefenkontakt:X.Y.Z`
 ## [Unreleased]
 
 ### Neu
+- **Neue Konsolen für den Rechner:** jede Station füllt den Bildschirm, gescrollt wird nur noch in Listen. Die OPZ zeigt
+  Karte, Kontakte, Verband und Hubschrauber zugleich, Horch- und Sonarraum sind Bildwände mit Wasserfall, LOFAR und DEMON
+  nebeneinander, die Brücke hat einen Kartentisch. Die Lobby zeigt Einsatzkarte, Aufstellung und alle Einstellungen auf einen Blick.
+- **Echte Bedienelemente:** Maschinentelegraf mit Hebel und Glocke, Drehknöpfe in der Feuerleitung, Kippschalter und
+  Schutzkappen über den Waffenknöpfen (erst öffnen, dann auslösen; abschaltbar). Das Mausrad dreht Telegraf, Kompass, Knöpfe
+  und Regler.
+- **Ziehen auf der Karte:** Kurs vom eigenen Schiff aus, Aufträge für Hubschrauber und KI-Geleit, Bojen vom Knopf auf die Karte.
+- **Datenkarte beim Zeigen** auf einen Kontakt und ein **Rechtsklickmenü auf jeder Station**.
+- **Licht je Raum:** rot in der Zentrale, gelbgrün im Sonar, blau in der OPZ, Tageslicht auf der Brücke (abschaltbar).
+- **Mehrere Bildschirme:** beliebig viele Stationen und die Karte in eigenen Fenstern; Anordnung und Größe werden gemerkt und
+  lassen sich in der nächsten Partie mit einem Klick wieder öffnen. Ruderstand und Meldungen lassen sich ausblenden.
+- **Handy und Tablet nur noch als Ausguck** (3D-Ansicht per QR-Code); das Spiel selbst braucht Maus und Bildschirm.
+  Gezeichnete Symbole ersetzen die Emojis.
 - **KI füllt beide Seiten auf:** gleich viele Schiffe, mindestens zwei je Seite (im Duell eins), auch wenn Menschen
   mitspielen. Allein gegen die KI hat man damit einen KI-Kameraden. Die Kampagne bleibt, wie sie war.
 - **KI übernimmt verlassene Schiffe** (nach einer abgerissenen Verbindung nach einer Minute) und gibt sie zurück.

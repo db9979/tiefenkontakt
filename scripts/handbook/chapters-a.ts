@@ -67,19 +67,24 @@ Das Ablaufen nach dem Schuss gehört zur „Ersten Feindfahrt“; eine eigene Le
 Ein gelber Hinweis zeigt immer den nächsten sinnvollen Schritt. Die Stufe „Einsteiger“ beschriftet Linien und bietet Auto-Marken und Auto-TMA,
 „Profi“ verzichtet darauf.</p>
 <h2>Der Bildschirm</h2>
+<p>Gespielt wird am Rechner mit Maus und einem Bildschirm ab etwa 1280 × 720 Punkten. Handy und Tablet dienen nur als Ausguck:
+„Handy“ am Sehrohr oder auf der Brücke zeigt einen QR-Code, danach schaut man mit dem Gerät durch Sehrohr oder Fernglas.</p>
 <table class="grid">
 <tr><th>Bereich</th><th>Inhalt</th></tr>
 <tr><td>Obere Leiste</td><td>Stationen (U-Boot Tasten 1–4, Fregatte 1–5), Schiff, Tonnage-Balken (rot versenkt, blau entkommen, Strich bei 50 %), Uhrzeit, Seegang, Restzeit, <b>Zeitraffer</b>, Ton, Einstellungen, Hilfe.</td></tr>
-<tr><td>Mitte</td><td>Die gewählte Station: Horchraum, Sehrohr, Feuerleitung, Zentrale bzw. OPZ, Sonar, Waffen, Radar/ESM, Brücke. Jede Station füllt die ganze Höhe; alle zeigen dieselbe Kontaktliste (neue Kontakte oben mit gelbem NEU, der Sensor als Buchstabe, eigene und verbündete Einheiten blass unten).</td></tr>
-<tr><td>Rechts oben</td><td>Ruderstand, immer sichtbar: Kompass mit Gradskala, Sollkurs-Marke und Drehbogen (Klick setzt den Kurs), Kurs zum Eintippen mit −1°/+1°, Instrumente für Kurs, Fahrt und Ruderlage, darunter der <b>Maschinentelegraf</b> als Leiste von „AK zurück“ über „Stopp“ bis „AK“ (die gemachte Stufe gefüllt, die befohlene gelb umrandet) mit −1/+1 kn, beim U-Boot Tiefe (Schieber oder Meter eintippen) und Mast.</td></tr>
+<tr><td>Mitte</td><td>Die gewählte Station: Horchraum, Sehrohr, Feuerleitung, Zentrale bzw. OPZ, Sonar, Waffen, Radar/ESM, Brücke. Jede Station ist eine feste Konsole, die den Bildschirm füllt; gescrollt wird nur in Listen. Alle zeigen dieselbe Kontaktliste (neue Kontakte oben mit gelbem NEU, der Sensor als Buchstabe, eigene und verbündete Einheiten blass unten).</td></tr>
+<tr><td>Rechts oben</td><td>Ruderstand, immer sichtbar: Kompass mit Gradskala, Sollkurs-Marke und Drehbogen (Klick setzt den Kurs), Kurs zum Eintippen mit −1°/+1°, Instrumente für Kurs, Fahrt und Ruderlage, darunter der <b>Maschinentelegraf</b> als halbrunde Scheibe von „AK zurück“ über „Stopp“ bis „AK“: der gelbe Hebel zeigt die befohlene, der grüne Zeiger die gelaufene Fahrt; dazu −1/+1 kn, beim U-Boot Tiefe (Schieber oder Meter eintippen) und Mast.</td></tr>
 <tr><td>Rechts unten</td><td>Reiter <b>MELD · BOOT · SCHADEN · FUNK · BEFEHLE</b> mit Zählern für Neues (rot, wenn ein Alarm neu ist). Ein Treffer holt die Schadensabwehr nach vorn.</td></tr>
 </table>
+<h2>Licht in den Räumen</h2>
+<p>Jede Station hat ihr eigenes Licht: rot in der Zentrale, gelbgrün in Horchraum und Sonarraum, blau in der OPZ. Auf der Brücke fällt das Tageslicht
+herein, bei Dämmerung wird es grau, nachts dunkel. „Raumlicht je Station“ in den Einstellungen schaltet es ab. Farben mit Bedeutung bleiben überall gleich.</p>
 <h2>Fahrt achteraus</h2>
 <p>Die linke Hälfte des Telegrafen fährt rückwärts: höchstens 40 % der Höchstfahrt und nie mehr als 8 kn. Das Schiff verliert erst seine Fahrt
 und nimmt dann langsam Fahrt achteraus auf; das Ruder wirkt rückwärts nur halb. Wer aufgelaufen ist, kann sich achteraus freifahren, wenn hinter ihm
 tieferes Wasser liegt. Auflaufen mit Fahrt stoppt das Schiff sofort und beschädigt es je nach Fahrt, am Felsufer mehr als auf einer Sandbank.</p>
 <h2>Zeitraffer bis Ereignis</h2>
-<p>Der Knopf <b>„⏩ Zeitraffer“</b> in der oberen Leiste lässt die Zeit sechsfach laufen, bis etwas passiert, das ein Kommandant sehen muss: ein neuer
+<p>Der Knopf <b>„Zeitraffer“</b> in der oberen Leiste lässt die Zeit sechsfach laufen, bis etwas passiert, das ein Kommandant sehen muss: ein neuer
 Kontakt, ein Alarm (Torpedo, Ping, Radarwarnung, Treffer, sinkendes Schiff, Sichtung, Geräusch, Aufschlag, Meldung aus dem Boot, FLASH-Befehl) oder ein erledigter Ausbildungsschritt.
 Ein Ping oder Radar aus schon bekannter Richtung hält ihn nicht noch einmal an. Solange er läuft, steht
 dort ein gelbes <b>×6</b>, danach kurz der Grund, warum er gestoppt hat. Im Mehrspieler ist der Knopf eine Abstimmung: Es geht erst los, wenn alle
@@ -111,14 +116,19 @@ Ein Klick springt im Ablauf dorthin.</p>
 <h2>Revanche</h2>
 <p>Unter der Nachbesprechung stehen <b>„Revanche“</b> (dieselbe Lage noch einmal) und <b>„Revanche · Seiten getauscht“</b>. Wer zuerst drückt, eröffnet die neue
 Partie und entscheidet über die Seiten; die anderen kommen mit „Revanche annehmen“ dazu.</p>
-<h2>Zweiter Bildschirm und Spaltenbreite</h2>
-<p>Das Fenstersymbol oben rechts öffnet eine Station oder die Karte in einem zweiten Fenster, zum Beispiel auf einem zweiten Bildschirm.
+<h2>Mehrere Bildschirme und Spaltenbreite</h2>
+<p>Das Fenstersymbol oben rechts (oder ein Rechtsklick auf den Reiter einer Station) öffnet Stationen und die Karte in eigenen Fenstern, so viele, wie Bildschirme da sind.
+Das Spiel merkt sich, welche Fenster offen waren und wo sie standen; in der nächsten Partie holt sie <b>„Bildschirme wie zuletzt: Öffnen“</b> zurück.
+Blockiert der Browser ein Fenster, muss man Pop-ups für die Seite einmal erlauben. Das Symbol daneben blendet Ruderstand und Meldungen aus, dann hat die Station den ganzen Bildschirm.
 Die Griffe zwischen den Spalten ändern ihre Breite, ein Doppelklick stellt sie zurück. Die Karte hat unten rechts eine Übersicht,
-und der Pfeil ↶ nimmt die letzte Zeichnung oder das letzte Löschen zurück.</p>
+und der gebogene Pfeil nimmt die letzte Zeichnung oder das letzte Löschen zurück.</p>
 <h2>Bedienung mit der Maus</h2>
 <table class="grid">
-<tr><td>Karte</td><td>Ziehen verschiebt, Rad zoomt, Linksklick wählt einen Kontakt. <b>Rechtsklick</b> öffnet Aktionen: Kurs hierher, Torpedo hierher, Rakete, Boje, Hubschrauber, TMA. Vor „Torpedo hierher“ fragt das Menü nach: erst der zweite Klick schießt.</td></tr>
+<tr><td>Karte</td><td>Ziehen verschiebt, Rad zoomt, Linksklick wählt einen Kontakt. <b>Vom eigenen Schiff aus gezogen</b> setzt die Linie den Kurs; auch der fliegende Hubschrauber und KI-Geleitschiffe lassen sich ziehen, beim Loslassen fragt ein Menü nach dem Auftrag. Aufträge und Bojen des Hubschraubers zieht man vom Knopf in der OPZ auf die Karte. <b>Rechtsklick</b> öffnet Aktionen: Kurs hierher, Torpedo hierher, Rakete, Boje, Hubschrauber, TMA. Vor „Torpedo hierher“ fragt das Menü nach: erst der zweite Klick schießt.</td></tr>
 <tr><td>Kompass</td><td>Klicken oder ziehen setzt den Kurs. Gelb = befohlen, blau = aktuell. Genau geht es im Feld <b>Kurs</b> darunter: Zahl eintippen, Enter befiehlt sie; −1° und +1° laufen weiter, solange man sie hält.</td></tr>
+<tr><td>Zeigen</td><td>Bleibt die Maus kurz auf einem Kontakt stehen (Karte, Liste, Wasserfall, Radar), erscheint eine Karte mit Peilung, Entfernung, Klasse, Sensor und Alter. <b>Rechtsklick</b> öffnet auf jeder Station ein Menü: Klasse zuweisen, Kurs darauf, auf der Karte zeigen, andere Station.</td></tr>
+<tr><td>Knöpfe und Hebel</td><td>Der Hebel des Maschinentelegrafen und die Drehknöpfe der Feuerleitung (Entfernung, Zielkurs, Zielfahrt) lassen sich ziehen oder mit dem Mausrad drehen, ebenso Kompass und Schieberegler; mit Umschalt in großen Schritten.</td></tr>
+<tr><td>Schutzkappen</td><td>Über Feuer, Raketen, Torpedo- und Hubschrauberangriff und Notanblasen liegt eine rot gestreifte Kappe: der erste Druck öffnet sie (15 s lang), der zweite löst aus. In den Einstellungen abschaltbar.</td></tr>
 <tr><td>Sehrohr, Fernglas</td><td>Ziehen dreht und hebt, das Rad wechselt die Vergrößerung. Mit eingeschaltetem Teilbild dreht das Rad den Entfernungsmesser.</td></tr>
 <tr><td>Wasserfall</td><td>Klick auf eine Spur wählt den Kontakt. Im Wasserfall stehen die Namen über der neuesten Zeile; auch eine alte Spur weiter unten führt zu dem Kontakt, der sie gezeichnet hat. Unter „Anzeige“ wechselt ein Knopf die Zeitspanne: <b>4, 16 oder 60 Minuten</b>. Lange Spannen zeigen, was in Minuten nicht auffällt: langsames Auswandern und Zickzack-Kurse.</td></tr>
 <tr><td>Radar</td><td>Klick auf ein Echo wählt den Kontakt. <b>Ziehen</b> legt Peilstrahl und Messring aus; Peilung und Abstand stehen oben links.</td></tr>
@@ -170,7 +180,7 @@ ${fig(figCz(), 'Abb. 4 · Schattenzone und Konvergenzzonen über tiefem Wasser.'
 Biskaya, Bornholm und Finnischer Meerbusen +5, Lofotenbecken, Framstraße und Dänemarkstraße nur 0–1 dB. In belebten Engen hört jeder schlechter –
 gut für das U-Boot, schlecht für die Eskorte.</p>
 <h2>Reichweitenvorhersage</h2>
-<p>Im Horchraum des Boots (Reiter „Bedrohung“) und am Sonar der Fregatte (Reiter „VDS/BT“) zeigt die <b>Reichweitenvorhersage</b> einen Schnitt durch die See: nach rechts die Entfernung,
+<p>Im Horchraum des Boots (Reiter „Bedrohung“) und am Sonar der Fregatte (Reiter „BT/Reichweite“) zeigt die <b>Reichweitenvorhersage</b> einen Schnitt durch die See: nach rechts die Entfernung,
 nach unten die Tiefe. <b>Grün</b> ist, wo man ein typisches Ziel hört (Boot: Geleitfahrzeug mit 15 kn, blass ein Frachter mit 9 kn; Fregatte: Diesel-U-Boot mit 5 kn
 auf Batterie), <b>rot schraffiert</b>, wo der Gegner einen selbst hört. Beim Boot ist die Tiefe die eigene: Man sieht, wie es unter der Schicht stiller wird.
 Bei der Fregatte ist es die Tiefe des Boots. Die Vorhersage rechnet mit eigener Fahrt, Seegang, Wassertiefe und der gemessenen Schicht; wie stark die Schicht dämpft, nimmt sie aus Seegebiet und Jahreszeit. Der Schmalbandgewinn des Schleppsonars ist eingerechnet. Ohne Messung steht

@@ -31,6 +31,8 @@ export const EN_CONSOLE: [string, string][] = [
   ['Ziel: gewählter Kontakt oder ein Punkt auf der Karte (Rechtsklick)', 'Target: the selected contact or a point on the chart (right-click)'],
   ['SPUR IM WASSERFALL ODER ZEILE DER KONTAKTLISTE ANKLICKEN', 'CLICK A TRACE IN THE WATERFALL OR A LINE OF THE CONTACT LIST'],
   ['Schicht nicht gemessen: Bathythermograph werfen (Sonar · BT/Reichweite)', 'Layer not measured: drop a bathythermograph (Sonar · BT/Range)'],
+  ['UMLEITEN · SM', 'DIVERT · NM'],
+  ['KLICK WÄHLT · VOM SCHIFF AUS ZIEHEN = KURS · RECHTSKLICK = RAKETE / BOJE', 'CLICK SELECTS · DRAG FROM THE SHIP = COURSE · RIGHT-CLICK = ROCKET / BUOY'], ['KLICK WÄHLT · VOM BOOT AUS ZIEHEN = KURS', 'CLICK SELECTS · DRAG FROM THE BOAT = COURSE'],
   // Hover card and right-click menu
   ['KURS / FAHRT', 'COURSE / SPEED'], ['GEHALTEN', 'HELD'], ['MELDUNG', 'REPORT'], ['Klasse zuweisen ▸', 'Assign class ▸'], ['Auf der Karte zeigen', 'Show on the chart'],
 ];

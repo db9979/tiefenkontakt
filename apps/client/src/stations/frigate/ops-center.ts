@@ -66,7 +66,7 @@ export function opsCenterStation(): Station {
       <div class="panel grow"><div class="hd"><span>Operationszentrale · Lagebild</span><span id="opz-st" class="dim"></span></div>
         <div class="aswstrip" id="asw"></div>
         <div class="fill" id="plot-box"><canvas id="plot"></canvas></div>
-        <div class="hint">${touchText('KLICK WÄHLT · RECHTSKLICK = KURS / RAKETE / BOJE')}</div>
+        <div class="hint">${touchText('KLICK WÄHLT · VOM SCHIFF AUS ZIEHEN = KURS · RECHTSKLICK = RAKETE / BOJE')}</div>
       </div>
     </div>
     <div class="st-col opz-side">
