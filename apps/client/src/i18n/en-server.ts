@@ -1,5 +1,7 @@
 /** English for what the server and the shared simulation report: briefing, alerts, refusals, radio calls, photos. */
 export const EN_SERVER: [string, string][] = [
+  // Launch cycles (shared/weapons.ts)
+  ['Raketenwerfer', 'Rocket launcher'], ['Täuschkörperausstoß', 'Decoy ejector'],
   // Refusals: air defence, anti-ship missiles, mines, boat, orders
   ['Keine Flugabwehrraketen an Bord', 'No surface-to-air missiles aboard'], ['Flugabwehrmagazin leer', 'SAM magazine empty'], ['Kein Radarziel · Ziel nicht erfasst', 'No radar target · target not acquired'],
   ['Radar einschalten: Feuerleitung braucht eine Radarspur', 'Switch on the radar: fire control needs a radar track'], ['Ziel nicht feindlich', 'Target not hostile'], ['Ziel nicht bekämpfbar', 'Target cannot be engaged'],
@@ -115,6 +117,8 @@ export const EN_SERVER_RULES: [RegExp, string][] = [
   [/^KONVOI BIS (.+) ANGREIFEN$/, 'ATTACK THE CONVOY BY $1'], [/^FEINDMELDUNG BIS (.+) ABSETZEN$/, 'SEND AN ENEMY REPORT BY $1'], [/^AUF SEHROHRTIEFE GEHEN UND BIS (.+) LAGEBERICHT SENDEN$/, 'GO TO PERISCOPE DEPTH AND SEND A SITREP BY $1'],
   [/^GEBIET UM PLANQUADRAT (.+) \((.+) KM\) BIS (.+) RÄUMEN$/, 'CLEAR THE AREA AROUND GRID $1 ($2 KM) BY $3'], [/^SEKTOR UM PLANQUADRAT (.+) \((.+) KM\) BIS (.+) ABSUCHEN$/, 'SEARCH THE SECTOR AROUND GRID $1 ($2 KM) BY $3'],
   [/^KONVOI BIS (.+) AUF KURS (.+) DREHEN$/, 'TURN THE CONVOY TO $2 BY $1'], [/^FUNKSTILLE BIS (.+)$/, 'RADIO SILENCE UNTIL $1'],
+  // Launch cycles (shared/weapons.ts)
+  [/^(.+) lädt nach, noch (\d+) s$/, '@1 reloading, $2 s to go'],
   // Range prediction (shared/range-predict.ts)
   [/^HÖRT (.+) BIS ~(.+) KM$/, 'HEARS @1 TO ~$2 KM'], [/^HÖRT (.+) (\d+–\d+|\S+) KM JE NACH TIEFE$/, 'HEARS @1 $2 KM BY DEPTH'], [/^BIS ~(.+)$/, 'TO ~$1'],
   // Recognition sheet
