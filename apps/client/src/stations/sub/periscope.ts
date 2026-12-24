@@ -280,6 +280,8 @@ export function periscopeStation(): Station {
       const up = el.querySelector<HTMLButtonElement>('#up')!;
       el.querySelector('#up-t')!.textContent = o.mastUp ? 'Mast einfahren' : 'Mast ausfahren';
       const ms = mastState(o);
+      // The key only lowers the mast: its cap shows while there is a mast to lower
+      up.querySelector<HTMLElement>('.kcap')!.hidden = !o.mastUp && !o.mastPending;
       btnState(up, mastBtn(ms, o.mastUp, !atDepth, !!o.mastPending));
       // Radar: on the air only with the mast fully up; how long it has been sending
       if (o.radarOn && !radarSince) radarSince = s.time;

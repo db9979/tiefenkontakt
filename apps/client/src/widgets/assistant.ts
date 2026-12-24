@@ -1,12 +1,17 @@
-import { CLASSES, ownLegChange, type Snapshot, type StationId } from '@tk/shared';
+import { CLASSES, distance, ownLegChange, targetPosAt, type Snapshot, type StationId } from '@tk/shared';
 import { store } from '../store.js';
 import { esc, setHtml } from './format.js';
 import { onTap } from './touch.js';
+import { coarsePointer } from './input-kind.js';
 import { isFriendlyContact } from './friendly.js';
 import { solutionQuality } from './speed-prior.js';
 import { lang } from '../i18n/index.js';
 
 const L = (de: string, en: string) => (lang === 'en' ? en : de);
+/** The map menu as this device opens it: right click, or a long press with a finger. */
+const onMap = () => (coarsePointer() ? L('lange auf die Karte drücken', 'long press the map') : L('Rechtsklick auf die Karte', 'right-click the map'));
+/** Shadowing ("Fühlung halten"): contact counts up to this far from the convoy (server: SHADOW_RANGE_M). */
+const SHADOW_KM = 12;
 /** "1 Kontakt" / "3 Kontakte" (and the English). */
 const contacts = (n: number) => L(`${n} ${n === 1 ? 'Kontakt' : 'Kontakte'}`, `${n} ${n === 1 ? 'contact' : 'contacts'}`);
 
@@ -46,6 +51,12 @@ export function subHint(s: Snapshot): Hint {
   const q = quality(c.label);
   if (!store.solutions.has(c.label) && ownLegChange(c.history, store.ownTrack) < 30) return { text: L(`Für die Entfernung zu ${c.label}: Kurswechsel von 40–60° fahren, dann TMA erstellen.`, `For the range to ${c.label}: turn 40–60°, then build a TMA solution.`), station: 'feuerleitung' };
   if (q < 60) return { text: L(`TMA-Güte ${Math.round(q)} %: Auto-TMA oder gelben Kreis ziehen; notfalls einen zweiten Kurswechsel fahren.`, `TMA quality ${Math.round(q)} %: auto TMA or drag the yellow circle; make a second turn if needed.`), station: 'feuerleitung' };
+  if (store.weaponsTight()) {
+    const km = distance(o, targetPosAt(store.solutions.get(c.label)!, s.time)) / 1000;
+    return km > SHADOW_KM
+      ? { text: L(`${c.label} ist etwa ${Math.round(km)} km entfernt: leise auf höchstens ${SHADOW_KM} km heranfahren. Waffen sind gesperrt.`, `${c.label} is about ${Math.round(km)} km away: close quietly to ${SHADOW_KM} km or less. Weapons are tight.`) }
+      : { text: L(`Fühlung an ${c.label} halten (höchstens ${SHADOW_KM} km), langsam und leise; alle 15 Minuten auf Sehrohrtiefe die Lage funken. Waffen sind gesperrt.`, `Hold contact on ${c.label} (${SHADOW_KM} km at most), slow and quiet; every 15 minutes report by radio from periscope depth. Weapons are tight.`), station: 'sehrohr' };
+  }
   return { text: L(`Schusslösung für ${c.label} steht (Güte ${Math.round(q)} %): Feuerleitung → Lösung übernehmen → Feuer.`, `Firing solution on ${c.label} ready (quality ${Math.round(q)} %): fire control → use solution → fire.`), station: 'feuerleitung' };
 }
 
@@ -59,15 +70,16 @@ export function frigateHint(s: Snapshot): Hint {
     return { text: L(`Schleppsonar ausbringen (Sonar → ${len} m), danach 60 s Kurs halten.`, `Stream the towed array (sonar → ${len} m), then hold course for 60 s.`), station: 'sonar' };
   }
   const fresh = s.contacts.filter((c) => s.time - c.lastSeen < 60 && c.via === 'own');
-  if (!fresh.length) return { text: L('Kein Kontakt: zwischen Konvoi und vermuteter U-Boot-Richtung bleiben, Sonarbojen voraus werfen (Rechtsklick auf die Karte).', 'No contact: stay between the convoy and the likely submarine sector, drop sonobuoys ahead (right-click the map).'), station: 'opz' };
+  if (!fresh.length) return { text: L('Kein Kontakt: zwischen Konvoi und vermuteter U-Boot-Richtung bleiben, Sonarbojen voraus werfen', 'No contact: stay between the convoy and the likely submarine sector, drop sonobuoys ahead') + ` (${onMap()}).`, station: 'opz' };
   const c = store.selectedContact();
   if (!c) return { text: L(`${contacts(fresh.length)} – einen in der Kontaktliste anklicken.`, `${contacts(fresh.length)} – click one in the contact list.`), station: 'sonar' };
   // A track the datalink places on an own ship needs no class: look at the others
   if (!c.assigned && isFriendlyContact(c, s)) return { text: L(`${c.label} ist ein eigenes Schiff (Datalink) – einen fremden Kontakt wählen.`, `${c.label} is one of ours (datalink) – pick an unknown contact.`), station: 'sonar' };
   if (!c.assigned) return { text: L(`${c.label} klassifizieren: Signalanalyse → Linien markieren → Klassen-Knopf.`, `Classify ${c.label}: signal analysis → mark lines → class button.`), station: 'sonar' };
   if (c.assigned !== 'submarine') return { text: L(`${c.label} ist kein U-Boot – weitersuchen.`, `${c.label} is not a submarine – keep searching.`) };
-  if (c.range === undefined) return { text: L(`Entfernung zu ${c.label}: Sonar, Reiter „Aktiv“: LFM und ein Einzelping, oder Hubschrauber-Tauchsonar per Rechtsklick.`, `Range to ${c.label}: sonar, tab “Active”: LFM and a single ping, or the helicopter dipping sonar via right-click.`), station: 'sonar' };
-  return { text: L(`${c.label} geortet: U-Jagd-Rakete (Waffen oder Rechtsklick auf die Karte).`, `${c.label} located: ASW rocket (weapons or right-click the map).`), station: 'waffen' };
+  if (c.range === undefined) return { text: L(`Entfernung zu ${c.label}: Sonar, Reiter „Aktiv“: LFM und ein Einzelping, oder Hubschrauber-Tauchsonar (${onMap()}).`, `Range to ${c.label}: sonar, tab “Active”: LFM and a single ping, or the helicopter dipping sonar (${onMap()}).`), station: 'sonar' };
+  if (store.weaponsTight()) return { text: L(`${c.label} geortet. Waffen sind gesperrt: Kontakt halten und melden.`, `${c.label} located. Weapons are tight: hold contact and report.`) };
+  return { text: L(`${c.label} geortet: U-Jagd-Rakete (Waffen, oder ${onMap()}).`, `${c.label} located: ASW rocket (weapons, or ${onMap()}).`), station: 'waffen' };
 }
 
 /** "Next step" bar for beginners in normal matches. */

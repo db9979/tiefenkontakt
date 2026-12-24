@@ -5,6 +5,7 @@ import { CLASS_LABEL, esc, h } from './format.js';
 import type { Pics } from './recog-draw.js';
 import { TAB_TITLE, akustikTab, bedrohungTab, defaultGhost, sichtTab, type RecogTab } from './recog-pages.js';
 import { CONVOY_TYPES } from './sea3d/convoy-types.js';
+import { openDialog } from './dialog.js';
 
 /**
  * Erkennungsheft: a drawer beside the periscope or bridge view with every class one may meet.
@@ -59,7 +60,7 @@ export function toggleRecogBook(title: string, anchor: HTMLElement): void {
   let current: ClassId = store.selectedContact()?.assignedCls ?? lastPage;
   let ghost = defaultGhost(current);
   const el = h(`<div class="panel recog" style="position:fixed;top:54px;right:8px;bottom:8px;width:min(620px,94vw);z-index:55;display:flex;flex-direction:column;gap:6px;box-shadow:0 0 24px #000">
-    <div class="hd"><span>Erkennungsheft · ${esc(title)}</span><button id="rb-close" style="padding:0 8px">✕</button></div>
+    <div class="hd"><span>Erkennungsheft · ${esc(title)}</span><button id="rb-close" title="Schließen" style="padding:0 8px">✕</button></div>
     <div class="rb-body">
       <div id="rb-list" class="rb-list"></div>
       <div class="rb-main">
@@ -78,6 +79,8 @@ export function toggleRecogBook(title: string, anchor: HTMLElement): void {
   };
   open = { el, close };
   q('#rb-close').onclick = close;
+  // A drawer beside the running game: Tab may leave it and the station's keys keep working
+  openDialog(el, { onClose: close, modal: false });
 
   const go = (cls: ClassId) => {
     current = lastPage = cls;

@@ -14,6 +14,7 @@ import { tubeBank } from '../../widgets/tube-bank.js';
 import { samAction } from '../../widgets/airdef-panel.js';
 import { buoyAction, courseAction, mpaAction, rocketAction, ssmAction } from '../../widgets/actions.js';
 import { keycap } from '../../widgets/keys.js';
+import { touchText } from '../../widgets/input-kind.js';
 
 /** Best current aim point for the selected contact: fresh range, else TMA solution. */
 function aim(): { bearing: number; range: number; source: string } | undefined {
@@ -62,8 +63,9 @@ export function weaponsStation(): Station {
       <div class="panel grow listpanel"><div class="hd"><span>Kontakte</span></div><div id="list" class="scroll"></div></div>
     </div>
     <div class="st-col">
-      <div class="panel grow"><div class="hd"><span>Zielkarte</span><span class="dim">RECHTSKLICK = RAKETE HIERHER</span></div>
+      <div class="panel grow"><div class="hd"><span>Zielkarte</span></div>
         <div class="fill" id="plot-box"><canvas id="plot"></canvas></div>
+        <div class="hint">${touchText('RECHTSKLICK = RAKETE HIERHER')}</div>
       </div>
     </div>
   </div>`);

@@ -46,9 +46,9 @@ function chord(e: KeyboardEvent): boolean {
   return (e.ctrlKey || e.metaKey || e.altKey) && !/^(Control|Meta|Alt)/.test(e.code);
 }
 
-/** No game shortcuts now: a browser combination, or a window (help, briefing, result …) lies over the game. */
+/** No game shortcuts now: a browser combination, or a window (help, briefing, result …) lies over the game or has the focus (⚙ menu). */
 export function shortcutsOff(e: KeyboardEvent): boolean {
-  return chord(e) || !!document.querySelector('.overlay');
+  return chord(e) || !!document.querySelector('.overlay') || !!(e.target as Element | null)?.closest?.('[role=dialog][aria-modal=true]');
 }
 
 /** True when the event is the key bound to `action` (never as part of a browser combination). */

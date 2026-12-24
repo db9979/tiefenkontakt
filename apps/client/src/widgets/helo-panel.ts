@@ -5,6 +5,7 @@ import { btnState } from './btn-state.js';
 import { lastFix } from './contact-pos.js';
 import { guardFire, targetCheck } from './fire-guard.js';
 import { esc, h, setHtml, setText, sm, tdeg3 } from './format.js';
+import { touchText } from './input-kind.js';
 
 /**
  * Ship's helicopter (C11): one airframe, airborne with a task queue the crew edits at any time.
@@ -109,7 +110,7 @@ export function mountHeloPanel(el: HTMLElement): { update(s: Snapshot): void; di
       <button data-task="return" title="Zurück an Deck: 10 min tanken und aufmunitionieren">Zurück</button>
       <button id="hp-clr" title="Auftragsliste leeren (in der Luft: zurück an Deck)">Liste leeren</button>
     </div>
-    <div class="hint" id="hp-hint"><span>ZIEL: GEWÄHLTER KONTAKT ODER KARTE</span> <span>(RECHTSKLICK / LANGE TIPPEN)</span></div>
+    <div class="hint" id="hp-hint"><span>ZIEL: GEWÄHLTER KONTAKT ODER KARTE</span> <span>${touchText('(RECHTSKLICK / LANGE TIPPEN)')}</span></div>
     <div id="hp-q" style="margin-top:4px"></div>
   </div>`);
   el.append(root);
@@ -226,7 +227,7 @@ export function mountHeloPanel(el: HTMLElement): { update(s: Snapshot): void; di
       const run = hv.queue[0];
       const busy = !a && !bo && run !== undefined && run.kind !== 'return';
       q('#hp-tgt').textContent = a ? `${a.what} · ${tdeg3(bearing(s.own, a.p))}° · ${sm(distance(s.own, a.p))}`
-        : bo ? `${bo.label} · ${tdeg3(bo.bearing)}° · NUR PEILUNG – PINGEN, TMA ODER KARTENPUNKT (RECHTSKLICK) · BOJENLINIE LÄNGS DER PEILUNG`
+        : bo ? touchText(`${bo.label} · ${tdeg3(bo.bearing)}° · NUR PEILUNG – PINGEN, TMA ODER KARTENPUNKT (RECHTSKLICK) · BOJENLINIE LÄNGS DER PEILUNG`)
         : busy ? `AUFTRAG: ${KIND[run.kind]}${run.track ? ` · ${run.track}` : ''} · ${tdeg3(bearing(s.own, run))}° · ${sm(distance(s.own, run))}`
         : 'KONTAKT ODER PUNKT WÄHLEN';
       q('#hp-tgt').className = busy ? '' : 'amber';

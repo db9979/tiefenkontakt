@@ -5,6 +5,7 @@ import { btnState } from './btn-state.js';
 import { COL, chartDist, tdeg3 } from './format.js';
 import type { MenuItem } from './menu.js';
 import { ownNow } from './smooth.js';
+import { touchText } from './input-kind.js';
 
 /** Route colour on the chart: apart from contacts (green/red), solutions (amber) and friends (blue). */
 const ROUTE = '#c3a6f0';
@@ -34,7 +35,7 @@ export class RoutePlot {
     const bar = document.createElement('div');
     // Phones (class compact): icon and short words, one row (audit 4: two rows of long buttons hid labels)
     bar.className = 'route-bar';
-    bar.innerHTML = '<button data-r="tool" title="Wegpunkte setzen: Klick auf die Karte hängt einen an, Ziehen verschiebt, Rechtsklick auf einen Punkt für Fahrt, Tiefe, Löschen" aria-label="Wegpunkte">⚑<span class="rl"> WEGPUNKTE</span></button>'
+    bar.innerHTML = `<button data-r="tool" title="${touchText('Wegpunkte setzen: Klick auf die Karte hängt einen an, Ziehen verschiebt, Rechtsklick auf einen Punkt für Fahrt, Tiefe, Löschen')}" aria-label="Wegpunkte">⚑<span class="rl"> WEGPUNKTE</span></button>`
       + '<button data-r="run" title="Route fahren: der Rudergänger steuert Wegpunkt für Wegpunkt ab. Kurs von Hand schaltet ab" aria-label="Route fahren"><span class="rl">ROUTE FAHREN</span><span class="rs">ROUTE</span></button>'
       + '<button data-r="lead" title="Vorausvektor: wo das Schiff in N Minuten steht (Klick schaltet die Dauer um)" aria-label="Vorausvektor"></button>';
     this.bar = bar;

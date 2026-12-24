@@ -1,6 +1,6 @@
 import { CLASSES, fogAt, iceCover, type ServerMsg, type Snapshot, type StationId } from '@tk/shared';
 import { audio, installUnlock } from '../audio.js';
-import { lang } from '../i18n/index.js';
+import { lang, t } from '../i18n/index.js';
 import { isolator } from '../isolate.js';
 import { net } from '../net.js';
 import { store } from '../store.js';
@@ -41,6 +41,8 @@ import { callouts } from '../widgets/callouts.js';
 import { groupLog } from '../widgets/log-group.js';
 import { depthAlarms } from '../widgets/depth-alarm-ui.js';
 import { mountSandbox } from '../widgets/sandbox-panel.js';
+import { mountRefusal } from '../widgets/refusal.js';
+import { openDialog } from '../widgets/dialog.js';
 import { ordersPanel } from '../widgets/orders-panel.js';
 import { applyDisplayPrefs, settingsMenu } from '../widgets/settings-menu.js';
 import { resetPhotoCounter } from '../widgets/photo.js';
@@ -112,7 +114,7 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
       <div class="panel alerts" data-sp="alerts"><div id="alert-chips"></div><div id="alerts" title="KLICK = HINGEHEN"></div></div>
       <div class="panel" data-sp="radio"><div class="hd"><span>Funk</span><span id="radio-state" class="dim"></span></div>
         <div class="radio" id="radio"></div>
-        <div style="display:flex;gap:4px;margin-top:6px"><input id="rtext" maxlength="200" placeholder="Konvoi Peilung 052" style="flex:1;min-width:0"><button id="rsend">Senden</button></div>
+        <div style="display:flex;gap:4px;margin-top:6px"><input id="rtext" maxlength="200" aria-label="${t('Funkspruch')}" placeholder="Konvoi Peilung 052" style="flex:1;min-width:0"><button id="rsend">Senden</button></div>
         <div class="steps" id="quick"></div>
         <div id="voice-slot"></div>
       </div>
@@ -215,6 +217,7 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
   const tabs = q('#tabs');
   const helm = mountHelm(q('#helm'));
   const sandbox = mountSandbox(el);
+  const refusal = mountRefusal(stationEl);
   const assistant = mountAssistant(q('.station-wrap'), (id) => go(id));
   // In the station column above the station, in place of the hint bar (never on top of it)
   const banner = document.createElement('div');
@@ -236,10 +239,11 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
   let endBand: 'klar' | 'knapp' | 'remis' | undefined;
 
   installUnlock(signal);
+  const help = () => helpOverlay(store.snap ? CLASSES[store.snap.own.cls].submarine : true, stations[current]?.id);
   const menu = settingsMenu({
     onRealism: () => stations[current]?.snap?.(),
     onBriefing: () => store.briefing && showBriefing(store.briefing, true),
-    onKeys: () => helpOverlay(store.snap ? CLASSES[store.snap.own.cls].submarine : true),
+    onKeys: help,
     // Phones: VERLASSEN lives in the ⚙ menu (the top bar keeps clock · ⏩ · ⚙)
     onQuit: exit,
   });
@@ -272,7 +276,7 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     clearTimeout(quitArmed);
     exit();
   };
-  q<HTMLButtonElement>('#help').onclick = () => helpOverlay(store.snap ? CLASSES[store.snap.own.cls].submarine : true);
+  q<HTMLButtonElement>('#help').onclick = help;
   el.addEventListener('click', (e) => {
     if ((e.target as HTMLElement).tagName === 'BUTTON') audio.click();
   });
@@ -293,6 +297,7 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     if (store.snap?.lesson) {
       tutorial = mountTutorial(store.snap.lesson, (id) => go(id));
       q('.side').prepend(tutorial.el);
+      stationWrap.prepend(tutorial.strip);
     }
     const view3d = sub ? periscopeStation() : bridgeStation();
     // Submarine 4, frigate 5 (panel decision): in the order of stations/titles.ts
@@ -386,6 +391,8 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
       debriefOverlay(store.debrief, exit);
     };
     document.body.appendChild(ov);
+    // No Escape: both ways out leave the match, so the player picks one
+    openDialog(ov);
     endOverlay = ov;
   }
 
@@ -438,7 +445,7 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     const escort = s.own.team === 'west';
     const txt = q('#pb-txt');
     // Compact: the two figures only; what they mean and the win rule are in the tooltip
-    txt.innerHTML = `<span class="red">${sunk} %${counted !== sunk ? `·${counted}` : ''}</span> <span class="dim">/</span> <span class="blue">${safe} %</span>`;
+    txt.innerHTML = `<span class="red">✕${sunk} %${counted !== sunk ? `·${counted}` : ''}</span> <span class="dim">/</span> <span class="blue">✓${safe} %</span>`;
     void part;
     q('.st-prog').title = escort
       ? `Konvoi-Tonnage${part}. Rot: versenkt (${sunk} %), blau: sicher im Zielhafen (${safe} %). Mehr als die Hälfte im Ziel = Sieg, die Hälfte versenkt = Niederlage. Bei Zeitablauf verliert der Geleitschutz ab 30 % Verlust (Strich).`
@@ -500,6 +507,7 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     for (const st of stations) isolate(`collect ${st.id}`, () => st.collect?.());
     const shown = stations[current];
     isolate(`snap ${shown?.id}`, () => shown?.snap?.());
+    isolate('refusal', () => refusal.update());
     isolate('helm', () => helm.update());
     isolate('tutorial', () => tutorial?.update());
     isolate('assistant', () => assistant.update());
@@ -551,8 +559,8 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
       }
       scheduleUi(first);
     } else if (m.t === 'error') {
-      store.lastError = m.msg;
-      setTimeout(() => (store.lastError = store.lastError === m.msg ? '' : store.lastError), 4000);
+      store.refuse(m.msg);
+      refusal.update();
     } else if (m.t === 'end') {
       store.ended = { winner: m.winner, reason: m.reason };
       endBand = m.band;
@@ -570,7 +578,7 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     if (typing(e.target) || shortcutsOff(e)) return;
     const n = stationKey(e);
     if (n >= 0 && n < stations.length) return show(n);
-    if (isKey(e, 'help') || e.key === '?') return helpOverlay(store.snap ? CLASSES[store.snap.own.cls].submarine : true);
+    if (isKey(e, 'help') || e.key === '?') return help();
     if (isKey(e, 'mute')) {
       audio.setMuted(!audio.muted);
       return renderMute();
@@ -609,7 +617,11 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     nudge: (d) => helm.nudge(d),
     station: (d) => stations.length && show((current + d + stations.length) % stations.length),
     menu: () => menu.button.click(),
-    help: () => document.querySelector<HTMLButtonElement>('.overlay.help #close')?.click() ?? helpOverlay(store.snap ? CLASSES[store.snap.own.cls].submarine : true),
+    help: () => {
+      const close = document.querySelector<HTMLButtonElement>('.overlay.help #close');
+      if (close) close.click();
+      else help();
+    },
   });
 
   let raf = 0;

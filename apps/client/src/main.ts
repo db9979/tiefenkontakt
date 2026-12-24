@@ -4,6 +4,8 @@ import './widgets.css';
 import './stations-frigate.css';
 import './stations-sub.css';
 import './theme-light.css';
+import './aids.css';
+import './touch.css';
 import { initI18n, loadLang } from './i18n/index.js';
 import { installErrorReporting } from './error-report.js';
 import { applyDisplayPrefs, mountThemeButton } from './widgets/settings-menu.js';
@@ -101,6 +103,7 @@ net.on((m: ServerMsg) => {
     // A new match keeps the player's mode on his slot (and old saves learn it)
     if (store.matchId !== m.match.id) net.send({ t: 'realism', realism: store.realism });
     store.matchId = m.match.id;
+    store.mission = m.match.settings.mission;
     if (m.match.state === 'running' && screen !== 'game') {
       go('game', () => loadGame().then((m) => m.gameScreen(root, () => {
         net.send({ t: 'leave' });

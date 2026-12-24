@@ -1,6 +1,7 @@
 import { audio } from '../audio.js';
 import { lang, setLang } from '../i18n/index.js';
 import { store } from '../store.js';
+import { closeDialog, openDialog } from './dialog.js';
 import { h } from './format.js';
 import { setInkLight } from './ink.js';
 import { QUALITY_LABEL, quality, qualitySetting, setQuality, type QualitySetting } from './perf.js';
@@ -60,7 +61,7 @@ type Toggle = { id: string; label: string; get(): boolean; set(on: boolean): voi
 
 /** Gear menu in the top bar: every option in one place instead of a row of buttons. */
 export function settingsMenu(opts: { onRealism(): void; onBriefing(): void; onKeys(): void; onQuit?(): void }): { button: HTMLButtonElement; sync(): void } {
-  const button = h<HTMLButtonElement>(`<button class="gear" title="Einstellungen">⚙</button>`);
+  const button = h<HTMLButtonElement>(`<button class="gear" title="Einstellungen" aria-haspopup="dialog" aria-expanded="false">⚙</button>`);
   const panel = h(`<div class="menu-panel panel" style="display:none"></div>`);
   const flag = (key: string, def: boolean) => ({ get: () => (localStorage.getItem(key) ?? (def ? '1' : '0')) === '1', set: (on: boolean) => localStorage.setItem(key, on ? '1' : '0') });
   const toggles: Toggle[] = [
@@ -76,15 +77,19 @@ export function settingsMenu(opts: { onRealism(): void; onBriefing(): void; onKe
   ];
   const render = () => {
     const font = Number(localStorage.getItem('tk_font') ?? '1');
+    // Redrawn after a press: the keyboard focus stays on the same control
+    const at = panel.contains(document.activeElement) ? document.activeElement as HTMLElement : undefined;
+    const same = at?.id ? `#${at.id}` : at?.dataset.font ? `[data-font="${at.dataset.font}"]` : at?.dataset.t ? `[data-t="${at.dataset.t}"]` : undefined;
     panel.innerHTML = `<div class="hd"><span>Einstellungen</span></div>
       ${toggles.map((t) => `<label class="menu-row"><span>${t.label}</span><input type="checkbox" data-t="${t.id}" ${t.get() ? 'checked' : ''}></label>`).join('')}
-      <div class="menu-row"><span>Lautstärke</span><input type="range" id="m-vol" min="0" max="1" step="0.05" value="${audio.volume}" style="width:110px"></div>
+      <div class="menu-row"><span id="m-vol-l">Lautstärke</span><input type="range" id="m-vol" aria-labelledby="m-vol-l" min="0" max="1" step="0.05" value="${audio.volume}" style="width:110px"></div>
       <div class="menu-row"><span>Darstellung</span><button id="m-theme">${THEME_LABEL[themePref()]}</button></div>
-      <div class="menu-row"><span>Schriftgröße</span><span><button data-font="-1">A−</button> ${Math.round(font * 100)} % <button data-font="1">A+</button></span></div>
+      <div class="menu-row"><span>Schriftgröße</span><span><button data-font="-1" title="Schrift kleiner">A−</button> ${Math.round(font * 100)} % <button data-font="1" title="Schrift größer">A+</button></span></div>
       <div class="menu-row" title="Auto: auf Handys und kleinen Rechnern sparsamer (Akku, Wärme)"><span>Grafik</span><button id="m-q">${QUALITY_LABEL[qualitySetting()]}${qualitySetting() === 'auto' ? ` · ${QUALITY_LABEL[quality()]}` : ''}</button></div>
       <div class="menu-row"><span>Sprache</span><button id="m-lang" title="${lang === 'de' ? 'Klick: English' : 'Click: Deutsch'}">${lang === 'de' ? 'Deutsch' : 'English'}</button></div>
-      <div class="steps" style="margin-top:8px"><button id="m-brief">Lagebesprechung</button><button id="m-keys">Tasten</button></div>
+      <div class="steps" style="margin-top:8px"><button id="m-brief">Lagebesprechung</button><button id="m-keys">Hilfe</button></div>
       <div class="steps"><button id="m-logout" class="warn" title="Abmelden. In einer laufenden Partie wartet dein Schiff, bis du dich wieder anmeldest.">Abmelden</button>${opts.onQuit ? '<button id="m-quit" class="warn m-quit" title="Partie verlassen">Verlassen</button>' : ''}</div>`;
+    if (same) panel.querySelector<HTMLElement>(same)?.focus();
   };
   panel.addEventListener('change', (e) => {
     const t = toggles.find((x) => x.id === (e.target as HTMLInputElement).dataset.t);
@@ -134,6 +139,8 @@ export function settingsMenu(opts: { onRealism(): void; onBriefing(): void; onKe
   });
   const close = () => {
     panel.style.display = 'none';
+    button.setAttribute('aria-expanded', 'false');
+    closeDialog(panel);
     window.removeEventListener('pointerdown', outside);
   };
   const outside = (e: PointerEvent) => {
@@ -143,6 +150,8 @@ export function settingsMenu(opts: { onRealism(): void; onBriefing(): void; onKe
     if (panel.style.display !== 'none') return close();
     render();
     panel.style.display = '';
+    button.setAttribute('aria-expanded', 'true');
+    openDialog(panel, { onClose: close });
     setTimeout(() => window.addEventListener('pointerdown', outside), 0);
   };
   document.body.appendChild(panel);

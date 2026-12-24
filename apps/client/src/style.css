@@ -5,7 +5,7 @@
   --line2: #2c3a36;
   --g: #5dcaa5;
   --g2: #9fe1cb;
-  --dim: #5f7a72;
+  --dim: #74928a; /* small print: at least 4.5:1 on every dark panel and field */
   --amber: #fac775;
   --red: #f09595;
   --blue: #85b7eb;
@@ -34,7 +34,7 @@
 :root, body { --c-ok: var(--g); --c-attn: var(--amber); --c-threat: var(--red); --c-friend: var(--blue); --c-data: var(--g2); --c-mute: var(--dim); }
 * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }
 body { margin: 0; min-height: 100vh; display: flow-root; } /* flow-root: a top margin stays inside (no scrollbar on a page that fits) */
-button, input, select {
+button, input, select, textarea {
   font: inherit; color: var(--g2); background: #0b1311; border: 1px solid var(--line2);
   border-radius: 3px; padding: 5px 9px;
 }
@@ -54,7 +54,7 @@ button.primary { min-height: 30px; border-color: var(--g); color: #e6fff6; backg
 .seg > button.on { position: relative; z-index: 1; }
 button.fire.armed { background: linear-gradient(180deg, #7a2323, #561717); border-color: var(--red); color: #fff0f0; }
 button.fire:not(.armed) { background: linear-gradient(180deg, #111b18, #0a1110); }
-input:focus, select:focus { outline: 1px solid var(--g); }
+input:focus, select:focus, textarea:focus { outline: 1px solid var(--g); }
 .amber { color: var(--amber); } .red { color: var(--red); } .dim { color: var(--dim); } .blue { color: var(--blue); }
 .panel { background: var(--panel); border: 1px solid var(--line2); border-radius: 4px; padding: 8px 10px; }
 .hd { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--g); border-bottom: 1px solid var(--line);
@@ -80,6 +80,7 @@ canvas { display: block; width: 100%; image-rendering: pixelated; }
 .slot { display: flex; justify-content: space-between; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .team-w { color: var(--blue); } .team-e { color: var(--red); }
 .team-dot { font-size: 0.75em; vertical-align: 1px; } button.primary .dim { color: rgba(255, 255, 255, 0.78); }
+button.on:not(.primary) .dim { color: #a3c0b6; }
 .doclinks { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
 
 /* Game */
@@ -155,7 +156,7 @@ body.crt.scan .panel::after {
 body.crt .panel.plain::after { display: none; }
 body.crt .hd, body.crt .title { text-shadow: 0 0 4px rgba(93, 202, 165, 0.45); }
 button.danger { border-color: #7a2a22; color: #e0705f; }
-button.link { background: none; border: none; color: var(--dim, #6f8a78); text-transform: none; padding: 0; cursor: pointer; text-decoration: underline; }
+button.link { background: none; border: none; color: var(--dim); text-transform: none; padding: 0; cursor: pointer; text-decoration: underline; }
 .rline .racts { display: none; margin-left: 6px; }
 /* Hover only where there is a real pointer: on iOS a :hover that shows content turns the first tap into a hover */
 @media (hover: hover) { .rline:hover .racts { display: inline; } }
@@ -183,16 +184,7 @@ button.link { background: none; border: none; color: var(--dim, #6f8a78); text-t
   .overlay .panel { max-width: 96vw; max-height: 92vh; }
   .ctxmenu button { padding: 10px 12px; }
 }
-@media (pointer: coarse) {
-  input[type=range] { height: 28px; }
-  .rline .racts { display: inline; }
-  /* Fingers, not a mouse pointer: tap targets of at least about 36 px */
-  button, select { min-height: 36px; }
-  .chip { min-height: 32px !important; padding: 4px 10px; }
-  .row.clickable, .logrow.clickable, [data-c], [data-sys] { padding-top: 7px; padding-bottom: 7px; }
-  .langbtn { min-height: 32px; min-width: 32px; }
-  .ctxmenu button { padding: 10px 12px; }
-}
+/* Fingers (pointer: coarse): touch.css, loaded last */
 .langbtn { position: fixed; left: 8px; bottom: 8px; z-index: 80; font-size: 0.8333rem; padding: 2px 6px; opacity: 0.7; }
 @media (hover: hover) { .langbtn:hover { opacity: 1; } }
 /* In a match language and theme live in the ⚙ menu: no floating buttons over the console */
@@ -311,7 +303,6 @@ body.hit::after { content: ''; position: fixed; inset: 0; z-index: 90; pointer-e
 /* Station switch: a short CRT power-on */
 .station > * { animation: poweron 0.28s ease-out; }
 @keyframes poweron { from { opacity: 0; filter: brightness(2.2) blur(1px); transform: scaleY(0.96); } to { opacity: 1; filter: none; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .station > *, body.hit .game { animation: none !important; } }
 
 /* Lobby: mission cards, ranks, chat */
 .mcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
@@ -383,7 +374,6 @@ button, a, label, select, input, textarea, summary, [role=button], .clickable, .
 /* × in a fixed square that never shrinks: squeezed by the title it overflowed into an ellipsis ("×…") */
 .hitcam .hd button { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 22px;
   padding: 0; min-height: 0 !important; line-height: 1; letter-spacing: 0; overflow: visible; text-overflow: clip; font-size: 14px; pointer-events: auto; }
-@media (pointer: coarse) { .hitcam .hd button { width: 36px; height: 32px; font-size: 16px; } }
 .hitcam canvas { display: block; width: 100%; height: 220px; border-radius: 2px; background: #050b0a; }
 /* Wide screens: smaller, at the foot of the side column over the older reports of the log, so the
    chart's legend, scale and labels at its lower left stay readable (the side tabs stay clear above) */

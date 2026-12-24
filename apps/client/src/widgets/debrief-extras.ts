@@ -4,14 +4,15 @@ import { lang } from '../i18n/index.js';
 
 const L = (de: string, en: string) => (lang === 'en' ? en : de);
 
-/** Event markers above the replay slider: sunk red, shots amber, arrivals blue. Click jumps there. */
+/** Event markers above the replay slider: sunk red and tall, shots amber and thin, arrivals blue and square. Click jumps there. */
 export function timelineMarkers(d: Debrief): string {
   const col = { sunk: 'var(--red)', shot: 'var(--amber)', arrived: 'var(--blue)' } as const;
-  return `<div class="tl">${d.events.map((e, i) => `<i data-ev="${i}" title="${e.kind}" style="left:${(100 * e.t) / Math.max(1, d.duration)}%;background:${col[e.kind]};height:${e.kind === 'sunk' ? 12 : 7}px"></i>`).join('')}</div>`;
+  const name = { sunk: 'Schiff versenkt', shot: 'Schuss', arrived: 'Schiff am Ziel' } as const;
+  return `<div class="tl">${d.events.map((e, i) => `<i data-ev="${i}" class="tl-${e.kind}" title="${name[e.kind]}" style="left:${(100 * e.t) / Math.max(1, d.duration)}%;background:${col[e.kind]};height:${e.kind === 'sunk' ? 12 : e.kind === 'arrived' ? 5 : 7}px"></i>`).join('')}</div>`;
 }
 
-/** Concrete lessons for the player from their own numbers. */
-export function debriefTips(st: PlayerStats | undefined): string {
+/** Concrete lessons for the player from their own numbers. `tight`: the boats were not allowed to fire ("Fühlung halten"). */
+export function debriefTips(st: PlayerStats | undefined, tight = false): string {
   if (!st) return '';
   const sub = st.cls === 'ssk' || st.cls === 'ssn' || st.cls === 'ssc' || st.cls === 'ssa';
   const tips: { good: boolean; text: string }[] = [];
@@ -19,8 +20,8 @@ export function debriefTips(st: PlayerStats | undefined): string {
   if (st.firstContactS === undefined) tips.push({ good: false, text: L('Kein eigener Kontakt: langsamer fahren (das Eigengeräusch überdeckt alles) und das Schleppsonar nutzen.', 'No contact of your own: go slower (self noise masks everything) and use the towed array.') });
   else if (st.firstContactS > 900) tips.push({ good: false, text: L(`Erster Kontakt erst nach ${Math.round(st.firstContactS / 60)} min: früher in Richtung der Lagemeldung laufen, dann langsam horchen.`, `First contact only after ${Math.round(st.firstContactS / 60)} min: head for the reported position earlier, then listen slowly.`) });
   if (sub) {
-    if (st.shots === 0) tips.push({ good: false, text: L('Kein Torpedo abgefeuert: nach dem ersten Kurswechsel reicht oft schon eine Güte von 60 %.', 'No torpedo fired: after the first turn a quality of 60 % is often enough.') });
-    else if (st.kills === 0) tips.push({ good: false, text: L(`${st.shots} Schuss ohne Treffer: die TMA-Güte abwarten, auf 30 kn schießen (Suchkopf hört weiter) und den Suchkopf näher am Ziel einschalten.`, `${st.shots} shot(s) without a hit: wait for TMA quality, fire at 30 kn (the seeker hears further) and enable the seeker closer to the target.`) });
+    if (st.shots === 0 && !(tight && st.team === 'east')) tips.push({ good: false, text: L('Kein Torpedo abgefeuert: nach dem ersten Kurswechsel reicht oft schon eine Güte von 60 %.', 'No torpedo fired: after the first turn a quality of 60 % is often enough.') });
+    else if (st.shots > 0 && st.kills === 0) tips.push({ good: false, text: L(`${st.shots} Schuss ohne Treffer: die TMA-Güte abwarten, auf 30 kn schießen (Suchkopf hört weiter) und den Suchkopf näher am Ziel einschalten.`, `${st.shots} shot(s) without a hit: wait for TMA quality, fire at 30 kn (the seeker hears further) and enable the seeker closer to the target.`) });
     if (!st.survived) tips.push({ good: false, text: L('Boot verloren: nach jedem Schuss tief und schnell ablaufen, Täuschkörper werfen und den toten Winkel achtern regelmäßig freischauen.', 'Boat lost: after every shot clear out deep and fast, launch decoys and clear your baffles regularly.') });
   } else {
     if (st.buoys === 0) tips.push({ good: false, text: L('Keine Sonarbojen geworfen: Bojen voraus des Konvois finden leise U-Boote, bevor sie schießen.', 'No sonobuoys dropped: buoys ahead of the convoy find quiet submarines before they shoot.') });

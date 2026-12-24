@@ -16,6 +16,7 @@ import { fillBox } from '../../widgets/fill.js';
 import { keycap } from '../../widgets/keys.js';
 import { minePanel } from '../../widgets/mine-panel.js';
 import { panelTabs, tabRow } from '../../widgets/panel-tabs.js';
+import { touchText } from '../../widgets/input-kind.js';
 
 /** Knots with one decimal comma, no unit ("6,5"). */
 const kn1 = (v: number) => v.toFixed(1).replace('.', ',');
@@ -35,7 +36,7 @@ export function centralStation(): Station {
       <div class="c-air" id="c-air" hidden><span class="red blink" id="c-air-txt"></span><button data-crash class="warn" title="Alarmtauchen: Mast und Schnorchel ein, tief und schnell weg">ALARMTAUCHEN${keycap('crashDive')}</button></div>
       <div class="panel grow"><div class="hd"><span>Zentrale · Koppeltisch</span><span id="c-alarm" class="red"></span></div>
         <div class="fill" id="plot-box"><canvas id="plot"></canvas></div>
-        <div class="hint">KLICK WÄHLT · RECHTSKLICK = KURS</div>
+        <div class="hint">${touchText('KLICK WÄHLT · RECHTSKLICK = KURS')}</div>
       </div>
       <div class="panel zc-prof"><div class="hd"><span>Tiefenprofil</span><span id="dd" class="dim"></span></div>
         <div class="fill" id="prof-box"><canvas id="prof"></canvas></div>
@@ -90,7 +91,7 @@ export function centralStation(): Station {
     const v = b.dataset.depth!;
     const layer = s.env.layerDepth;
     if ((v === 'layer-' || v === 'layer+') && layer === undefined) {
-      store.lastError = s.env.noLayer ? 'Hier keine Sprungschicht: das Wasser ist bis zum Grund durchmischt' : 'Sprungschicht unbekannt: einmal tief durchtauchen, um sie zu messen';
+      store.refuse(s.env.noLayer ? 'Hier keine Sprungschicht: das Wasser ist bis zum Grund durchmischt' : 'Sprungschicht unbekannt: einmal tief durchtauchen, um sie zu messen');
       return;
     }
     const depth = depthOf(v, layer, ownDepthLimit(s.own));

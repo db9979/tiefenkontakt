@@ -43,6 +43,16 @@ function labelButton(b: HTMLButtonElement): void {
   if (b.title && !/[A-Za-zÄÖÜäöü0-9]{2}/.test(text)) b.setAttribute('aria-label', b.title);
 }
 
+let fieldIds = 0;
+/** A select or input without a name of its own takes the caption of its row ("KI-STUFE" beside the list). */
+function labelField(f: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement): void {
+  if (f.labels?.length || f.hasAttribute('aria-label') || f.hasAttribute('aria-labelledby')) return;
+  const cap = f.closest('.row, .menu-row')?.firstElementChild;
+  if (!cap || cap.contains(f) || !cap.textContent?.trim()) return;
+  cap.id ||= `fld-${++fieldIds}`;
+  f.setAttribute('aria-labelledby', cap.id);
+}
+
 function labelCanvas(c: HTMLCanvasElement): void {
   if (c.hasAttribute('role')) return;
   c.setAttribute('role', 'img');
@@ -76,6 +86,7 @@ function labelOne(el: Element): void {
     labelButton(el);
     if (el.parentElement?.matches('#tabs, #side-tabs')) labelTab(el);
   } else if (el instanceof HTMLCanvasElement) labelCanvas(el);
+  else if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) labelField(el);
   if (el.matches('#tabs, #side-tabs')) el.setAttribute('role', 'tablist');
   if (el.matches(CLICKABLE)) labelClickable(el);
   if (el.matches('.overlay')) labelOverlay(el);
@@ -85,6 +96,7 @@ function labelOne(el: Element): void {
 function label(root: Element): void {
   labelOne(root);
   for (const b of root.querySelectorAll<HTMLButtonElement>('button:not([aria-label])')) labelButton(b);
+  for (const f of root.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input, select, textarea')) labelField(f);
   for (const c of root.querySelectorAll<HTMLCanvasElement>('canvas:not([role])')) labelCanvas(c);
   for (const t of root.querySelectorAll<HTMLElement>('#tabs, #side-tabs')) {
     t.setAttribute('role', 'tablist');
