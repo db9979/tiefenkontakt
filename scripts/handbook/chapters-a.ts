@@ -85,6 +85,11 @@ Ein Ping oder Radar aus schon bekannter Richtung hält ihn nicht noch einmal an.
 dort ein gelbes <b>×6</b>, danach kurz der Grund, warum er gestoppt hat. Im Mehrspieler ist der Knopf eine Abstimmung: Es geht erst los, wenn alle
 Spieler beider Seiten an Bord eines schwimmenden Schiffs, auch die Besatzungen, zugestimmt haben. Hat jemand der eigenen Seite frischen Feindkontakt (aus der letzten Minute),
 ist die Abstimmung für sie gesperrt und ihre Stimmen verfallen; von der anderen Seite sieht man nur, dass Stimmen fehlen. Nach jedem Halt wird neu abgestimmt.</p>
+<h2>Gemeinsame Lagekarte an Bord</h2>
+<p>Fahren mehrere Menschen auf einem Schiff, führen sie ein gemeinsames <b>Lagebuch</b>. Sehrohrentfernungen (nach „Entf. übernehmen“), TMA-Lösungen und
+Zeichnungen erscheinen bei allen an Bord auf jeder Karte, mit Uhrzeit und Rufnamen und zehn Minuten lang. In der Liste „Lagebuch“ in der Kartenecke holt
+<b>„Übernehmen“</b> einen Wert in die eigene Rechnung; ohne diesen Klick ändert sich nichts. Jeder steht für seine Zahlen ein: Das Buch zeigt, was eingetragen wurde, nicht,
+ob es stimmt. Andere Schiffe sehen es nicht.</p>
 <h2>Pause</h2>
 <p>Wer allein gegen die KI spielt, hält mit <b>„⏸ Pause“</b> neben dem Zeitraffer die Uhr an. Karte, Lösungen und Befehle gehen weiter, die See steht still.
 Kommt jemand dazu, läuft die Uhr wieder.</p>

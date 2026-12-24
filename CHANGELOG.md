@@ -12,6 +12,9 @@ Abschnitt dieser Datei und das Docker-Image `ghcr.io/db9979/tiefenkontakt:X.Y.Z`
 - **Später einsteigen:** laufende Partien zeigen „Einsteigen“, solange die KI auf der Seite ein Schiff führt; der
   Einladungslink gilt auch nach dem Start. Wer zugeschaut hat, kann nicht mehr einsteigen. Versenkte Spieler können
   auch auf KI-Schiffe der eigenen Seite gehen.
+- **Gemeinsame Lagekarte an Bord:** Sehrohrentfernungen, TMA-Lösungen und Zeichnungen der Besatzung erscheinen mit Uhrzeit
+  und Rufnamen auf allen Karten des Schiffs; „Übernehmen“ holt sie in die eigene Rechnung. Zeichnungen gelten jetzt an
+  allen Stationen.
 - **Pause** für Partien allein gegen die KI, **Revanche** mit denselben oder getauschten Seiten für alle Mitspieler.
 - **KI-Stufe LEICHT · NORMAL · VETERAN** in der Lobby (Hauptseite) und im Schnellstart: LEICHT feuert später und
   ungenauer, weicht träger aus und verzichtet auf Kielwasser-Torpedos, Hubschrauber und Seefernaufklärer; VETERAN
