@@ -2,8 +2,8 @@
  * Bot vs bot arena: plays full matches headless with AI on both sides and prints outcomes.
  * Usage: npx tsx scripts/bot-arena.ts [games] [skill]
  * ARENA_LEVEL=leicht|normal|veteran [ARENA_LEVEL_SIDE=subs|escorts]: the AI level, for one role against NORMAL.
- * ARENA_SOLO=west|east: the line-up of a real solo game (match.ts botSlots): one frigate against SSK + SSN
- * (west), one boat against the single AI frigate (east; more boats: ARENA_EAST=ssk,ssn).
+ * ARENA_SOLO=west|east: one frigate against SSK + SSN (west), one boat against one frigate (east): solo games
+ * before the AI filled up both sides. The default (two against two) is the line-up of a solo game now (helm.ts fillSlots).
  * ARENA_WEST=ffg,ffg ARENA_EAST=ssk,ssn: the classes of a side, over every preset.
  * The match logic lives in apps/server/src/arena.ts (also used by the in-game replay series).
  */

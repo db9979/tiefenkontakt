@@ -42,7 +42,8 @@ Tageszeit und <b>Einsatzdauer</b> in echten Minuten; Seegebiet, Jahreszeit, Wett
 <b>„Erweitert“</b>. Der <b>Zeitraffer</b> (Echtzeit, 2× oder 3×, voreingestellt Echtzeit) ändert nur, wie viel Zeit auf See vergeht: 40 Minuten bei 3× sind
 120 Minuten auf See, der Weg des Konvois ist entsprechend länger. Die Uhr zeigt die Seezeit und dahinter die echte Restzeit.</li>
 <li><b>Team und Klasse</b> wählen. Beim Teamkameraden „Mitfahren“ macht euch zur gemeinsamen Besatzung eines Schiffs, jeder an einer Station.</li>
-<li><b>Bereit</b> melden. Hat eine Seite keinen einzigen menschlichen Spieler, besetzt sie die KI (Ostpakt: ein Diesel- und ein Atom-U-Boot, Westbund: eine Fregatte F-12, im Duell ein Atom-U-Boot). Sobald ein Mensch auf einer Seite mitspielt, bleiben ihre freien Plätze leer.</li>
+<li><b>Bereit</b> melden. Steht unter „Erweitert“ <b>„KI füllt auf“</b> auf JA, sorgt die KI für gleich viele Schiffe auf beiden Seiten, mindestens zwei
+(im Duell eins): Fregatten F-12 beim Westbund, Diesel- und Atom-U-Boote im Wechsel beim Ostpakt. Besatzungen zählen dabei nicht mit, nur Schiffe.</li>
 <li>Vor dem Auslaufen erscheint die <b>Einsatzbesprechung</b> mit Auftrag, Lagebild, Aufklärung über den gegnerischen Kommandanten und den ersten Schritten.</li>
 </ol>
 ${shot('ui-lobby.jpg', 'Bild 1 · Lobby: Teams, Klassenwahl und Missionen mit Kartenvorschau.')}
@@ -84,11 +85,22 @@ Ein Ping oder Radar aus schon bekannter Richtung hält ihn nicht noch einmal an.
 dort ein gelbes <b>×6</b>, danach kurz der Grund, warum er gestoppt hat. Im Mehrspieler ist der Knopf eine Abstimmung: Es geht erst los, wenn alle
 Spieler beider Seiten an Bord eines schwimmenden Schiffs, auch die Besatzungen, zugestimmt haben. Hat jemand der eigenen Seite frischen Feindkontakt (aus der letzten Minute),
 ist die Abstimmung für sie gesperrt und ihre Stimmen verfallen; von der anderen Seite sieht man nur, dass Stimmen fehlen. Nach jedem Halt wird neu abgestimmt.</p>
+<h2>Pause</h2>
+<p>Wer allein gegen die KI spielt, hält mit <b>„⏸ Pause“</b> neben dem Zeitraffer die Uhr an. Karte, Lösungen und Befehle gehen weiter, die See steht still.
+Kommt jemand dazu, läuft die Uhr wieder.</p>
+<h2>Später einsteigen, früher gehen</h2>
+<p>Die KI führt ein Schiff genau dann, wenn kein Mensch an Bord ist. Verlässt ein Kapitän die Partie, übernimmt sie sofort; reißt nur die Verbindung ab,
+nach einer Minute. Kommt er zurück, hat er sein Schiff wieder. In der Liste der offenen Partien steht bei laufenden Partien <b>„Einsteigen“</b>, solange die KI
+auf dieser Seite ein Schiff führt: Der Neue übernimmt es mit allen Kontakten, für ihn zählt die Partie nicht zur Wertung. Auch der Einladungslink gilt nach dem Start weiter.
+Wer schon zugeschaut hat, kann nicht mehr einsteigen.</p>
 <h2>Versenkt – und nun?</h2>
-<p>Geht das eigene Schiff unter, bleibt man trotzdem dabei: <b>„Mitfahren bei …“</b> bringt einen als Besatzung an Bord eines Teamkameraden (die eigene
+<p>Geht das eigene Schiff unter, bleibt man trotzdem dabei: <b>„Mitfahren bei …“</b> bringt einen an Bord eines anderen Schiffs der eigenen Seite, auch eines KI-Schiffs (die eigene
 Wertung bleibt erhalten), <b>„Zuschauen (verzögert)“</b> zeigt die wahre Lage mit vier Minuten Verzögerung, damit niemand seinem Team helfen kann, und
 <b>„Nachbesprechung jetzt“</b> zeigt die Auswertung bis zu diesem Zeitpunkt (ebenfalls verzögert) und verlässt die Partie.
 Die Reihenfolge zählt: Wer zugeschaut oder die vorzeitige Nachbesprechung gesehen hat, kennt die wahre Lage und kann danach bei niemandem mehr mitfahren.</p>
+<h2>Revanche</h2>
+<p>Unter der Nachbesprechung stehen <b>„Revanche“</b> (dieselbe Lage noch einmal) und <b>„Revanche · Seiten getauscht“</b>. Wer zuerst drückt, eröffnet die neue
+Partie und entscheidet über die Seiten; die anderen kommen mit „Revanche annehmen“ dazu.</p>
 <h2>Bedienung mit der Maus</h2>
 <table class="grid">
 <tr><td>Karte</td><td>Ziehen verschiebt, Rad zoomt, Linksklick wählt einen Kontakt. <b>Rechtsklick</b> öffnet Aktionen: Kurs hierher, Torpedo hierher, Rakete, Boje, Hubschrauber, TMA.</td></tr>

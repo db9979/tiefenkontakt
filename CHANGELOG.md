@@ -6,6 +6,13 @@ Abschnitt dieser Datei und das Docker-Image `ghcr.io/db9979/tiefenkontakt:X.Y.Z`
 ## [Unreleased]
 
 ### Neu
+- **KI füllt beide Seiten auf:** gleich viele Schiffe, mindestens zwei je Seite (im Duell eins), auch wenn Menschen
+  mitspielen. Allein gegen die KI hat man damit einen KI-Kameraden. Die Kampagne bleibt, wie sie war.
+- **KI übernimmt verlassene Schiffe** (nach einer abgerissenen Verbindung nach einer Minute) und gibt sie zurück.
+- **Später einsteigen:** laufende Partien zeigen „Einsteigen“, solange die KI auf der Seite ein Schiff führt; der
+  Einladungslink gilt auch nach dem Start. Wer zugeschaut hat, kann nicht mehr einsteigen. Versenkte Spieler können
+  auch auf KI-Schiffe der eigenen Seite gehen.
+- **Pause** für Partien allein gegen die KI, **Revanche** mit denselben oder getauschten Seiten für alle Mitspieler.
 - **KI-Stufe LEICHT · NORMAL · VETERAN** in der Lobby (Hauptseite) und im Schnellstart: LEICHT feuert später und
   ungenauer, weicht träger aus und verzichtet auf Kielwasser-Torpedos, Hubschrauber und Seefernaufklärer; VETERAN
   schießt früher und mit Fächern, legt einen zweiten Täuschkörper, bleibt länger leise und variiert seine Muster.
@@ -21,6 +28,13 @@ Abschnitt dieser Datei und das Docker-Image `ghcr.io/db9979/tiefenkontakt:X.Y.Z`
   Lobby und Spiel kommen im Hintergrund nach, englische Texte nur bei englischer Sprache.
 - **Grafikstufe „Niedrig“** spart mehr: ohne Kantenglättung, 0,8-fache Auflösung, einfachere See- und Himmelsshader;
   „Auto“ wirkt sofort.
+
+### Behoben
+- Nach einem Klick auf einen Schieberegler (Tiefe, TMA) reagierten die Tasten nicht mehr, auch nicht Alarmtauchen und
+  Täuschkörper.
+- Radarechos verblassen jetzt ganz; der Sandkasten-Kasten schob den Spielschirm zur Seite; abgeschnittene Texte bei
+  1024 Pixeln Breite (Batterie, Fahrt, Jäger, Kontaktknöpfe) sind vollständig.
+- KI-U-Boote begrenzen die Laufstrecke ihrer Torpedos, wenn hinter dem Ziel neutrale Schiffe bekannt sind.
 
 ### Sicherheit
 - Eine fehlerhafte Anfrage, ein defektes Cookie oder ein kaputtes WebSocket-Paket beendete den Server für alle. Fehler
