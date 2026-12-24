@@ -92,8 +92,6 @@ const lastLimit = new WeakMap<Ship, number>();
 const valveSaid = new WeakMap<Ship, number>();
 const lastHp = new WeakMap<Ship, number>();
 const lastKnuckle = new WeakMap<Ship, number>();
-/** Last alarm that called battle stations (only when the crew called them itself). */
-const autoBattle = new WeakMap<Ship, number>();
 /** Noise from the crew's work: tubes being reloaded, trim pumps running, crash dive under way. */
 const work = new WeakMap<Ship, { reloading: number; pumping: boolean; crashing: boolean }>();
 
@@ -120,8 +118,8 @@ function reactToEvents(w: World): void {
         if (!c.battle) {
           c.battle = true;
           say(w, s, 'battle', 'GEFECHTSSTATIONEN · ALARM');
-          autoBattle.set(s, w.time);
-        } else if (autoBattle.has(s)) autoBattle.set(s, w.time);
+          c.alarmAt = w.time;
+        } else if (c.alarmAt !== undefined) c.alarmAt = w.time;
       }
       continue;
     }
@@ -140,9 +138,8 @@ function reactToEvents(w: World): void {
 function stepCrew(w: World, s: Ship, dt: number): void {
   const c = crewOf(s);
   // Battle stations the crew called on an alarm end when it has been quiet for a while
-  const since = autoBattle.get(s);
-  if (since !== undefined && (!c.battle || w.time - since > BATTLE_HOLD_S)) {
-    autoBattle.delete(s);
+  if (c.alarmAt !== undefined && (!c.battle || w.time - c.alarmAt > BATTLE_HOLD_S)) {
+    c.alarmAt = undefined;
     if (c.battle) {
       c.battle = false;
       say(w, s, 'battle', 'GEFECHTSSTATIONEN AUFGEHOBEN');
