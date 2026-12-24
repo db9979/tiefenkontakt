@@ -20,6 +20,8 @@ import {
   type Season,
   CLASSES,
   depthAt,
+  shoalAhead,
+  waterNeeded,
   initWeather,
   initMet,
   type SeabedKind,
@@ -345,6 +347,11 @@ export function buildScenario(slots: PlayerSlot[], settings: ScenarioSettings, s
       s.depth = s.order.depth = Math.max(18, Math.min(s.depth, bottom - 30));
     }
   }
+  // A player must not start steaming at a shoal (AI crews turn away on their own): nearest heading with clear water
+  for (const p of [...west, ...east]) {
+    const s = p.bot ? undefined : ships.find((x) => x.playerId === p.playerId);
+    if (s) clearStart(w, s);
+  }
   // Diesel boats come off a patrol: the battery is part-charged (40–70 %, easy matches at least 60 %), drawn from the world's dice
   for (const s of ships) {
     const cap = CLASSES[s.cls].battery?.capacityKnH;
@@ -367,6 +374,31 @@ export function buildScenario(slots: PlayerSlot[], settings: ScenarioSettings, s
 export function terrainSeed(seed: number): number {
   const h = Math.imul(seed ^ (seed >>> 15), 2654435761) >>> 0;
   return ((h ^ (h >>> 16)) >>> 0) & 0xff;
+}
+
+/** Clear water ahead of a player at the start (m). */
+const START_CLEAR = 3000;
+
+/** Turns a ship to the heading nearest to her own with clear water ahead; from a hole in the shallows she moves to the nearest place that has one. */
+export function clearStart(w: World, s: Ship): void {
+  const need = waterNeeded(s);
+  const from = s.pos;
+  for (let r = 0; r <= 6000; r += 300) {
+    const n = r === 0 ? 1 : 16;
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      const pos = { x: from.x + Math.cos(a) * r, y: from.y + Math.sin(a) * r };
+      if (w.env.seabed && depthAt(w.env.seabed, pos.x, pos.y) < need) continue;
+      for (let off = 0; off <= 180; off += 10) for (const side of [1, -1]) {
+        const h = (s.heading + side * off + 360) % 360;
+        // Fine steps close by (narrow banks), coarse ones farther out
+        if (shoalAhead(w, pos, h, need, 1200) !== Infinity || shoalAhead(w, pos, h, need, START_CLEAR) !== Infinity) continue;
+        s.pos = pos;
+        s.heading = s.order.heading = h;
+        return;
+      }
+    }
+  }
 }
 
 /** The nearest point to `p` (searched in rings out to 12 km) with at least `need` metres of water. */

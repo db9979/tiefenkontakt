@@ -63,6 +63,7 @@ Abschnitt dieser Datei und das Docker-Image `ghcr.io/db9979/tiefenkontakt:X.Y.Z`
 - KI-Geleit prüft vor jedem Schuss, ob neutrale Schiffe in der Nähe sind. U-Boote halten Abstand zum Grund und zum
   eigenen Rudel. Den Konvoi kennt die KI nur mit dem Fehler der Luftaufklärung.
 - Startlinien im Schelfmeer und im Hafen neu abgestimmt.
+- Vor der Küste beginnt eine Partie nicht mehr mit Kurs auf eine Untiefe: Spieler starten mit freiem Wasser voraus.
 
 ### Bedienung und Anzeige
 - Zweite Partie im selben Fenster: Der Ton ist nicht mehr übersteuert, und nichts bleibt von der vorigen Partie stehen.
