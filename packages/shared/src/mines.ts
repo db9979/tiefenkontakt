@@ -8,7 +8,7 @@ import type { World } from './world.js';
 
 /**
  * Naval influence mines, laid by submarines through their torpedo tubes. Shallow water
- * only: on the seabed down to 60 m, moored at a set depth down to 300 m. A ship whose
+ * only: on the seabed down to 40 m, moored at a set depth down to 300 m. A ship whose
  * magnetic/acoustic signature comes within the trigger radius sets it off — any ship,
  * own side, neutral and convoy alike. Escorts find them with the high-frequency
  * mine-avoidance mode of their active sonar at short range, ahead of the bow; known
@@ -38,8 +38,11 @@ export interface MineState {
 
 export const MINE_MIN_WATER = 25;
 export const MINE_MAX_WATER = 300;
-/** Down to this water depth a mine lies on the seabed; deeper it is moored at MOORED_DEPTH. */
-export const MINE_BOTTOM_MAX = 60;
+/**
+ * Down to this water depth a mine lies on the seabed; deeper it is moored at MOORED_DEPTH. A corvette's
+ * influence reaches 42 m, a frigate's 49 m (triggerRadius): from deeper water a bottom mine would never fire under them.
+ */
+export const MINE_BOTTOM_MAX = 40;
 export const MOORED_DEPTH = 10;
 export const MINE_ARM_S = 180;
 export const MINE_LAY_MAX_KN = 8;
