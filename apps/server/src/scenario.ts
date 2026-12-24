@@ -209,7 +209,7 @@ const SHORT_GEOMETRY: Partial<Record<MissionId, { subFrac?: number; spread?: num
   // Shallow water and reverberation hurt the boats: the first waits 2.4 km off the route and a
   // little earlier along it (with the paced AI attack, arena seeds 3/17/42/77: 0.45 and 3.6 km
   // escorts 14:2, 0.4 and 2.4 km 9:7; before the pacing, 3.6 km 35:37 at 1000/5000/11000)
-  schelf: { subFrac: 0.4, spread: 0.2 },
+  schelf: { subFrac: 0.33, spread: 0.2 },
   // The narrows favour their defender: the boat waits further up the fjord, 3 km off the deep
   // channel, so it has less time under the convoy (0.65/1.5 km: escorts 16:32 at 1000/5000)
   fjord: { subFrac: 0.8, spread: 1.2 },
@@ -220,7 +220,7 @@ const SHORT_GEOMETRY: Partial<Record<MissionId, { subFrac?: number; spread?: num
   // After realism round 5: 10.25 km 24:48 (seeds 3/17/42 × 24), 10.5 km 24:48, 10.75 km 33:39
   // Screen stations off the land (escorts no longer strand): 10.75 km 24:8, 10.5 km 32:16,
   // 10.25 km 13:19 (harbour only, seeds 3/17/42/77(/5/9) × 8)
-  hafen: { harbourSubY: 10_500 },
+  hafen: { harbourSubY: 10_150 },
   meerenge: { straitStartY: 4800, straitExitY: 11_500 },
 };
 
