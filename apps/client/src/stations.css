@@ -73,7 +73,7 @@ html[data-theme='light'] button.primary.st-busy[data-bst]::after { background: #
 .tile .tl { font-size: var(--fs-cap); color: var(--dim); letter-spacing: 0.08em; }
 .tile > b { font-size: var(--fs-read); font-weight: 600; color: var(--g2); white-space: nowrap; }
 .tile > b.amber { color: var(--amber); } .tile > b.red { color: var(--red); }
-.tile > span:last-child { font-size: var(--fs-cap); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile > span:last-child { font-size: var(--fs-cap); line-height: 1.25; overflow: hidden; }
 .cmdgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: var(--sp2); }
 
 /* Fire control: the tube bank, one cell per tube with its reload as a fill */

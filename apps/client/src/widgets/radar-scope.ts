@@ -59,6 +59,8 @@ export class RadarScope {
 
   /** Theme the phosphor was last cleared in: a switch starts the tube afresh in the new ink. */
   private inkedLight = isInkLight();
+  /** Fading not drawn yet (alpha). */
+  private fade = 0;
   private clearPhos(): void {
     this.inkedLight = isInkLight();
     this.pc.fillStyle = '#020605';
@@ -72,8 +74,13 @@ export class RadarScope {
     pc.save();
     pc.beginPath(); pc.arc(C, C, R, 0, TAU); pc.clip();
     // Persistence: a full revolution fades the picture to a faint afterglow
-    pc.fillStyle = `rgba(2,6,5,${Math.min(0.5, dt * (rpm / 60) * 2.2)})`;
-    pc.fillRect(0, 0, S, S);
+    // (in steps of a tenth: smaller ones round to nothing in 8 bits and old echoes would stay for good)
+    this.fade += dt * (rpm / 60) * 2.2;
+    if (this.fade >= 0.1) {
+      pc.fillStyle = `rgba(2,6,5,${Math.min(0.5, this.fade)})`;
+      pc.fillRect(0, 0, S, S);
+      this.fade = 0;
+    }
     const on = opts.on ?? !!s?.own.radarOn;
     this.live = on;
     const antenna = opts.antennaM ?? 20;

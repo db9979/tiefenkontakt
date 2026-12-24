@@ -72,7 +72,8 @@ const HELM_CSS = `<style>
 .hm-tile .l{color:var(--dim);font-size:var(--fs-cap);letter-spacing:0.06em}
 .hm-tile .v{font-size:var(--fs-read);color:var(--c-data);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hm-tile .v small{font-size:var(--fs-cap);color:var(--dim)}
-.hm-tile .o{font-size:var(--fs-cap);color:var(--c-attn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.2em}
+.hm-tile .o{font-size:var(--fs-cap);color:var(--c-attn);line-height:1.2;overflow:hidden;min-height:1.2em}
+.hm-tile .o>span{white-space:nowrap}
 .hm-rud{position:relative;height:6px;margin:3px 0 2px;background:var(--track);border-radius:1px}
 .hm-rud b{position:absolute;left:50%;top:-1px;bottom:-1px;width:1px;background:var(--dim)}
 .hm-rud i{position:absolute;top:-2px;bottom:-2px;width:2px;margin-left:-1px;background:var(--c-data)}

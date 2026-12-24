@@ -1,6 +1,6 @@
 import { PERISCOPE_DEPTH, KN, MAST_MAX_KN, distance, fireSalvo, headingVec, wrap360, type ContactTrack, type Ship, type World } from '@tk/shared';
 import { HARBOUR_ANCHORAGE } from '../scenario.js';
-import { runTraffic, shotFouled } from './clearance.js';
+import { neutralsKnown, runLimit, runTraffic, shotFouled } from './clearance.js';
 import { SKILL, isNeutral, traceShot, voted, type BotMemory, type BotSkill } from './common.js';
 import { SHOT_COOLDOWN } from './pacing.js';
 import { PEEK_LOOK_S } from './sub.js';
@@ -81,6 +81,8 @@ export function harbourRun(w: World, m: BotMemory, s: Ship, threatNear: boolean,
   const brg = seen?.bearing ?? toAnch;
   const shot = fireSalvo(w, s, { heading: brg, enableAfter: Math.max(600, r * 0.7), mode: 'passive', searchDepth: 8, speedKn: 30 }, Math.max(harbourFan, salvo), 4);
   if (typeof shot !== 'string' && shot.length) {
+    const limit = runLimit(neutralsKnown(w, m, s), s.pos, brg, r);
+    for (const t of shot) if (limit < Infinity) t.runLimit = limit;
     traceShot({ t: now, shooter: s.id, team: s.team, weapon: 'torpedo', basis: 'harbour', mode: 'passive', range: r, held: seen ? now - seen.firstSeen : undefined });
     m.lastShot = now;
     m.peekUp = undefined;

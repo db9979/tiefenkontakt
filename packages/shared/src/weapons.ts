@@ -33,6 +33,8 @@ export interface Torpedo extends WireState, WakeSeeker {
   mode: SeekerMode;
   run: number; // m travelled
   maxRun: number;
+  /** Run limit set before launch: it shuts down there (AI boats with neutrals beyond the target). */
+  runLimit?: number;
   /** Course ordered over the wire, until the torpedo has turned onto it (its seeker waits meanwhile). */
   course?: number;
   homingOn?: string; // target or decoy id
@@ -644,7 +646,7 @@ function stepTorpedo(w: World, t: Torpedo, dt: number): boolean {
       w.events.push({ kind: 'torpedo_alert', time: w.time, shipId: s.id, bearing: bearing(s.pos, t.pos) });
     }
   }
-  return t.run < t.maxRun;
+  return t.run < Math.min(t.maxRun, t.runLimit ?? Infinity);
 }
 
 /** Whether a ship's own sonar can hear the torpedo (hull array outside the baffles, or a settled towed array). */

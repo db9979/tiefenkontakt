@@ -162,7 +162,7 @@ export function renderContactList(el: HTMLElement, filter: (via: string) => bool
       const color = c.assigned === 'torpedo' ? 'red' : '';
       const sensors = c.sensors.map((x) => SENSOR_NAME[x]).join(', ');
       const html = `<div class="row ctable clickable ${cls}" data-c="${esc(c.label)}" title="Klicken zum Auswählen">
-        <span>${esc(c.label)}${fresh ? ' <b class="newbadge">NEU</b>' : ''}</span>
+        <span>${esc(c.label)}${fresh ? ` <b class="newbadge" title="Neuer Kontakt">${c.label.length > 4 ? 'N' : 'NEU'}</b>` : ''}</span>
         <span${brgTitle ? ` title="${esc(brgTitle)}"` : ''}>${brgText}</span>
         ${ranged ? `<span title="${esc(rangeTitle)}">${range}</span>` : ''}
         <span class="glyphs" title="${esc(sensors)}">${sensorGlyphs(c.sensors)}${cues}</span>

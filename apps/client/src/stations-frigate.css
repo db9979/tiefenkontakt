@@ -20,6 +20,7 @@ html[data-theme='light'] .st.opz .aswchip.amber { background: rgba(154, 88, 0, 0
 .helo-panel #hp-hint { white-space: normal; }
 .helo-panel #hp-hint > span { display: inline-block; white-space: nowrap; }
 .st.opz .selcard .actionbar > button { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1150px) { .st.opz .selcard .actionbar > button { padding-left: 4px; padding-right: 4px; letter-spacing: 0; } }
 
 /* Sonar: array length in the towed panel's header, one display popover for both waterfalls (F2) */
 /* The length buttons keep their full width; only the status before them gives way */

@@ -106,3 +106,22 @@ export function shotFouled(traffic: readonly Traffic[], from: Vec2, brg: number,
   const end = range + RUN_ON_M;
   return runFouled(traffic, { x: from.x + v.x * open, y: from.y + v.y * open }, { x: from.x + v.x * end, y: from.y + v.y * end }, clear);
 }
+
+/** Water a run limit leaves short of known traffic beyond the target (m), and the sector ahead it looks at (deg). */
+const LIMIT_SHORT_M = 1500;
+const LIMIT_SECTOR_DEG = 60;
+
+/**
+ * The run limit set on a torpedo before it leaves the tube (a real preset): with known neutrals
+ * somewhere beyond the target it must not run on to the end of its fuel after a miss. It always
+ * gets past the target itself. Without known traffic ahead there is no limit.
+ */
+export function runLimit(traffic: readonly Traffic[], from: Vec2, brg: number, range: number): number {
+  let limit = Infinity;
+  for (const t of traffic) {
+    const b = t.at ? (Math.atan2(t.at.x - from.x, t.at.y - from.y) * 180) / Math.PI : t.b;
+    if (Math.abs(angleDiff(b, brg)) > LIMIT_SECTOR_DEG) continue;
+    limit = Math.min(limit, t.at ? distance(from, t.at) - (t.slack ?? 0) - LIMIT_SHORT_M : 0);
+  }
+  return Math.max(limit, range + RUN_ON_M);
+}

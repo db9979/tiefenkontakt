@@ -3,6 +3,11 @@
 /* Contact list (F2): fixed widths for what has a fixed width (bearing "272°/088°", range "≈ 12,3",
    level "ALT 120 S"), the class takes the rest; PEGEL right-aligned */
 .clist .ctable { grid-template-columns: 9ch minmax(8ch, 0.5fr) 6ch 5ch minmax(0, 1fr) 8ch; gap: 5px; }
+/* Operations room on a narrow screen: the class matters more than the level (it had no room left at all) */
+@media (min-width: 701px) and (max-width: 1150px) {
+  .st.opz .clist .ctable { grid-template-columns: 9ch minmax(7ch, 0.5fr) 6ch 4ch minmax(6ch, 1fr); }
+  .st.opz .clist .ctable > span:nth-child(6) { display: none; }
+}
 .clist.norange .ctable { grid-template-columns: 9ch minmax(8ch, 0.5fr) 5ch minmax(0, 1fr) 8ch; }
 /* N3: side cue (?), ghost (!) and buoy (◆) are glyphs after the sensor letters */
 .clist .ctable .cue { font-weight: 700; margin-left: 1px; }

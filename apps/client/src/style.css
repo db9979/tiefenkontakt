@@ -448,7 +448,7 @@ a.btnlink { color: var(--g); border: 1px solid var(--line2); border-radius: 3px;
 .cbar { display: inline-block; width: 70px; height: 7px; background: #132320; vertical-align: middle; margin-left: 6px; }
 .cbar i { display: block; height: 7px; }
 /* Sandbox panel (training mode only) */
-.sandbox-panel { position: fixed; left: 8px; bottom: 8px; width: 290px; z-index: 40; font-size: 0.9167rem; }
+.sandbox-panel, body.crt .sandbox-panel { position: fixed; left: 8px; bottom: 8px; width: 290px; z-index: 40; font-size: 0.9167rem; }
 .sandbox-panel .sb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 3px 0; align-items: center; }
 .sandbox-panel .sb-grid select { grid-column: span 2; }
 .sandbox-panel .sb-grid label { display: flex; justify-content: space-between; align-items: center; gap: 4px; }

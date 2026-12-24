@@ -70,7 +70,7 @@ export function airDefPanel(): { el: HTMLElement; update(): void } {
   const el = h(`<div class="panel"><div class="hd"><span>Flugabwehr</span><span id="ad-mag"></span></div>
     <div id="ad-list"></div>
     <div class="row"><span class="dim">ZIEL</span><span id="ad-sel" class="amber">—</span></div>
-    <div style="display:flex;gap:4px;margin-top:6px"><button id="ad-fire" class="fire" style="flex:1;white-space:nowrap">Feuer</button><button id="ad-ftr" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="Abfangjäger von Land anfordern">Jäger anfordern</button></div>
+    <div style="display:flex;gap:4px;margin-top:6px"><button id="ad-fire" class="fire" style="flex:1;white-space:nowrap">Feuer</button><button id="ad-ftr" style="flex:1;min-width:0;line-height:1.2" title="Abfangjäger von Land anfordern">Jäger anfordern</button></div>
     <div id="ad-soft" style="display:flex;gap:4px;margin-top:6px"><button id="ad-chaff" style="flex:1;white-space:nowrap" title="Düppelwolke neben dem Schiff: lenkt Seezielflugkörper ab. Am besten, bevor ihr Suchkopf einschaltet (etwa 9 km vor dem Ziel)">Düppel</button><button id="ad-jam" style="flex:1;white-space:nowrap" title="Störsender: Flugkörper sehen das eigene Schiff erst ab etwa 4 km, Düppel wirken besser. Er strahlt wie ein Radar: Der Gegner kann ihn anpeilen">Störsender</button></div>
     <div id="ad-fk" style="margin-top:4px"></div>
   </div>`);

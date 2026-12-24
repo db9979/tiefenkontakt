@@ -376,7 +376,7 @@ export function fireControlStation(): Station {
       ...(salvo > 1 ? { salvo, spread: Math.max(0, Math.min(10, Number(q<HTMLInputElement>('#t-spread').value) || 0)) } : {}),
     });
   });
-  el.querySelectorAll('input').forEach((i) => i.addEventListener('keydown', (e) => e.stopPropagation()));
+  el.querySelectorAll('input:not([type=range]):not([type=checkbox])').forEach((i) => i.addEventListener('keydown', (e) => e.stopPropagation()));
   // Wires: steer the running torpedoes in small or big steps; a click on the name selects it
   onTap(q('#wires'), '[data-steer]', (b) => {
     const t = store.snap?.torpedoes.find((x) => x.id === b.dataset.steer);

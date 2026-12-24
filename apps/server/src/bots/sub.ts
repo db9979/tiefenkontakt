@@ -30,7 +30,7 @@ import {
   type ContactTrack,
 } from '@tk/shared';
 import { harbourRun } from './harbour.js';
-import { neutralsKnown, runFouled, runTraffic, shotFouled } from './clearance.js';
+import { neutralsKnown, runFouled, runLimit, runTraffic, shotFouled } from './clearance.js';
 import { considerMine } from './mines.js';
 import { PACE, SHOT_COOLDOWN, captainPace, legsRun, looked, plotFrom, subWaits } from './pacing.js';
 import { WAKE_ARM_M, WAKE_MIN_RANGE, WAKE_SHOT_KN, astern, escortKn, fastEscort, wakeAtHunter } from './wake-shot.js';
@@ -354,6 +354,10 @@ export function thinkSub(w: World, m: BotMemory, s: Ship, skill: BotSkill, pack:
     const spread = defaultSpreadDeg(range, solved ? Math.min(3, Math.max(1, (100 - solved.q) / 15)) : 2);
     const shot = fireSalvo(w, s, { heading: wrap360(aim), enableAfter, mode, searchDepth: duel ? Math.max(40, s.depth) : 15, ...plan }, salvo, spread);
     const fired = typeof shot === 'string' ? 0 : shot.length;
+    if (typeof shot !== 'string' && !wakeShot) {
+      const limit = runLimit(neutralsKnown(w, m, s), s.pos, aim, range);
+      for (const t of shot) if (limit < Infinity) t.runLimit = limit;
+    }
     if (fired) {
       traceShot({ t: now, shooter: s.id, team: s.team, weapon: 'torpedo', basis: close !== undefined ? 'close' : measured !== undefined ? 'measured' : 'tma', q: solved?.q, settled, range, held, span: spanOf(m, target.label, now), legs, mode, target: choice });
       m.lastShot = now;

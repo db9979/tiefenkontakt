@@ -66,9 +66,13 @@ export interface Station {
   dispose?(): void;
 }
 
+const SLIDER_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Enter', 'Tab']);
+
 /** Typing into a field (radio text, chat, a select, an editable note) must not steer the ship. */
-function typing(t: EventTarget | null): boolean {
+export function typing(t: EventTarget | null, key = ''): boolean {
   const el = t as HTMLElement | null;
+  // A slider or tick box takes no text: it only keeps the keys that move it
+  if (el?.tagName === 'INPUT' && /^(range|checkbox|radio|button)$/.test((el as HTMLInputElement).type)) return SLIDER_KEYS.has(key);
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
 }
 
@@ -575,7 +579,7 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
   });
 
   const onKey = (e: KeyboardEvent) => {
-    if (typing(e.target) || shortcutsOff(e)) return;
+    if (typing(e.target, e.key) || shortcutsOff(e)) return;
     const n = stationKey(e);
     if (n >= 0 && n < stations.length) return show(n);
     if (isKey(e, 'help') || e.key === '?') return help();
@@ -610,6 +614,11 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     return true;
   }
   window.addEventListener('keydown', onKey, { signal });
+  // A slider set with the mouse gives the keyboard back to the ship; reached with Tab it keeps the arrows
+  window.addEventListener('pointerup', (e) => {
+    const t = e.target as HTMLElement | null;
+    if (t instanceof HTMLInputElement && t.type === 'range') setTimeout(() => t.blur(), 0);
+  }, { signal });
   // Gamepad: same helm orders as mouse and keyboard; LB/RB cycle stations, Start ⚙, Back help
   const unPad = setPadTarget({
     orderedHeading: () => store.snap?.own.order.heading,
