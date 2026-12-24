@@ -71,7 +71,7 @@ Ein gelber Hinweis zeigt immer den nächsten sinnvollen Schritt. Die Stufe „Ei
 <tr><th>Bereich</th><th>Inhalt</th></tr>
 <tr><td>Obere Leiste</td><td>Stationen (U-Boot Tasten 1–4, Fregatte 1–5), Schiff, Tonnage-Balken (rot versenkt, blau entkommen, Strich bei 50 %), Uhrzeit, Seegang, Restzeit, <b>Zeitraffer</b>, Ton, Einstellungen, Hilfe.</td></tr>
 <tr><td>Mitte</td><td>Die gewählte Station: Horchraum, Sehrohr, Feuerleitung, Zentrale bzw. OPZ, Sonar, Waffen, Radar/ESM, Brücke. Jede Station füllt die ganze Höhe; alle zeigen dieselbe Kontaktliste (neue Kontakte oben mit gelbem NEU, der Sensor als Buchstabe, eigene und verbündete Einheiten blass unten).</td></tr>
-<tr><td>Rechts oben</td><td>Ruderstand, immer sichtbar: Kompass mit Gradskala, Sollkurs-Marke und Drehbogen (Klick setzt den Kurs), Instrumente für Kurs, Fahrt und Ruderlage, darunter der <b>Maschinentelegraf</b> als Leiste von „AK zurück“ über „Stopp“ bis „AK“ (die gemachte Stufe gefüllt, die befohlene gelb umrandet) mit −1/+1 kn, beim U-Boot Tiefe und Mast.</td></tr>
+<tr><td>Rechts oben</td><td>Ruderstand, immer sichtbar: Kompass mit Gradskala, Sollkurs-Marke und Drehbogen (Klick setzt den Kurs), Kurs zum Eintippen mit −1°/+1°, Instrumente für Kurs, Fahrt und Ruderlage, darunter der <b>Maschinentelegraf</b> als Leiste von „AK zurück“ über „Stopp“ bis „AK“ (die gemachte Stufe gefüllt, die befohlene gelb umrandet) mit −1/+1 kn, beim U-Boot Tiefe (Schieber oder Meter eintippen) und Mast.</td></tr>
 <tr><td>Rechts unten</td><td>Reiter <b>MELD · BOOT · SCHADEN · FUNK · BEFEHLE</b> mit Zählern für Neues (rot, wenn ein Alarm neu ist). Ein Treffer holt die Schadensabwehr nach vorn.</td></tr>
 </table>
 <h2>Fahrt achteraus</h2>
@@ -113,9 +113,11 @@ Ein Klick springt im Ablauf dorthin.</p>
 Partie und entscheidet über die Seiten; die anderen kommen mit „Revanche annehmen“ dazu.</p>
 <h2>Bedienung mit der Maus</h2>
 <table class="grid">
-<tr><td>Karte</td><td>Ziehen verschiebt, Rad zoomt, Linksklick wählt einen Kontakt. <b>Rechtsklick</b> öffnet Aktionen: Kurs hierher, Torpedo hierher, Rakete, Boje, Hubschrauber, TMA.</td></tr>
-<tr><td>Kompass</td><td>Klicken oder ziehen setzt den Kurs. Gelb = befohlen, blau = aktuell.</td></tr>
-<tr><td>Wasserfall, Radar</td><td>Klick auf eine Spur oder ein Echo wählt den Kontakt. Im Wasserfall stehen die Namen über der neuesten Zeile; auch eine alte Spur weiter unten führt zu dem Kontakt, der sie gezeichnet hat.</td></tr>
+<tr><td>Karte</td><td>Ziehen verschiebt, Rad zoomt, Linksklick wählt einen Kontakt. <b>Rechtsklick</b> öffnet Aktionen: Kurs hierher, Torpedo hierher, Rakete, Boje, Hubschrauber, TMA. Vor „Torpedo hierher“ fragt das Menü nach: erst der zweite Klick schießt.</td></tr>
+<tr><td>Kompass</td><td>Klicken oder ziehen setzt den Kurs. Gelb = befohlen, blau = aktuell. Genau geht es im Feld <b>Kurs</b> darunter: Zahl eintippen, Enter befiehlt sie; −1° und +1° laufen weiter, solange man sie hält.</td></tr>
+<tr><td>Sehrohr, Fernglas</td><td>Ziehen dreht und hebt, das Rad wechselt die Vergrößerung. Mit eingeschaltetem Teilbild dreht das Rad den Entfernungsmesser.</td></tr>
+<tr><td>Wasserfall</td><td>Klick auf eine Spur wählt den Kontakt. Im Wasserfall stehen die Namen über der neuesten Zeile; auch eine alte Spur weiter unten führt zu dem Kontakt, der sie gezeichnet hat. Unter „Anzeige“ wechselt ein Knopf die Zeitspanne: <b>4, 16 oder 60 Minuten</b>. Lange Spannen zeigen, was in Minuten nicht auffällt: langsames Auswandern und Zickzack-Kurse.</td></tr>
+<tr><td>Radar</td><td>Klick auf ein Echo wählt den Kontakt. <b>Ziehen</b> legt Peilstrahl und Messring aus; Peilung und Abstand stehen oben links.</td></tr>
 <tr><td>Listen</td><td>Spaltenköpfe sortieren, Filterchips grenzen ein (aktuell, ohne eigene, Sonar, ESM, Optik).</td></tr>
 </table>
 `;

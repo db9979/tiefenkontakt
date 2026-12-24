@@ -27,6 +27,9 @@ const listOf = (m: THREE.Material | THREE.Material[] | undefined): THREE.Materia
 export function ownMaterial(m: THREE.Material): THREE.Material {
   if (m.userData.own || (m as THREE.ShaderMaterial).isShaderMaterial) return m;
   const c = m.clone();
+  // clone() leaves these two behind: the copy would lose its plates and seams
+  c.onBeforeCompile = m.onBeforeCompile;
+  c.customProgramCacheKey = m.customProgramCacheKey;
   c.userData.own = true;
   return c;
 }

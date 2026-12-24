@@ -64,7 +64,9 @@
 .sub-fc .tma-sl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp3); margin: var(--sp2) 0; }
 .sub-fc .tma-sl .row { border-bottom: 0; padding: 0; font-size: var(--fs-cap); }
 .sub-fc .tma-sl b { font-weight: 600; white-space: nowrap; }
-.sub-fc .tma-sl input[type=range] { width: 100%; margin: 2px 0 0; }
+.sub-fc .tma-sl input[type=range] { width: 100%; min-width: 0; margin: 0; }
+.sub-fc .tma-sl .fine { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 3px; align-items: center; margin-top: 2px; }
+.sub-fc .tma-sl .fine button { min-height: 22px; min-width: 22px; padding: 0; }
 .sub-fc #res { display: block; margin-top: var(--sp2); }
 .sub-fc .tma-step { margin-top: var(--sp2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
 /* Torpedo: the tube bank in one row of six */

@@ -10,6 +10,7 @@ import { isKey } from '../widgets/keys.js';
 import { touchable } from '../widgets/touch.js';
 import { easeAngle, ownNow } from '../widgets/smooth.js';
 import { depthAlarms } from '../widgets/depth-alarm-ui.js';
+import { holdRepeat, numberField, parseCourse, parseDepth } from '../widgets/fine-entry.js';
 import { orderedRudder, telegraphOf, type TelStep } from './helm-tel.js';
 
 let TELEGRAPH: TelStep[] = telegraphOf('ssk');
@@ -91,6 +92,8 @@ const HELM_CSS = `<style>
 .hm-tel button.ord.near{box-shadow:inset 0 0 0 1px var(--c-attn)}
 .hm-ord{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px;align-items:center;margin-top:4px}
 .hm-ord button{padding:2px 8px}
+.hm-num{width:4.6em;min-width:0;padding:1px 5px;text-align:right;color:var(--c-attn)}
+.hm-ent{display:flex;align-items:center;justify-content:center;gap:5px;overflow:visible!important}
 .hm-ord>span{text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #depth-box{margin-top:4px}
 #depth-box .hm-drow{white-space:nowrap}
@@ -123,6 +126,11 @@ export function mountHelm(el: HTMLElement) {
         <div class="hm-tile" title="Ruderlage, wie der Rudergänger sie legt, und die Drehrate"><div class="l">RUDER</div><div class="v" id="h-rud"></div><div class="hm-rud"><b></b><i id="h-rud-i"></i></div><div class="o" id="h-rot"></div></div>
       </div>
     </div>
+    <div class="hm-ord" role="group" aria-label="Befohlener Kurs">
+      <button id="h-port" title="Kurs 1° nach Backbord (halten: weiter)">−1°</button>
+      <span class="hm-ent"><span class="dim">KURS</span><input id="h-cnum" class="hm-num" type="text" inputmode="numeric" maxlength="4" autocomplete="off" title="Rechtweisenden Kurs eintippen (0–360), Enter befiehlt ihn" aria-label="Befohlener Kurs in Grad"><span class="dim">°</span></span>
+      <button id="h-stb" title="Kurs 1° nach Steuerbord (halten: weiter)">+1°</button>
+    </div>
     <div class="hm-telcap"><span><span aria-hidden="true">◂ </span><span>ZURÜCK</span></span><span><span>VORAUS</span><span aria-hidden="true"> ▸</span></span></div>
     <div class="hm-tel" id="h-tel" role="group" aria-label="Maschinentelegraf"></div>
     <div class="hm-ord">
@@ -138,7 +146,7 @@ export function mountHelm(el: HTMLElement) {
         <button id="h-above" title="Knapp über der Sprungschicht">Über Sch.</button>
         <button id="h-below" title="Unter der Sprungschicht: schwerer zu orten">Unter Sch.</button>
       </div>
-      <div class="row hm-drow hm-dcap"><span class="dim">BEFOHLENE TIEFE</span><span id="h-dval"></span></div>
+      <div class="row hm-drow hm-dcap"><span class="dim">BEFOHLENE TIEFE</span><span class="hm-ent"><input id="h-dnum" class="hm-num" type="text" inputmode="numeric" maxlength="6" autocomplete="off" title="Tiefe in Metern eintippen, Enter befiehlt sie" aria-label="Befohlene Tiefe in Metern"><span class="dim">M</span></span></div>
       <input id="h-depth" type="range" min="0" max="400" step="1" title="Befohlene Tiefe in Metern" aria-label="Befohlene Tiefe">
     </div>`;
   const q = <T extends HTMLElement>(s: string) => el.querySelector<T>(s)!;
@@ -210,7 +218,20 @@ export function mountHelm(el: HTMLElement) {
   const depthOrder = throttle<number>((depth) => order({ depth }));
   const dp = q<HTMLInputElement>('#h-depth');
   /** While dragging the slider's value, otherwise the order as the boat has it (S13). */
-  const showDepthValue = (ordered?: number) => setText(q('#h-dval'), `${ordered !== undefined && document.activeElement !== dp ? Math.round(ordered) : dp.value} M`);
+  const showDepthValue = (ordered?: number) => depthField.show(ordered !== undefined && document.activeElement !== dp ? String(Math.round(ordered)) : dp.value);
+  const maxDepth = () => CLASSES[store.snap?.own.cls ?? 'ssk'].maxDepth;
+  const depthField = numberField(q<HTMLInputElement>('#h-dnum'), {
+    parse: (x) => parseDepth(x, maxDepth()),
+    send: (depth) => order({ depth }),
+    bad: () => store.refuse(`Tiefe von 0 bis ${maxDepth()} m eingeben`),
+  });
+  const courseField = numberField(q<HTMLInputElement>('#h-cnum'), {
+    parse: parseCourse,
+    send: (deg) => order({ heading: gameDeg(deg) }),
+    bad: () => store.refuse('Kurs von 0 bis 360° eingeben'),
+  });
+  holdRepeat(q<HTMLButtonElement>('#h-port'), () => stepCourse(-1));
+  holdRepeat(q<HTMLButtonElement>('#h-stb'), () => stepCourse(1));
   let telFor: ClassId | undefined;
   /** Build the telegraph strip for the class (boat or surface steps). */
   const buildTel = (cls: ClassId) => {
@@ -249,6 +270,17 @@ export function mountHelm(el: HTMLElement) {
     if (d.heading) order({ heading: (o.heading + d.heading + 360) % 360 });
     if (d.speedKn) order({ speedKn: Math.min(Math.max(o.speedKn + d.speedKn, -asternMaxKn(s.own.cls)), spec.maxSpeedKn) });
     if (d.depth && spec.submarine) order({ depth: Math.max(o.depth + d.depth, 0) });
+  }
+
+  /** ±1° from the last ordered course: held down, faster than the snapshots bring the order back. */
+  let courseSent: { heading: number; at: number } | undefined;
+  function stepCourse(d: number): void {
+    const s = store.snap;
+    if (!s) return;
+    const now = performance.now();
+    const from = courseSent && now - courseSent.at < 600 ? courseSent.heading : Math.round(s.own.order.heading);
+    courseSent = { heading: wrap360(from + d), at: now };
+    order({ heading: courseSent.heading });
   }
 
   let shownHeading: number | undefined;
@@ -411,6 +443,7 @@ export function mountHelm(el: HTMLElement) {
       const togo = angleDiff(o.heading, o.order.heading);
       setHtml(q('#h-hdg'), `${tdeg3(o.heading)}°`);
       setHtml(q('#h-hdg-o'), Math.abs(togo) < 0.5 ? '<span class="dim">LIEGT AN</span>' : `→ ${tdeg3(o.order.heading)}° ${togo > 0 ? 'STB' : 'BB'}`);
+      courseField.show(tdeg3(o.order.heading));
       const made = `${o.speedKn.toFixed(1).replace('.', ',')}`;
       setHtml(q('#h-spd'), `${made}<small> KN${o.sternway ? ' <span class="amber">ZUR</span>' : ''}</small>`);
       setHtml(q('#h-spd-o'), `→ ${kn(Math.abs(o.order.speedKn))}${o.order.speedKn < 0 ? ' ZUR.' : ''}${o.cavitationKn >= 90 ? '' : o.speedKn > o.cavitationKn ? ' · <span class="amber">KAV</span>' : ` · <span class="dim">KAV ${Math.floor(o.cavitationKn)}</span>`}`);

@@ -33,6 +33,13 @@ Abschnitt dieser Datei und das Docker-Image `ghcr.io/db9979/tiefenkontakt:X.Y.Z`
   Lobby und Spiel kommen im Hintergrund nach, englische Texte nur bei englischer Sprache.
 - **Grafikstufe „Niedrig“** spart mehr: ohne Kantenglättung, 0,8-fache Auflösung, einfachere See- und Himmelsshader;
   „Auto“ wirkt sofort.
+- **Genaue Eingaben:** Kurs und Tiefe eintippen, −1°/+1° am Ruderstand, − und + an den TMA-Reglern (100 m, 1°, 0,1 kn;
+  mit Umschalt zehnfach); das Mausrad wechselt am Sehrohr die Vergrößerung.
+- **Rückfrage vor „Torpedo hierher“:** Der erste Klick fragt, erst der zweite schießt.
+- **Teilbild-Entfernungsmesser im Sehrohr:** zweites Bild auf die Mastspitze heben, die Masthöhe der Klasse ergibt die Entfernung.
+- **Radar:** Ziehen legt Peilstrahl und Messring aus. **Wasserfall:** Zeitspanne 4, 16 oder 60 Minuten.
+- **Torpedos am Draht** zeigen die Zeit bis zum Ziel nach der eigenen Lösung und warnen, wenn der Brennstoff nicht reicht.
+- **Schiffe:** Plattenstöße und Laufspuren am Rumpf, Poller, Lüfter und Anker an Deck, Schaum an der wirklichen Wasserlinie.
 
 ### Behoben
 - **Schiffe auf See wirken echter:** Sie rollen und stampfen nach ihrer eigenen Länge und Breite (vorher zählte das

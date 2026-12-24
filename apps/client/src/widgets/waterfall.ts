@@ -5,6 +5,8 @@ import { Fader, beamWidth, dbToAmp, showChance } from './signal-display.js';
 import { isInkLight } from './ink.js';
 import { clampTextX, plateText } from './canvas-text.js';
 
+/** Seconds of sim time per row, by time scale: 4, 16 and 60 minutes down the picture (the long ones show slow traces and zigzags). */
+export const WF_SCALES = [1, 4, 15] as const;
 const BINS = 360;
 const ROWS = 240;
 /** Room above the picture: contact labels (three rows and the overflow), then the bearing scale. */
@@ -19,16 +21,16 @@ interface Line {
   width: number;
 }
 
-export interface WfOpts { norm: boolean; integ: number; gain: number; contrast: number }
+export interface WfOpts { norm: boolean; integ: number; gain: number; contrast: number; scale: number }
 const OPTS_KEY = 'tk_wf_opts';
 const INTEG = [1, 3, 10];
 
 function loadOpts(): WfOpts {
   try {
     const o = JSON.parse(localStorage.getItem(OPTS_KEY) ?? '{}') as Partial<WfOpts>;
-    return { norm: o.norm ?? true, integ: INTEG.includes(o.integ ?? 0) ? o.integ! : 1, gain: Math.min(2, Math.max(0.5, o.gain ?? 1)), contrast: Math.min(2, Math.max(0.6, o.contrast ?? 1)) };
+    return { norm: o.norm ?? true, integ: INTEG.includes(o.integ ?? 0) ? o.integ! : 1, gain: Math.min(2, Math.max(0.5, o.gain ?? 1)), contrast: Math.min(2, Math.max(0.6, o.contrast ?? 1)), scale: WF_SCALES.includes(o.scale as 1) ? o.scale! : 1 };
   } catch {
-    return { norm: true, integ: 1, gain: 1, contrast: 1 };
+    return { norm: true, integ: 1, gain: 1, contrast: 1, scale: 1 };
   }
 }
 
@@ -89,23 +91,22 @@ export function pickTrace(heard: readonly (readonly [string, number][])[], row: 
   return best;
 }
 
-export class Waterfall {
+/** One time scale's picture: rows of `per` seconds each, their mean brightness and what was heard in them. */
+class Layer {
   /** Picture in the current ink (light mode inks every row as it is put). */
-  private buf = document.createElement('canvas');
+  readonly buf = document.createElement('canvas');
   private bctx: CanvasRenderingContext2D;
   /** The same history in dark-screen colours (.keep: never inked), to re-ink after a theme switch. */
   private raw = document.createElement('canvas');
   private rctx: CanvasRenderingContext2D;
   private inkedLight = isInkLight();
-  private lastT = -1;
-  private fader = new Fader();
-  /** Display settings (shared by every waterfall, stored): normaliser, averaging, gain, contrast, baffle shading. */
-  opts = loadOpts();
-  private acc = new Float32Array(BINS);
+  private sum = new Float32Array(BINS);
+  private n = 0;
+  private pending = new Map<string, [string, number]>();
   /** What was heard in each row of the picture (newest first): label and true bearing, for clicks on old traces. */
-  private heard: [string, number][][] = [];
+  readonly heard: [string, number][][] = [];
 
-  constructor(private sensors: readonly string[] = ['hull', 'towed', 'intercept', 'active']) {
+  constructor(private per: number) {
     this.buf.width = BINS;
     this.buf.height = ROWS;
     this.bctx = this.buf.getContext('2d')!;
@@ -123,6 +124,54 @@ export class Waterfall {
     this.inkedLight = isInkLight();
     this.bctx.putImageData(this.rctx.getImageData(0, 0, BINS, ROWS), 0, 0);
   }
+
+  freshInk(): void {
+    if (this.inkedLight !== isInkLight()) this.reink();
+  }
+
+  /** One second of picture; a row goes in once `per` of them are together. */
+  add(v: Float32Array, heard: [string, number][]): void {
+    for (let x = 0; x < BINS; x++) this.sum[x] = this.sum[x]! + v[x]!;
+    // The latest bearing of each trace stands for the row (a towed array's mirror trace apart)
+    for (const h of heard) this.pending.set(`${h[0]}|${heard.findIndex((y) => y[0] === h[0]) === heard.indexOf(h) ? 0 : 1}`, h);
+    if (++this.n < this.per) return;
+    const row = this.bctx.createImageData(BINS, 1);
+    for (let x = 0; x < BINS; x++) {
+      const m = Math.min(1, Math.max(0, this.sum[x]! / this.n));
+      const i = x * 4;
+      row.data[i] = 8 + m * 85;
+      row.data[i + 1] = 12 + m * 190;
+      row.data[i + 2] = 11 + m * 150;
+      row.data[i + 3] = 255;
+    }
+    this.sum.fill(0);
+    this.n = 0;
+    this.heard.unshift([...this.pending.values()]);
+    this.pending.clear();
+    if (this.heard.length > ROWS) this.heard.length = ROWS;
+    this.rctx.drawImage(this.raw, 0, 1);
+    this.rctx.putImageData(row, 0, 0);
+    if (this.inkedLight !== isInkLight()) this.reink();
+    else {
+      this.bctx.drawImage(this.buf, 0, 1);
+      this.bctx.putImageData(row, 0, 0);
+    }
+  }
+}
+
+export class Waterfall {
+  /** All time scales run on, so a switch shows the past at once. */
+  private layers = new Map(WF_SCALES.map((p) => [p as number, new Layer(p)]));
+  private get layer(): Layer {
+    return this.layers.get(this.opts.scale)!;
+  }
+  private lastT = -1;
+  private fader = new Fader();
+  /** Display settings (shared by every waterfall, stored): normaliser, averaging, gain, contrast, baffle shading. */
+  opts = loadOpts();
+  private acc = new Float32Array(BINS);
+
+  constructor(private sensors: readonly string[] = ['hull', 'towed', 'intercept', 'active']) {}
 
   /** Append a row per new second of sim time. */
   push(s: Snapshot, baffleHalf = 30): void {
@@ -158,9 +207,6 @@ export class Waterfall {
       heard.push([t.id, b]);
       lines.push({ b, amp: 0.95, width: beamWidth(26) });
     }
-    this.heard.unshift(heard);
-    if (this.heard.length > ROWS) this.heard.length = ROWS;
-    const row = this.bctx.createImageData(BINS, 1);
     const stern = trueDeg(s.own.heading + 180);
     const selfNoise = Math.min(0.35, Math.max(0, (s.own.noiseDb - 110) / 120));
     const ice = iceCover(s.env.met, s.own);
@@ -183,22 +229,8 @@ export class Waterfall {
     const out = this.opts.norm ? normalise(raw) : raw;
     // Averaging over seconds: steadier traces, less speckle (and slower to show a change)
     const a = 1 / this.opts.integ;
-    for (let x = 0; x < BINS; x++) {
-      this.acc[x] = this.acc[x]! * (1 - a) + out[x]! * a;
-      const v = Math.min(1, Math.max(0, this.acc[x]!));
-      const i = x * 4;
-      row.data[i] = 8 + v * 85;
-      row.data[i + 1] = 12 + v * 190;
-      row.data[i + 2] = 11 + v * 150;
-      row.data[i + 3] = 255;
-    }
-    this.rctx.drawImage(this.raw, 0, 1);
-    this.rctx.putImageData(row, 0, 0);
-    if (this.inkedLight !== isInkLight()) this.reink();
-    else {
-      this.bctx.drawImage(this.buf, 0, 1);
-      this.bctx.putImageData(row, 0, 0);
-    }
+    for (let x = 0; x < BINS; x++) this.acc[x] = this.acc[x]! * (1 - a) + out[x]! * a;
+    for (const l of this.layers.values()) l.add(this.acc, heard);
   }
 
   draw(canvas: HTMLCanvasElement, height: number, s: Snapshot | undefined, selected?: string): void {
@@ -213,8 +245,8 @@ export class Waterfall {
     ctx.imageSmoothingEnabled = false;
     // Gain and contrast act on the whole history, like the knobs on a display
     ctx.filter = `brightness(${this.opts.gain}) contrast(${this.opts.contrast})`;
-    if (this.inkedLight !== isInkLight()) this.reink();
-    ctx.drawImage(this.buf, pl, pt, pw, ph);
+    this.layer.freshInk();
+    ctx.drawImage(this.layer.buf, pl, pt, pw, ph);
     ctx.filter = 'none';
     ctx.strokeStyle = '#2c3a36';
     ctx.strokeRect(pl + 0.5, pt + 0.5, pw, ph);
@@ -228,11 +260,12 @@ export class Waterfall {
       ctx.fillText(deg3(a), clampTextX(ctx, deg3(a), x, 1, w - 1), pt - 6);
       ctx.fillRect(x, pt - 3, 1, 3);
     }
-    // Time axis: newest on top, the picture holds four minutes
+    // Time axis: newest on top
     ctx.textAlign = 'right';
     ctx.fillText('0', pl - 4, pt + 10);
-    ctx.fillText('−2 MIN', pl - 4, pt + ph / 2 + 4);
-    ctx.fillText('−4 MIN', pl - 4, pt + ph);
+    const span = (this.opts.scale * ROWS) / 60;
+    ctx.fillText(`−${span / 2} MIN`, pl - 4, pt + ph / 2 + 4);
+    ctx.fillText(`−${span} MIN`, pl - 4, pt + ph);
     if (!s) return;
     const stern = trueDeg(s.own.heading + 180);
     // The deaf sector's name inside the picture at its foot, kept clear of the edges
@@ -344,6 +377,7 @@ export class Waterfall {
     const norm = btn('NORM', 'Normalisierer: hebt einzelne Spuren aus lautem Hintergrund (Nachbarpeilungen als Bezug)', () => (this.opts.norm = !this.opts.norm));
     // "Int" like the LOFAR integration in the analysis filters
     const integ = btn('', 'Integration: Mittelung über mehrere Sekunden, ruhigere Spuren, aber träger', () => (this.opts.integ = INTEG[(INTEG.indexOf(this.opts.integ) + 1) % INTEG.length]!));
+    const scale = btn('', 'Zeitspanne des Bildes: 4, 16 oder 60 Minuten. Lange Spannen zeigen langsame Spuren und Zickzack-Kurse', () => (this.opts.scale = WF_SCALES[(WF_SCALES.indexOf(this.opts.scale as 1) + 1) % WF_SCALES.length]!));
     const gain = document.createElement('span');
     gain.className = 'seg';
     el.appendChild(gain);
@@ -352,6 +386,7 @@ export class Waterfall {
     const con = btn('', 'Kontrast: niedrig / normal / hoch', () => (this.opts.contrast = this.opts.contrast < 0.9 ? 1 : this.opts.contrast < 1.2 ? 1.4 : 0.7));
     const paint = () => {
       norm.classList.toggle('on', this.opts.norm);
+      scale.textContent = `${(this.opts.scale * ROWS) / 60} MIN`;
       integ.textContent = `INT ${this.opts.integ} S`;
       con.textContent = this.opts.contrast < 0.9 ? 'KONTR −' : this.opts.contrast > 1.2 ? 'KONTR +' : 'KONTR';
     };
@@ -368,7 +403,7 @@ export class Waterfall {
     const r = canvas.getBoundingClientRect();
     const b = trueDeg(this.bearingAt(canvas, clientX));
     const row = Math.max(0, Math.min(ROWS - 1, Math.floor(((clientY - r.top - PT) / (r.height - PT - PB)) * ROWS)));
-    return pickTrace(this.heard, row, b, held, maxDeg);
+    return pickTrace(this.layer.heard, row, b, held, maxDeg);
   }
 
   /** Bearing under a canvas x coordinate (for click-to-select), in the game frame like contact bearings. */

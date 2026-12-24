@@ -1,3 +1,4 @@
+import { wheelSteps } from '../../widgets/fine-entry.js';
 import { trueDeg } from '../../north.js';
 import { REGIONS, angleDiff, fogAt, lookoutRanges, type AlertView, type Sighting } from '@tk/shared';
 import type { Periscope3D, PeriscopeTarget } from '../../widgets/periscope3d.js';
@@ -137,11 +138,12 @@ export function bridgeStation(): Station {
   queueMicrotask(() => setStab(stab));
   el.querySelector<HTMLButtonElement>('#tup')!.onclick = () => tiltBy(glass ? 1 : 5);
   el.querySelector<HTMLButtonElement>('#tdn')!.onclick = () => tiltBy(glass ? -1 : -5);
+  const wheel = wheelSteps();
   view.addEventListener('wheel', (e) => {
     if (!glass) return;
     e.preventDefault();
-    const i = MAGS.indexOf(mag) + (e.deltaY < 0 ? 1 : -1);
-    setMag(MAGS[Math.max(0, Math.min(MAGS.length - 1, i))]!);
+    const d = wheel(e.deltaY, performance.now());
+    if (d) setMag(MAGS[Math.max(0, Math.min(MAGS.length - 1, MAGS.indexOf(mag) + d))]!);
   }, { passive: false });
   el.querySelector<HTMLButtonElement>('#left')!.onclick = () => turn(glass ? -3 : -20);
   el.querySelector<HTMLButtonElement>('#right')!.onclick = () => turn(glass ? 3 : 20);

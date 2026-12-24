@@ -105,6 +105,7 @@ button.on:not(.primary) .dim { color: #a3c0b6; }
   display: flex; flex-direction: column; min-width: 220px; }
 .ctxmenu button { border: 0; border-radius: 0; text-align: left; padding: 6px 10px; background: transparent; }
 @media (hover: hover) { .ctxmenu button:hover { background: #12302a; } }
+.ctxmenu button.fire.armed { background: linear-gradient(180deg, #7a2323, #561717); color: #fff0f0; }
 /* F18: a line that only says why not (out of reach, not ready) is no button */
 .ctxmenu button.info, .ctxmenu button.info:hover { color: var(--amber); background: transparent; cursor: default; opacity: 1; }
 .steps { display: flex; gap: 3px; flex-wrap: wrap; margin: 4px 0; }

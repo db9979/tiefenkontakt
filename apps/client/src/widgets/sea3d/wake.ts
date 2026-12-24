@@ -18,6 +18,8 @@ export const wakeUniforms: Record<string, THREE.IUniform> = {
   uCell: { value: new THREE.Vector2(0, 1) },
   uFog: { value: new THREE.Color() },
   uFogDensity: { value: 0 },
+  /** 1 while a scene with this sea is drawn: hulls take the wash along their real waterline (0: recognition book). */
+  uWash: { value: 0 },
 };
 
 const VERT = (bow: boolean) => `${WAVES_GLSL}

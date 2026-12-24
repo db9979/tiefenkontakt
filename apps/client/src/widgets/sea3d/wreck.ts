@@ -128,7 +128,7 @@ export function startSinking(g: THREE.Group, t: number, w: WreckView | undefined
   const list = w?.list ? Math.sign(w.list) : seed % 3 < 1.5 ? 1 : -1;
   g.rotation.order = 'YXZ';
   // Dead in the water: no wake or bow wave (they would tip up with the hull)
-  for (const n of ['wake', 'bow', 'feather']) {
+  for (const n of ['wake', 'bow', 'collar', 'feather']) {
     const o = g.getObjectByName(n);
     if (o) o.visible = false;
   }

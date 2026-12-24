@@ -410,6 +410,8 @@ export interface TorpedoView {
   run: number;
   /** Seconds of run left before the fuel is gone. */
   leftS?: number;
+  /** Speed it runs now (kn). */
+  speedKn?: number;
   /** F16: the wire is about to break (the limit and what threatens it). */
   wireWarn?: string;
   /** F16: the wire broke (or was never connected): why. Shown for a while at the break point. */

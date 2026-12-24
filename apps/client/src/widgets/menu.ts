@@ -7,7 +7,12 @@ export interface MenuItem {
   danger?: boolean;
   /** Only says why not (out of reach, not ready): drawn as a disabled line (F18). */
   info?: boolean;
+  /** Asks first: the click only puts this question on the line, a second click runs it. */
+  confirm?: string;
 }
+
+/** A second click sooner than this (ms) is the tail of a double click, not an answer. */
+const CONFIRM_MIN_MS = 350;
 
 let open: HTMLElement | undefined;
 
@@ -25,11 +30,25 @@ export function openMenu(x: number, y: number, items: MenuItem[], title?: string
     items.map((it, i) => `<button data-i="${i}" class="${it.danger ? 'fire' : ''}${it.info ? ' info' : ''}"${it.info ? ' disabled' : ''}>${esc(it.label)}</button>`).join('');
   el.style.left = `${Math.min(x, window.innerWidth - 240)}px`;
   el.style.top = `${Math.min(y, window.innerHeight - 40 - items.length * 30)}px`;
+  const askedAt = new Map<HTMLButtonElement, number>();
   el.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
     b.onclick = (e) => {
       e.stopPropagation();
       audio.click();
-      items[Number(b.dataset.i)]!.run();
+      const it = items[Number(b.dataset.i)]!;
+      if (it.confirm) {
+        const now = performance.now();
+        if (askedAt.get(b) === undefined) {
+          askedAt.set(b, now);
+          b.textContent = it.confirm;
+          b.classList.add('armed');
+          // The question may be longer than the line it replaces: keep the menu on the screen
+          el.style.left = `${Math.max(4, Math.min(el.offsetLeft, window.innerWidth - el.offsetWidth - 4))}px`;
+          return;
+        }
+        if (now - askedAt.get(b)! < CONFIRM_MIN_MS) return;
+      }
+      it.run();
       closeMenu();
     };
   });

@@ -1,6 +1,7 @@
 import { NM } from '@tk/shared';
 import { store } from '../store.js';
 import { fitCanvas, h, mastState } from './format.js';
+import { RadarMarker } from './radar-marker.js';
 import { RadarScope } from './radar-scope.js';
 
 /** The mast radar's screen: out to its short horizon (about 14 nm), so 16 nm rings. */
@@ -15,10 +16,13 @@ const H = 300;
  * is switched on; it sweeps once the mast is fully up. Same tube as the frigate's scope.
  */
 export function subRadarPanel(): { el: HTMLElement; frame(): void } {
-  const el = h(`<div class="panel" style="display:none"><div class="hd"><span>Mastradar · ${RANGE_NM} SM</span><span id="sr-st" class="dim"></span></div><canvas id="sr-ppi"></canvas></div>`);
+  const el = h(`<div class="panel" style="display:none"><div class="hd"><span>Mastradar · ${RANGE_NM} SM</span><span id="sr-st" class="dim"></span></div><canvas id="sr-ppi" title="Ziehen misst Peilung und Abstand, ein Klick nimmt die Marke weg"></canvas></div>`);
   const canvas = el.querySelector<HTMLCanvasElement>('#sr-ppi')!;
   const st = el.querySelector<HTMLElement>('#sr-st')!;
   const scope = new RadarScope();
+  let geo = { ox: 0, oy: 0, k: 1 };
+  const marker = new RadarMarker(canvas, () => geo, () => RANGE_NM);
+  canvas.addEventListener('click', () => !marker.dragged() && marker.set(undefined));
   let last = performance.now();
   return {
     el,
@@ -35,7 +39,8 @@ export function subRadarPanel(): { el: HTMLElement; frame(): void } {
       st.textContent = on ? 'SENDET · JEDES ESM PEILT DICH' : 'WARTET AUF DEN MAST';
       scope.update(s, dt, RPM, RANGE_NM * NM, { on, antennaM: ANTENNA_M });
       const ctx = fitCanvas(canvas, H);
-      scope.draw(ctx, canvas.clientWidth, H, s, RANGE_NM, store.selected);
+      geo = scope.draw(ctx, canvas.clientWidth, H, s, RANGE_NM, store.selected);
+      marker.draw(ctx);
     },
   };
 }

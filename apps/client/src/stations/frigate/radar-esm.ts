@@ -6,6 +6,7 @@ import type { Station } from '../../screens/game.js';
 import { FONT, fitCanvas, h, setHtml } from '../../widgets/format.js';
 import { fillBox } from '../../widgets/fill.js';
 import { RadarScope, SCOPE, esmStrobeRgb } from '../../widgets/radar-scope.js';
+import { RadarMarker } from '../../widgets/radar-marker.js';
 import { fromNorthUp, trueDeg } from '../../north.js';
 import { airDefPanel, samAction } from '../../widgets/airdef-panel.js';
 import { openMenu } from '../../widgets/menu.js';
@@ -25,9 +26,10 @@ export function radarEsmStation(): Station {
   const el = h(`<div class="st two fradar">
     <div class="st-col">
       <div class="panel grow"><div class="hd"><span>Luft-/Seeraumradar · <span id="rng">12</span> SM</span><span id="rs" class="dim"></span></div>
-        <div class="fill" id="ppi-box" title="Klick auf ein Echo wählt · Striche am Rand = ESM-Peilungen (rot = Feuerleit- oder Flugzeugradar, gelb = unbekannt oder Funk)"><canvas id="ppi"></canvas></div>
+        <div class="fill" id="ppi-box" title="Klick auf ein Echo wählt · Ziehen misst Peilung und Abstand · Striche am Rand = ESM-Peilungen (rot = Feuerleit- oder Flugzeugradar, gelb = unbekannt oder Funk)"><canvas id="ppi"></canvas></div>
         <div class="foot"><button id="radar" class="primary">Radar</button>
-          <span class="seg">${RANGES.map((r) => `<button data-rng="${r}" title="Bereich ${r} SM">${r} SM</button>`).join('')}</span></div>
+          <span class="seg">${RANGES.map((r) => `<button data-rng="${r}" title="Bereich ${r} SM">${r} SM</button>`).join('')}</span>
+          <button id="mark" title="Peilstrahl und Messring: auf dem Schirm ziehen. Der Knopf legt sie auf den gewählten Kontakt oder nimmt sie weg">Messmarke</button></div>
       </div>
     </div>
     <div class="st-col">
@@ -46,6 +48,7 @@ export function radarEsmStation(): Station {
   let rangeNm: number = Number(localStorage.getItem('tk_radar_rng')) || 12;
   let last = performance.now();
   let geo = { ox: 0, oy: 0, k: 1 };
+  const marker = new RadarMarker(canvas, () => geo, () => rangeNm);
   const setRange = (r: number) => {
     rangeNm = r;
     localStorage.setItem('tk_radar_rng', String(r));
@@ -56,9 +59,15 @@ export function radarEsmStation(): Station {
   el.querySelectorAll<HTMLButtonElement>('[data-rng]').forEach((b) => (b.onclick = () => setRange(Number(b.dataset.rng))));
   el.querySelector<HTMLButtonElement>('#radar')!.onclick = () => net.send({ t: 'toggle', what: 'radar', on: !store.snap?.own.radarOn });
   canvas.style.cursor = 'pointer';
+  el.querySelector<HTMLButtonElement>('#mark')!.onclick = () => {
+    const c = store.selectedContact();
+    // Off when it lies; else on the selected echo, or half way out on the bow to be dragged from there
+    marker.set(marker.mark ? undefined : c?.range !== undefined && c.sensors.includes('radar') ? { brg: trueDeg(c.bearing), r: c.range }
+      : { brg: trueDeg(store.snap?.own.heading ?? 0), r: (rangeNm * NM) / 2 });
+  };
   canvas.addEventListener('click', (e) => {
     const s = store.snap;
-    if (!s) return;
+    if (!s || marker.dragged()) return;
     const r = canvas.getBoundingClientRect();
     const mx = (e.clientX - r.left - geo.ox) / geo.k - SCOPE.C;
     const my = SCOPE.C - (e.clientY - r.top - geo.oy) / geo.k;
@@ -169,6 +178,8 @@ export function radarEsmStation(): Station {
       const ctx = fitCanvas(canvas, H);
       geo = scope.draw(ctx, canvas.clientWidth, H, s, rangeNm, store.selected);
       drawStrobes(ctx);
+      marker.draw(ctx);
+      el.querySelector('#mark')!.classList.toggle('on', !!marker.mark);
     },
     dispose() {
       box.dispose();

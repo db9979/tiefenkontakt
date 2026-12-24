@@ -98,6 +98,7 @@ export class UnderwaterScene {
       const g = mergeStatic(shipModel(cls));
       g.getObjectByName('wake')?.removeFromParent();
       g.getObjectByName('bow')?.removeFromParent();
+      g.getObjectByName('collar')?.removeFromParent();
       const plane = new THREE.Plane(new THREE.Vector3(0, 0, side), 0);
       g.traverse((o) => {
         const m = o as THREE.Mesh;

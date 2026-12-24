@@ -84,6 +84,12 @@ export const EN_SCREENS: [string, string][] = [
 export const EN_IN_ROW: [string, RegExp, string][] = [['EINGEFAHREN', /^(BESATZUNG|CREW)/, 'WORKED UP']];
 
 export const EN_SCREENS_RULES: [RegExp, string][] = [
+  [/^Tiefe von 0 bis (.+) m eingeben$/, 'Enter a depth from 0 to $1 m'],
+  [/^⚠ EIGENE IN DER NÄHE · Torpedo wirklich abfeuern\? Kurs (.+)° – nochmal klicken$/, '⚠ FRIENDLIES NEAR · Really fire the torpedo? Course $1° – click again'],
+  [/^(.*)Torpedo wirklich abfeuern\? Kurs (.+)° – nochmal klicken$/, '$1Really fire the torpedo? Course $2° – click again'],
+  [/^ABSTAND (.+)$/, 'RANGE $1'],
+  [/^Kurs · Restlaufzeit \(Brennstoff\) · Zeit bis (.+) nach der eigenen Lösung · gelaufen (.+)$/, 'Course · run time left (fuel) · time to $1 by your own solution · run $2'],
+  [/^TEILBILD (.+) MIL · KLASSE FEHLT$/, 'SPLIT IMAGE $1 MIL · CLASS MISSING'], [/^TEILBILD (.+) MIL · (.+)$/, 'SPLIT IMAGE $1 MIL · $2'],
   [/^(.+) · Klick: Reparatur zuerst$/, '@1 · click: repair first'], [/^(.+) · Klick schaltet weiter$/, '@1 · click for the next'], [/^Peillinien: (.+)$/, 'Bearing lines: @1'], [/^(.+) · Klick: (.+)$/, '@1 · click: @2'],
   [/^(.+) in Metern$/, '@1 in metres'], [/^Taste (.+)$/, 'Key $1'], [/^Rohr (\d+)$/, 'Tube $1'], [/^(\d) von (\d)$/, '$1 of $2'], [/^Schnellmeldung senden: (.+)$/, 'Send quick report: @1'],
   // Top bar

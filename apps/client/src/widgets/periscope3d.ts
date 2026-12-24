@@ -15,7 +15,7 @@ import { wakeUniforms } from './sea3d/wake.js';
 import { bridgeFront, cullNear, handShake } from './sea3d/own-ship.js';
 import { ownDetail, type OwnFx } from './sea3d/own-detail.js';
 import { Blast } from './sea3d/blast.js';
-import { hullSize } from './sea3d/hull-size.js';
+import { hullSize, mastTop } from './sea3d/hull-size.js';
 import { dimLines } from './sea3d/hullkit.js';
 import { showNavLights } from './sea3d/nav-lights.js';
 import { apparentWind, type Feather, type Plume } from './sea3d/puffs.js';
@@ -246,6 +246,12 @@ export class Periscope3D {
     if (radar) radar.rotation.y = t * 2.1 + seed * 6;
   }
 
+  /** Masthead height (m) of a ship as drawn: single ships stand a little higher or lower than the book says. */
+  mastOf(label: string): number | undefined {
+    const s = this.ships.get(label);
+    return s && mastTop(s.g);
+  }
+
   static supported(): boolean {
     try {
       return !!document.createElement('canvas').getContext('webgl2');
@@ -395,6 +401,7 @@ export class Periscope3D {
       // Close-range model: exhaust plume, foam around the hull, darkened-ship lights
       (g.userData.ownFx as OwnFx | undefined)?.update(o.t, o.ownKn ?? 12, o.light, this.waves.wind, o.sea);
     }
+    wakeUniforms.uWash!.value = 1;
     this.renderer.render(this.scene, this.camera);
     if (this.nearCam) {
       // Nothing of the ship is closer than her own open bridge: draw it over the rest with a fresh depth buffer
@@ -411,6 +418,7 @@ export class Periscope3D {
       this.renderer.render(this.scene, nc);
       this.renderer.autoClear = true;
     }
+    wakeUniforms.uWash!.value = 0;
   }
 
   /** Set the own ship's pose: bridge point over the origin, heading, motion and list. */

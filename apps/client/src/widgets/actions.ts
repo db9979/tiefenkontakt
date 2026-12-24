@@ -23,6 +23,7 @@ export function courseAction(p: Vec2): MenuItem[] {
 /**
  * "Torpedo hierher". Outside the launch envelope it only says why. With `aim` (expert mode) it
  * doesn't fire: it sets the firing course and seeker distance, and the guarded FEUER button fires.
+ * Without it (beginner mode) the line asks first: one slip on the chart must not cost a torpedo.
  */
 export function torpedoAction(
   p: Vec2,
@@ -45,6 +46,7 @@ export function torpedoAction(
   return [{
     label: `${warnNear(s, p)}Torpedo hierher (${tdeg3(b)}°, Suchkopf ab ${dist(s, d * 0.7)})`,
     danger: true,
+    confirm: `${warnNear(s, p)}Torpedo wirklich abfeuern? Kurs ${tdeg3(b)}° – nochmal klicken`,
     run: () => net.send({ t: 'fire', heading: b, enableAfter, mode: opts.mode, searchDepth: opts.searchDepth, speedKn: opts.speedKn, transitKn: opts.transitKn }),
   }];
 }

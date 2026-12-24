@@ -58,7 +58,7 @@ export function prerender(): void {
 function clean(g: THREE.Group): void {
   const drop: THREE.Object3D[] = [];
   g.traverse((o) => {
-    if (['wake', 'bow', 'feather', 'contrail', 'navlights'].includes(o.name) || o instanceof THREE.Sprite || o instanceof THREE.Points) drop.push(o);
+    if (['wake', 'bow', 'collar', 'feather', 'contrail', 'navlights'].includes(o.name) || o instanceof THREE.Sprite || o instanceof THREE.Points) drop.push(o);
     const m = (o as THREE.Mesh).material as THREE.Material | undefined;
     if (m && (m as THREE.MeshBasicMaterial).transparent && !o.userData.keep) drop.push(o);
   });

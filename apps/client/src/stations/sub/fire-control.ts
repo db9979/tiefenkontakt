@@ -48,7 +48,18 @@ import { priorFor } from '../../widgets/speed-prior.js';
 import { measuredRangeFor, rangeMarkAge } from '../../widgets/range-mark.js';
 import { keycap } from '../../widgets/keys.js';
 import { tubeBank } from '../../widgets/tube-bank.js';
+import { RANGE_NOTCHES, RANGE_MAX, RANGE_MIN, holdRepeat, notchOfRange, rangeOfNotch, stepTo } from '../../widgets/fine-entry.js';
+import { torpEta } from '../../widgets/torp-eta.js';
 import { touchText } from '../../widgets/input-kind.js';
+
+/** The three figures of a target solution, each with − and + beside its slider (Shift: the big step). */
+type Fig = 'rng' | 'crs' | 'spd';
+const FINE: Record<Fig, { step: number; big: number; less: string; more: string }> = {
+  rng: { step: 100, big: 1000, less: 'Entfernung 100 m weniger (Umschalt: 1 km, halten: weiter)', more: 'Entfernung 100 m mehr (Umschalt: 1 km, halten: weiter)' },
+  crs: { step: 1, big: 10, less: 'Zielkurs 1° weniger (Umschalt: 10°, halten: weiter)', more: 'Zielkurs 1° mehr (Umschalt: 10°, halten: weiter)' },
+  spd: { step: 0.1, big: 1, less: 'Zielfahrt 0,1 kn weniger (Umschalt: 1 kn, halten: weiter)', more: 'Zielfahrt 0,1 kn mehr (Umschalt: 1 kn, halten: weiter)' },
+};
+const fineBtn = (f: Fig, d: 1 | -1) => `<button data-fine="${f}" data-d="${d}" title="${d < 0 ? FINE[f].less : FINE[f].more}">${d < 0 ? '−' : '+'}</button>`;
 
 type Method = 'hyp' | 'ekelund' | 'dots';
 type Contact = NonNullable<ReturnType<typeof store.selectedContact>>;
@@ -137,9 +148,9 @@ export function fireControlStation(): Station {
         <div class="row" id="stadi-row" style="display:none" title="Vom Sehrohr übernommene Stadimeter-Entfernung, 60 s gültig. Falsche Klasse oder Masthöhe, falsche Entfernung"><span class="dim">STADIMETER</span><span id="v-stadi"></span><button id="stadi-take" style="display:none;padding:0 6px;min-height:0" title="Stadimeter-Entfernung in die Lösung übernehmen: auf die letzte Peilung, Kurs und Fahrt bleiben">Übernehmen</button></div>
         <div class="row" id="ekel-row" style="display:none"><span class="dim">EKELUND</span><span id="v-ekel"></span><button id="ekel-take" style="display:none" title="Ekelund-Entfernung übernehmen">Übernehmen</button></div>
         <div class="tma-sl">
-          <div><div class="row"><span class="dim">ENTFERNUNG</span><b id="v-rng"></b></div><input id="s-rng" type="range" min="500" max="40000" step="100" aria-label="Entfernung"></div>
-          <div><div class="row"><span class="dim">ZIELKURS</span><b id="v-crs"></b></div><input id="s-crs" type="range" min="0" max="359" step="1" aria-label="Zielkurs"></div>
-          <div><div class="row"><span class="dim">ZIELFAHRT</span><b id="v-spd"></b></div><input id="s-spd" type="range" min="0" max="30" step="0.5" aria-label="Zielfahrt"></div>
+          <div><div class="row"><span class="dim">ENTFERNUNG</span><b id="v-rng"></b></div><div class="fine">${fineBtn('rng', -1)}<input id="s-rng" type="range" min="0" max="${RANGE_NOTCHES}" step="1" aria-label="Entfernung">${fineBtn('rng', 1)}</div></div>
+          <div><div class="row"><span class="dim">ZIELKURS</span><b id="v-crs"></b></div><div class="fine">${fineBtn('crs', -1)}<input id="s-crs" type="range" min="0" max="359" step="1" aria-label="Zielkurs">${fineBtn('crs', 1)}</div></div>
+          <div><div class="row"><span class="dim">ZIELFAHRT</span><b id="v-spd"></b></div><div class="fine">${fineBtn('spd', -1)}<input id="s-spd" type="range" min="0" max="30" step="0.1" aria-label="Zielfahrt">${fineBtn('spd', 1)}</div></div>
         </div>
         <div class="row fc-prior" title="Fahrtbereich aus Klassifizierung, DEMON-Wellendrehzahl und Handelsschiff-Tonalen: Auto-TMA sucht nur darin. Liegt die Lösung an der Grenze, bestimmen die Peilungen die Fahrt nicht"><span class="dim">FAHRTBEREICH</span><span id="v-prior"></span></div>
         <div class="row fc-qrow"><span><span class="dim">GÜTE / FEHLER</span> <span id="v-q"></span></span><span><span class="dim">LÖSUNG ALTER</span> <span id="v-age"></span></span></div>
@@ -244,8 +255,12 @@ export function fireControlStation(): Station {
     return boundedQuality(evaluateSolution(sol, c.history, store.ownTrack).quality, sol, priorFor(c));
   }
 
-  /** Edit the selected solution via range (along latest bearing), course and speed. */
-  function fromSliders(): void {
+  /**
+   * Edit one figure of the selected solution: range (along the latest bearing), course or speed.
+   * The other two keep their exact values, not the notch their slider happens to stand on. Without
+   * a solution yet the sliders give all three.
+   */
+  function editFig(fig: Fig, change: (v: number) => number): void {
     const s = store.snap;
     const c = cur();
     if (!s || !c) return;
@@ -259,13 +274,25 @@ export function fireControlStation(): Station {
       if (Math.abs(((pb - last.alt + 540) % 360) - 180) < Math.abs(((pb - last.b + 540) % 360) - 180)) b = last.alt;
     }
     const v = headingVec(b);
-    const r = Number(q<HTMLInputElement>('#s-rng').value);
-    store.solutions.set(c.label, {
-      t0: last.t, x0: own.x + v.x * r, y0: own.y + v.y * r,
-      course: gameDeg(Number(q<HTMLInputElement>('#s-crs').value)), speedKn: Number(q<HTMLInputElement>('#s-spd').value),
-    });
+    const val = (f: Fig, was: number | undefined, slider: () => number) => {
+      const x = was ?? slider();
+      return f === fig ? change(x) : x;
+    };
+    const slide = (f: Fig) => Number(q<HTMLInputElement>(`#s-${f}`).value);
+    const r = Math.max(RANGE_MIN, Math.min(RANGE_MAX, val('rng', prev && distance(own, targetPosAt(prev, last.t)), () => rangeOfNotch(slide('rng')))));
+    const crs = val('crs', prev && trueDeg(prev.course), () => slide('crs'));
+    const spd = Math.max(0, Math.min(30, val('spd', prev?.speedKn, () => slide('spd'))));
+    store.solutions.set(c.label, { t0: last.t, x0: own.x + v.x * r, y0: own.y + v.y * r, course: gameDeg((crs + 360) % 360), speedKn: spd });
   }
-  ['#s-rng', '#s-crs', '#s-spd'].forEach((id) => (q<HTMLInputElement>(id).oninput = fromSliders));
+  (['rng', 'crs', 'spd'] as const).forEach((f) => {
+    const sl = q<HTMLInputElement>(`#s-${f}`);
+    sl.oninput = () => editFig(f, () => (f === 'rng' ? rangeOfNotch(Number(sl.value)) : Number(sl.value)));
+  });
+  el.querySelectorAll<HTMLButtonElement>('[data-fine]').forEach((b) => {
+    const f = b.dataset.fine as Fig;
+    const d = b.dataset.d === '1' ? 1 : -1;
+    holdRepeat(b, (e) => editFig(f, (v) => stepTo(v, d, e.shiftKey ? FINE[f].big : FINE[f].step)));
+  });
 
   let method: Method = 'hyp';
   let sliderSol: TmaSolution | undefined;
@@ -502,7 +529,7 @@ export function fireControlStation(): Station {
         if (sliderSol !== sol) {
           sliderSol = sol;
           const ae = document.activeElement;
-          if (ae !== q('#s-rng')) q<HTMLInputElement>('#s-rng').value = String(distance(own, targetPosAt(sol, last?.t ?? s.time)));
+          if (ae !== q('#s-rng')) q<HTMLInputElement>('#s-rng').value = String(notchOfRange(distance(own, targetPosAt(sol, last?.t ?? s.time))));
           if (ae !== q('#s-crs')) q<HTMLInputElement>('#s-crs').value = String(trueDeg(sol.course));
           if (ae !== q('#s-spd')) q<HTMLInputElement>('#s-spd').value = String(sol.speedKn);
         }
@@ -563,10 +590,13 @@ export function fireControlStation(): Station {
         setHtml(row.querySelector('.wr-name')!, `${t.id} ${t.homing ? '<span class="red">ZIEL ERFASST</span>' : t.attackKn ? `MARSCH · ${t.attackKn} KN AB SUCHKOPF` : 'LÄUFT'}`);
         // The wire is about to break: the warning takes the figures' line until the boat is steady again
         const data = row.querySelector<HTMLElement>('.wr-data')!;
-        const figures = `${tdeg1(t.heading)}° · GELAUFEN ${km(t.run)} · <span class="${(t.leftS ?? Infinity) < 60 ? 'amber' : ''}">REST ${t.leftS !== undefined ? mmss(t.leftS) : '—'}</span>`;
+        // Time to the target it runs for, from the plot: amber when the fuel does not last that long
+        const eta = torpEta(t, store.solutions, s.time);
+        const short = !!eta && t.leftS !== undefined && eta.s > t.leftS;
+        const figures = `${tdeg1(t.heading)}° · ${eta ? '' : `GELAUFEN ${km(t.run)} · `}<span class="${short || (t.leftS ?? Infinity) < 60 ? 'amber' : ''}">REST ${t.leftS !== undefined ? mmss(t.leftS) : '—'}</span>${eta ? ` · <span class="${short ? 'amber' : ''}">${eta.label} IN ${mmss(eta.s)}</span>` : ''}`;
         setHtml(data, t.wireWarn ? `<span class="amber">${t.wireWarn}</span>` : figures);
         data.classList.toggle('wr-warn', !!t.wireWarn);
-        data.title = t.wireWarn ? `Draht gefährdet: ${t.wireWarn}` : 'Kurs · gelaufene Strecke · Restlaufzeit (Brennstoff)';
+        data.title = t.wireWarn ? `Draht gefährdet: ${t.wireWarn}` : short ? 'Der Brennstoff reicht nach der Lösung nicht bis zum Ziel' : eta ? `Kurs · Restlaufzeit (Brennstoff) · Zeit bis ${eta.label} nach der eigenen Lösung · gelaufen ${km(t.run)}` : 'Kurs · gelaufene Strecke · Restlaufzeit (Brennstoff)';
       });
       btnState(q('#tr-nm'), { label: String(lo.noisemakers), tone: lo.noisemakers ? undefined : 'empty' });
     },

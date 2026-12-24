@@ -23,8 +23,9 @@ export function periscopeLookAt(c: Contact, now: number): number | undefined {
  * Undefined while the stadimeter shows no range (no class assigned in Profi, no angle marked)
  * or the target is not in the optic now (mast down: an old angle is no new range).
  */
-export function takeStadimeter(c: Contact, now: number): RangeMark | undefined {
-  const r = stadimeterOf(c, store.realism === 'einsteiger');
+export function takeStadimeter(c: Contact, now: number, own?: number): RangeMark | undefined {
+  // `own`: measured by hand with the split image instead of the mate's reading
+  const r = own ?? stadimeterOf(c, store.realism === 'einsteiger');
   const t = periscopeLookAt(c, now);
   if (r === undefined || !(r > 0) || t === undefined) return undefined;
   const mark: RangeMark = { t, r, source: 'stadimeter', cls: c.assignedCls ?? c.classified };

@@ -113,7 +113,7 @@ export const chapterTactics = `
 
 const KEYS: [string, string][] = [
   ['1 … 4 / 1 … 5', 'Stationen (U-Boot 1–4, Fregatte 1–5)'], ['← →', 'Kurs 5° (mit ⇧ 1°)'], ['↑ ↓', 'Fahrt ± 1 kn'], ['Bild ↑ / Bild ↓', 'Tiefe ∓ 10 m'],
-  ['A / D · W / S', 'Sehrohr bzw. Fernglas drehen · heben und senken'], ['E · G', 'Vergrößerung wechseln · Stabilisierung'],
+  ['A / D · W / S', 'Sehrohr bzw. Fernglas drehen · heben und senken'], ['E oder Mausrad · G', 'Vergrößerung wechseln · Stabilisierung'],
   ['T', 'Notfall: Täuschkörper (U-Boot) bzw. Täuschkörper-Schleppe (Fregatte)'], ['X', 'Notfall U-Boot: Alarmtauchen'], ['Q', 'Notfall U-Boot: Mast einfahren'],
   ['F', 'Notfall U-Boot: Feuer (zur Feuerleitung)'], ['P', 'Notfall Fregatte: Einzelping'], ['R', 'Notfall Fregatte: U-Jagd-Rakete (zu den Waffen)'], ['V (halten)', 'Sprechfunk senden'], ['H', 'Hilfe'], ['M', 'Ton an/aus'], ['Esc', 'Menüs und Fenster schließen'],
 ];

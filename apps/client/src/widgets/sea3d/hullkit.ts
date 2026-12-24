@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { HullSize } from './hull-size.js';
+import { addCollar, addDeckGear, deckPlating, plating } from './hull-skin.js';
 import { ownMaterial, ownTexture } from './model-life.js';
 
 /**
@@ -21,6 +22,9 @@ export const K = {
   white: std(0xcfd4d4, { roughness: 0.7 }), glass: std(0x0a1013, { roughness: 0.15, metalness: 0.6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), sub: std(0x2a3135, { roughness: 0.55, metalness: 0.2 }),
   rubber: std(0x15181a, { roughness: 0.95 }), orange: std(0xd8732e, { roughness: 0.6 }), steel: std(0x8b9499, { roughness: 0.5, metalness: 0.5 }),
 };
+
+/** The weather deck itself: the deck paint with its plate seams. */
+const DECK = deckPlating(K.deck.clone());
 
 export interface HullSpec {
   len: number;
@@ -193,7 +197,7 @@ export function loftHull(g: THREE.Object3D, s: HullSpec): Hull {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  const hullMesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.12, side: THREE.DoubleSide }));
+  const hullMesh = new THREE.Mesh(geo, plating(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.12, side: THREE.DoubleSide })));
   hullMesh.name = 'hull';
   g.add(hullMesh);
   // Deck: strip between the two deck edges of every station
@@ -211,11 +215,11 @@ export function loftHull(g: THREE.Object3D, s: HullSpec): Hull {
   dgeo.setAttribute('position', new THREE.Float32BufferAttribute(dpos, 3));
   dgeo.setIndex(didx);
   dgeo.computeVertexNormals();
-  const deck = new THREE.Mesh(dgeo, K.deck);
+  const deck = new THREE.Mesh(dgeo, DECK);
   deck.name = 'deck';
   g.add(deck);
   (g.userData as { hull?: HullSize }).hull ??= { len: s.len, beam: s.beam, deck: deckAt(0) };
-  return {
+  const hull: Hull = {
     spec: s,
     deckAt,
     halfBeamAt: (z: number, y: number) => halfAt(Math.min(1, Math.max(0, (z + L) / s.len)), Math.min(y, deckAt(z)), z),
@@ -229,6 +233,10 @@ export function loftHull(g: THREE.Object3D, s: HullSpec): Hull {
       return halfAt(Math.max(0, (st + L) / s.len), Math.min(y, deckAt(st)), st);
     },
   };
+  addCollar(g, hull);
+  // A yacht or a cutter carries none of the heavy gear
+  if (s.len > 30) addDeckGear(g, hull, K.navyDark);
+  return hull;
 }
 
 /**

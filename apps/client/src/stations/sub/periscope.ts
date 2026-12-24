@@ -23,6 +23,8 @@ import { photosTaken, shutterFlash, snapPhoto } from '../../widgets/photo.js';
 import { periscopeEsmRows } from '../../widgets/esm-text.js';
 import { LazyGl } from '../../widgets/lazy-gl.js';
 import { drawEsmRose } from '../../widgets/esm-rose.js';
+import { holdRepeat, wheelSteps } from '../../widgets/fine-entry.js';
+import { SplitImage } from '../../widgets/split-image.js';
 import { onRelease } from '../../widgets/touch.js';
 import { canvasText, lang } from '../../i18n/index.js';
 import { crashDive } from '../../widgets/emergency.js';
@@ -78,6 +80,8 @@ function silhouette(ctx: CanvasRenderingContext2D, x: number, size: number, cls:
   }
 }
 
+type Seen = NonNullable<ReturnType<typeof store.selectedContact>>;
+
 export function periscopeStation(): Station {
   // Layout: the optic fills the left column with its buttons in two grouped rows (mast and
   // training, then optic and record). On the right the readings first, then the mast block with
@@ -92,7 +96,8 @@ export function periscopeStation(): Station {
             <button id="totgt" title="Sehrohr auf gewählten Kontakt drehen">Auf Ziel</button><button id="sky" title="Prisma anheben und einmal rundum nach Flugzeugen suchen">Himmel</button></div>
         </div>
         <div class="btnrows">
-          <div class="btngroup"><button id="zoom" title="Vergrößerung 1,5× (Rundblick), 6× und 12× (Beobachten, Entfernung)">Vergr 6×</button><button id="stab" title="Stabilisierung: das Bild hält gegen Seegang und Bootsbewegung still (Taste G)">Stab</button></div>
+          <div class="btngroup"><button id="zoom" title="Vergrößerung 1,5× (Rundblick), 6× und 12× (Beobachten, Entfernung); auch mit dem Mausrad">Vergr 6×</button><button id="stab" title="Stabilisierung: das Bild hält gegen Seegang und Bootsbewegung still (Taste G)">Stab</button></div>
+          <div class="btngroup"><span class="seg"><button id="split" title="Entfernungsmesser: ein zweites Bild liegt über dem ersten. Mausrad oder − / + drehen es hoch, bis seine Wasserlinie die Mastspitze des Ziels berührt; mit der Masthöhe der Klasse ergibt das die Entfernung">Teilbild</button><button id="split-m" title="Teilbild tiefer (Ziel weiter weg)">−</button><button id="split-p" title="Teilbild höher (Ziel näher)">+</button></span></div>
           <div class="btngroup"><button id="book" title="Erkennungsheft: Klassen vergleichen und dem gewählten Kontakt zuweisen">Erkennung</button><button id="foto" title="Sehrohrfoto (wird in der Nachbesprechung bewertet)">Foto</button></div>
         </div>
         <div class="hint">ZIEHEN DREHT UND HEBT · KLICK WÄHLT</div>
@@ -123,6 +128,7 @@ export function periscopeStation(): Station {
   const filteredAt = new Map<string, number>();
   /** Magnification: low power for searching, 6× and 12× for observing and ranging. */
   let mag: ScopeMag = 6;
+  const MAGS: ScopeMag[] = [1.5, 6, 12];
   const pfov = () => 48 / mag;
   /** Tell the server where the optic looks (rate-limited, only on change). */
   const report = () => {
@@ -149,7 +155,29 @@ export function periscopeStation(): Station {
     mag = m;
     el.querySelector('#zoom')!.textContent = `Vergr ${String(mag).replace('.', ',')}×`;
   };
-  const nextZoom = () => setZoom(mag === 1.5 ? 6 : mag === 6 ? 12 : 1.5);
+  const split = new SplitImage();
+  const setSplit = (on: boolean) => {
+    split.on = on;
+    btnState(el.querySelector<HTMLElement>('#split'), { on });
+    for (const id of ['#split-m', '#split-p']) el.querySelector<HTMLButtonElement>(id)!.disabled = !on;
+  };
+  queueMicrotask(() => setSplit(false));
+  el.querySelector<HTMLButtonElement>('#split')!.onclick = () => setSplit(!split.on);
+  holdRepeat(el.querySelector<HTMLButtonElement>('#split-m')!, (e) => split.turn(e.shiftKey ? -8 : -1), 300, 40);
+  holdRepeat(el.querySelector<HTMLButtonElement>('#split-p')!, (e) => split.turn(e.shiftKey ? 8 : 1), 300, 40);
+  /** Class whose mast height the range rests on: the assigned one (Einsteiger: the auto-identified until then). */
+  const mastCls = (c: Seen): ClassId | undefined => c.assignedCls ?? (store.realism === 'einsteiger' ? c.classified : undefined);
+  const splitOf = (c: Seen): number | undefined => split.range(mastCls(c), { top: g3.scene?.mastOf(c.label), cls: c.look });
+  const nextZoom = () => setZoom(MAGS[(MAGS.indexOf(mag) + 1) % MAGS.length]!);
+  // The optic has fixed powers: one notch of the wheel, one power
+  const wheel = wheelSteps();
+  view.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    // With the range finder on the hand is at its knob; the power then changes by key and button
+    if (split.on) return split.turn(-Math.max(-60, Math.min(60, e.deltaY)) / 12);
+    const d = wheel(e.deltaY, performance.now());
+    if (d) setZoom(MAGS[Math.max(0, Math.min(MAGS.length - 1, MAGS.indexOf(mag) + d))]!);
+  }, { passive: false });
   el.querySelector<HTMLButtonElement>('#zoom')!.onclick = nextZoom;
   el.querySelector<HTMLButtonElement>('#stab')!.onclick = () => setStab(!stab);
   queueMicrotask(() => setStab(stab));
@@ -172,7 +200,7 @@ export function periscopeStation(): Station {
     // The officer calls the stadimeter range to the plot (deliberately, never automatic)
     if ((e.target as HTMLElement).closest('[data-stadi]')) {
       const sel = store.selectedContact();
-      const mark = sel?.sensors.includes('periscope') && store.snap ? takeStadimeter(sel, store.snap.time) : undefined;
+      const mark = sel?.sensors.includes('periscope') && store.snap ? takeStadimeter(sel, store.snap.time, splitOf(sel)) : undefined;
       if (sel && mark) shareRange(sel, mark);
     }
   });
@@ -306,7 +334,9 @@ export function periscopeStation(): Station {
       const air = airThreat(s);
       // Profi: range only from the stadimeter with the assigned class; Einsteiger also the measured range
       const easy = store.realism === 'einsteiger';
-      const stad = target && stadimeterOf(target, easy);
+      // By hand with the split image, else the reading the mate at the scope calls
+      const byHand = target && splitOf(target);
+      const stad = byHand ?? (target && stadimeterOf(target, easy));
       const autoCls = easy && !target?.assignedCls && !target?.assigned ? target?.classified : undefined;
       const rangeRow = !target ? '—'
         : easy && target.range !== undefined ? `${stad !== undefined ? km(stad) : '—'} <span class="dim">· ORTUNG</span> ${km(target.range)}`
@@ -319,7 +349,7 @@ export function periscopeStation(): Station {
         `<div class="row"><span class="dim">KLASSE (ZUGEWIESEN)</span><span class="${target && !target.assignedCls && !autoCls ? 'amber' : ''}">${target?.assignedCls ? CLASS_LABEL[target.assignedCls] : target?.assigned ? CHOICE_LABEL[target.assigned] : autoCls ? `${CLASS_LABEL[autoCls]} <span class="dim">AUTO</span>` : target ? '<button data-recog class="warn" style="min-height:22px;padding:1px 8px" title="Erkennungsheft öffnen und dem Kontakt eine Klasse zuweisen">KLASSE ZUWEISEN ▸</button>' : '—'}</span></div>`,
         `<div class="row"><span class="dim">ZIELPEILUNG</span><span>${target ? tdeg1(target.bearing) + '°' : '—'}</span></div>
         <div class="row"><span class="dim">MASTHÖHE (ANNAHME)</span><span>${target?.assignedCls ? RECOG[target.assignedCls].mast + ' M' : '—'}</span></div>
-        <div class="row"><span class="dim">ENTFERNUNG (STADIMETER)</span><span>${rangeRow}</span></div>`,
+        <div class="row"><span class="dim">${split.on ? 'ENTFERNUNG (TEILBILD)' : 'ENTFERNUNG (STADIMETER)'}</span><span>${rangeRow}</span></div>`,
         // Profi: the reading goes to the plot only when called (Einsteiger has the measured range, but
         // a crewmate playing Profi does not: with someone else aboard he can call it out too).
         // The button stays the same node (a button replaced mid-tap loses the tap on iOS)
@@ -402,6 +432,8 @@ export function periscopeStation(): Station {
         ctx.moveTo(cx + R, cy);
         ctx.arc(cx, cy, R, 0, Math.PI * 2, true);
         ctx.fill('evenodd');
+        // The range finder's second picture, taken from the frame just drawn
+        split.draw(ctx, g3.canvas, w, H, cx, cy, R, fov);
         // Crests wash over the head in a rough sea: green water, then the lens drains for a few seconds
         const wash = gl!.wash;
         if (wash > 0) waterWash(ctx, cx, cy, R, wash, t);
@@ -514,6 +546,11 @@ export function periscopeStation(): Station {
         const threat = r.tone === 'alarm' ? undefined : airThreat(s);
         if (threat) r = { text: `FLIEGER! · ${threat.text}`, tone: 'alarm' };
         sky.draw(ctx, cx, cy, R, r, t);
+      }
+      if (s && mst.raised && split.on) {
+        const c = store.selectedContact();
+        const r = c?.sensors.includes('periscope') ? splitOf(c) : undefined;
+        split.drawScale(ctx, cx, cy + R * 0.72, `TEILBILD ${split.mil.toFixed(split.mil < 10 ? 2 : 1).replace('.', ',')} MIL · ${r === undefined ? 'KLASSE FEHLT' : km(r)}`);
       }
       if (photoReq) {
         photoReq = false;
