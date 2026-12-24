@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { depthAt, lineOfSight, profile, terrainLossDb, type SeabedSpec } from '../src/index.js';
+import { createShip, createWorld, depthAt, dropLightweight, installWeapons, lineOfSight, profile, runSensors, terrainLossDb, type SeabedSpec } from '../src/index.js';
 
 const spec: SeabedSpec = { kind: 'fjord', seed: 3 };
 
 /** Two water points with land between them, found by walking across the fjord side. */
-function acrossLand(): { a: { x: number; y: number }; b: { x: number; y: number } } {
+function acrossLand(maxM = 30_000): { a: { x: number; y: number }; b: { x: number; y: number } } {
   for (let y = 0; y < 60_000; y += 1000) {
     const a = { x: 0, y };
     if (depthAt(spec, a.x, a.y) < 50) continue;
-    for (let x = 2000; x < 30_000; x += 500) {
+    for (let x = 2000; x < maxM; x += 500) {
       const b = { x, y };
       if (depthAt(spec, b.x, b.y) > 20 && profile(spec, a, b).minDepth < -10) return { a, b };
     }
@@ -27,6 +27,23 @@ describe('terrain between two points', () => {
     const { a, b } = acrossLand();
     expect(terrainLossDb(spec, a, 50, b, 50)).toBeGreaterThanOrEqual(40);
     expect(profile(spec, a, b).landM).toBeGreaterThan(0);
+  });
+
+  it('a torpedo running behind an island gives no alert and no sonar contact, in open water it does', () => {
+    const { a, b } = acrossLand(6000);
+    const run = (seabed?: SeabedSpec) => {
+      const f = createShip({ id: 'f', cls: 'ffg', name: 'F', pos: { ...a }, heading: 45, speedKn: 8 });
+      const w = createWorld([f], 1, { layerDepth: 0, layerLoss: 0, seaState: 2, light: 1, seabed });
+      installWeapons(w);
+      dropLightweight(w, 'x', b);
+      w.weapons!.torpedoes[0]!.depth = 15;
+      w.systems[0]!(w, 0.1);
+      const alert = w.events.some((e) => e.kind === 'torpedo_alert');
+      const emitters = [{ id: 'T1', ownerId: 'x', pos: b, depth: 15, sl: 150, sig: 'torpedo' as const, speedKn: 45 }];
+      return { alert, heard: runSensors({ ships: w.ships, emitters, env: w.env, time: 1, rng: w.rng }).some((d) => d.targetId === 'T1') };
+    };
+    expect(run()).toEqual({ alert: true, heard: true });
+    expect(run(spec)).toEqual({ alert: false, heard: false });
   });
 
   it('without a chart nothing is in the way', () => {

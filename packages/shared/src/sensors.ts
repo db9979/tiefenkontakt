@@ -434,7 +434,7 @@ function passiveEmitters(obs: Ship, ctx: SensorContext, out: Detection[]): void 
     const range = distance(obs.pos, e.pos);
     const trueB = bearing(obs.pos, e.pos);
     if (Math.abs(angleDiff(obs.heading, trueB)) >= 180 - spec.hull.baffleHalfAngle) continue;
-    const se = passiveExcessFrom(e.sl, e.depth, obs, range, 'hull', ctx.env) + ctx.rng.gauss(0, SE_FLUCTUATION) -
+    const se = passiveExcessFrom(e.sl, e.depth, obs, range, 'hull', ctx.env, sonarDepth(obs), pathDepth(ctx.env.seabed, obs.pos, e.pos)) + ctx.rng.gauss(0, SE_FLUCTUATION) -
       terrainLossDb(ctx.env.seabed, e.pos, e.depth, obs.pos, sonarDepth(obs)) - domeQuenchDb(obs, ctx.env.seaState);
     if (se <= 0) continue;
     out.push({

@@ -1,13 +1,14 @@
 import { havenBlocks } from './haven.js';
 import { currentAt } from './currents.js';
 import { seesTorpedoTrack } from './lookout.js';
-import { crossesLayer, passiveExcessFrom, torpedoSourceLevel, sourceLevelToward, targetStrengthToward } from './acoustics.js';
+import { crossesLayer, passiveExcessFrom, sonarDepth, torpedoSourceLevel, sourceLevelToward, targetStrengthToward } from './acoustics.js';
 import { CLASSES, isEscort } from './classes.js';
 import type { Ship } from './entities.js';
 import { applyHitDamage, crippleIfMerchant, reloadFactor, weaponsBroken } from './damage.js';
 import { createLoadout, stepReload, type Loadout } from './loadout.js';
 import { KN, angleDiff, approach, bearing, clamp, distance, headingVec, wrap360, type Vec2 } from './math.js';
 import { depthAt } from './seabed.js';
+import { soundPathDepth, terrainLossDb } from './terrain.js';
 import { towedArrayDepth, towedArrayReady } from './sensors.js';
 import { measureLayer, type World } from './world.js';
 import { recordWakes, steerWake, type WakePt, type WakeSeeker } from './wake-homing.js';
@@ -632,11 +633,13 @@ function stepTorpedo(w: World, t: Torpedo, dt: number): boolean {
 
 /** Whether a ship's own sonar can hear the torpedo (hull array outside the baffles, or a settled towed array). */
 function hearsTorpedo(w: World, s: Ship, t: Torpedo, r: number): boolean {
-  const sl = torpedoSourceLevel(t.speedKn);
+  // The same path as for every other noise source: real water depth, land and sills in between
+  const bottom = soundPathDepth(w.env.seabed, s.pos, t.pos);
+  const sl = torpedoSourceLevel(t.speedKn) - terrainLossDb(w.env.seabed, t.pos, t.depth, s.pos, sonarDepth(s));
   const spec = CLASSES[s.cls];
   const rel = Math.abs(angleDiff(s.heading, bearing(s.pos, t.pos)));
-  if (spec.hull.di > 0 && rel < 180 - spec.hull.baffleHalfAngle && passiveExcessFrom(sl, t.depth, s, r, 'hull', w.env) > 0) return true;
-  return towedArrayReady(s, w.time) && passiveExcessFrom(sl, t.depth, s, r, 'towed', w.env, towedArrayDepth(s)) > 0;
+  if (spec.hull.di > 0 && rel < 180 - spec.hull.baffleHalfAngle && passiveExcessFrom(sl, t.depth, s, r, 'hull', w.env, sonarDepth(s), bottom) > 0) return true;
+  return towedArrayReady(s, w.time) && passiveExcessFrom(sl, t.depth, s, r, 'towed', w.env, Math.min(towedArrayDepth(s), bottom - 10), bottom) > 0;
 }
 
 /**
