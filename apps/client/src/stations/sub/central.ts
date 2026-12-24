@@ -66,9 +66,12 @@ export function centralStation(): Station {
           <button data-cmd="sound" title="Echolot: ein Lotimpuls nach unten, mit der Seekarte verglichen. Hilft nur, wo der Grund geneigt ist; ein Geleitschiff in wenigen Kilometern kann ihn hören">Echolot</button>
         </div>
       </div>
+      <div class="panel">
+        <div class="hd"><span title="Koppelort, Standort, Echolot, Strom und Gezeit">Navigation</span><span id="snd-st" class="dim"></span></div>
+        <div id="c-nav"></div>
+      </div>
       <div class="panel grow tabbed" id="zc-tabs">
-        <div class="hd">${tabRow([['nav', 'Navigation', 'Koppelort, Standort, Echolot, Strom und Gezeit'], ['alarms', 'Tiefenalarme', 'Obergrenze, Untergrenze, Wasser unter dem Kiel'], ['mines', 'Minen']])}<span id="snd-st" class="dim"></span></div>
-        <div class="pane" data-pane="nav"><div id="c-nav"></div></div>
+        <div class="hd">${tabRow([['alarms', 'Tiefenalarme', 'Obergrenze, Untergrenze, Wasser unter dem Kiel'], ['mines', 'Minen']])}</div>
         <div class="pane" data-pane="alarms" id="alarms"></div>
         <div class="pane" data-pane="mines"><div id="mines"></div></div>
       </div>
@@ -127,7 +130,7 @@ export function centralStation(): Station {
       // The mines tab only on a boat that carries mines
       const hasMines = o.loadout.mines !== undefined;
       q('[data-ptab="mines"]').hidden = !hasMines;
-      if (!hasMines && tabs.current === 'mines') tabs.show('nav');
+      if (!hasMines && tabs.current === 'mines') tabs.show('alarms');
       // Torpedo first; an aircraft in sight while the mast or snorkel shows is the next worst
       const air = exposed(s) ? airThreat(s) : undefined;
       q('#c-alarm').textContent = s.alerts.some((a) => a.kind === 'torpedo' && s.time - a.time < 60) ? 'TORPEDO!' : air ? `FLIEGER · ${air.text}` : '';

@@ -16,8 +16,8 @@ describe('LOFAR image', () => {
   it('is rebuilt on a new row and on a changed setting only', () => {
     let built = 0;
     const a = Object.assign(Object.create(Analysis.prototype), {
-      raw: { lofar: [new Float32Array(1000)], demon: [] }, rev: 1, imgKey: '', integ: 0, gain: 1, contrast: 1, black: 0.1, palette: 0,
-      img: { getContext: () => ({ createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: () => built++ }) },
+      raw: { lofar: [new Float32Array(1000)], demon: [] }, rev: 1, imgKey: { lofar: '', demon: '' }, integ: 0, gain: 1, contrast: 1, black: 0.1, palette: 0,
+      img: { lofar: { getContext: () => ({ createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: () => built++ }) } },
     });
     const frame = () => a.waterfall('lofar', 0, 500, 1);
     for (let i = 0; i < 30; i++) frame();

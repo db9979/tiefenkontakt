@@ -12,7 +12,6 @@ import { lastFix } from '../../widgets/contact-pos.js';
 import { guardFire, targetCheck } from '../../widgets/fire-guard.js';
 import { btnState } from '../../widgets/btn-state.js';
 import { isFriendlyContact } from '../../widgets/friendly.js';
-import { panelTabs, tabRow } from '../../widgets/panel-tabs.js';
 import { Plot } from '../../widgets/plot.js';
 import { buoyAction, courseAction, escortOrderActions, mpaAction, rocketAction, ssmAction } from '../../widgets/actions.js';
 import { touchText } from '../../widgets/input-kind.js';
@@ -56,10 +55,10 @@ function contactPoint(s: Snapshot, maxAge = 120): Vec2 | undefined {
 }
 
 /**
- * OPZ: the shared picture. The chart takes two thirds of the width, the ASW strip one line
- * over it inside its panel; the side column holds the contact list, the group and convoy
- * orders and the helicopter behind tabs, and under them a fixed card for the selected contact
- * with its actions (ping, rocket, helicopter).
+ * OPZ: the shared picture. The chart takes all the width the console column leaves it, the ASW
+ * strip one line over it inside its panel. The column shows everything at once: contacts, the
+ * selected contact with its actions (ping, rocket, helicopter), the group and convoy orders, the
+ * helicopter.
  */
 export function opsCenterStation(): Station {
   const el = h(`<div class="st opz">
@@ -70,12 +69,9 @@ export function opsCenterStation(): Station {
         <div class="hint">${touchText('KLICK WÄHLT · RECHTSKLICK = KURS / RAKETE / BOJE')}</div>
       </div>
     </div>
-    <div class="st-col">
-      <div class="panel grow tabbed" id="st-tabs">
-        <div class="hd">${tabRow([['list', 'Kontakte', 'Kontakte (eigen + Datalink)'], ['group', 'Verband', 'Verband und Konvoi'], ['helo', 'Hubschrauber', 'Bordhubschrauber und Seefernaufklärer']])}<span id="tab-st" class="dim"></span></div>
-        <div class="pane scroll" data-pane="list"><div id="list"></div></div>
-        <div class="pane scroll" data-pane="group" id="group-slot"></div>
-        <div class="pane scroll" data-pane="helo" id="helo-slot"></div>
+    <div class="st-col opz-side">
+      <div class="panel grow opz-list"><div class="hd"><span title="Eigene Kontakte und Datalink">Kontakte</span><span id="tab-st" class="dim"></span></div>
+        <div class="scroll" id="list"></div>
       </div>
       <div class="panel selcard"><div class="hd"><span>Gewählter Kontakt</span><span id="oc-lab" class="amber"></span></div>
         <div id="oc-rows"></div>
@@ -84,6 +80,10 @@ export function opsCenterStation(): Station {
           <button id="oc-rocket" class="fire" title="U-Jagd-Rakete auf die letzte Position des gewählten Kontakts (1–9,7 sm)">Rakete</button>
           <button id="oc-helo" class="primary" title="Bordhubschrauber zum gewählten Kontakt: Tauchsonar an seiner letzten Position">Hubschrauber hin</button>
         </div>
+      </div>
+      <div class="opz-cmd scroll">
+        <div class="panel" id="group-slot"><div class="hd"><span title="Verband und Konvoi">Verband</span></div></div>
+        <div class="panel" id="helo-slot"><div class="hd"><span title="Bordhubschrauber und Seefernaufklärer">Hubschrauber</span></div></div>
       </div>
     </div>
   </div>`);
@@ -95,9 +95,6 @@ export function opsCenterStation(): Station {
   const box = fillBox(q('#plot-box'), 300);
   const escort = mountEscortOrders(q('#group-slot'));
   const helo = mountHeloPanel(q('#helo-slot'));
-  // A tab is drawn the moment it opens, not at the next snapshot (no empty pane, no buttons jumping under the pointer)
-  let redraw = () => {};
-  const tabs = panelTabs(q('#st-tabs'), 'opz', () => redraw());
   // The selected-contact card: the three things the OPZ does with a contact
   q<HTMLButtonElement>('#oc-ping').onclick = () => net.send({ t: 'ping', single: true });
   const aimRange = (maxAge = 120) => {
@@ -131,27 +128,26 @@ export function opsCenterStation(): Station {
     snap() {
       const s = store.snap!;
       setHtml(q('#asw'), aswStrip(s));
-      // No helicopter aboard: no tab for it
+      // No helicopter aboard: no panel for it
       const hasHelo = hasHelicopter(s.own.cls);
-      q('[data-ptab="helo"]').hidden = !hasHelo;
-      if (!hasHelo && tabs.current === 'helo') tabs.show('list');
-      if (tabs.current === 'list') renderContactList(q('#list'));
-      else if (tabs.current === 'group') escort.update(s);
-      else helo.update(s);
+      q('#helo-slot').hidden = !hasHelo;
+      renderContactList(q('#list'));
+      escort.update(s);
+      if (hasHelo) helo.update(s);
       const hostile = s.contacts.filter((c) => c.assigned === 'submarine' || c.assigned === 'torpedo').length;
       setText(q('#opz-st'), hostile ? `${hostile} FEINDKONTAKT${hostile > 1 ? 'E' : ''}` : '');
       q('#opz-st').className = hostile ? 'amber' : 'dim';
-      setText(q('#tab-st'), tabs.current === 'list' ? `${s.contacts.length}` : '');
+      setText(q('#tab-st'), `${s.contacts.length}`);
       const c = store.selectedContact();
       setText(q('#oc-lab'), c?.label ?? '');
       const p = c && contactPoint(s);
       const range = p ? distance(s.own, p) : undefined;
       const cls = !c ? '' : isFriendlyContact(c, s) ? 'EIGEN' : c.assigned ? CHOICE_LABEL[c.assigned] : c.classified ? CLASS_LABEL[c.classified] : 'UNKLASSIFIZIERT';
       setHtml(q('#oc-rows'), c
-        ? `<div class="row"><span class="dim">PEILUNG</span><span>${tdeg3(p ? bearing(s.own, p) : c.bearing)}°</span></div>
-           <div class="row"><span class="dim">ENTFERNUNG</span><span>${range !== undefined ? sm(range) : '<span class="dim">UNBEKANNT · PINGEN</span>'}</span></div>
+        ? `<div class="kv"><div class="row"><span class="dim">PEILUNG</span><span>${tdeg3(p ? bearing(s.own, p) : c.bearing)}°</span></div>
+           <div class="row"><span class="dim">ENTFERNUNG</span><span>${range !== undefined ? sm(range) : '<span class="dim">UNBEKANNT</span>'}</span></div>
            <div class="row"><span class="dim">KLASSE</span><span>${cls}</span></div>
-           <div class="row"><span class="dim">ALTER</span><span>${Math.round(s.time - c.lastSeen)} S</span></div>`
+           <div class="row"><span class="dim">ALTER</span><span>${Math.round(s.time - c.lastSeen)} S</span></div></div>`
         : '<div class="dim">KONTAKT IN KARTE ODER LISTE WÄHLEN</div>');
       btnState(q('#oc-rocket'), s.own.loadout.rockets ? { label: String(s.own.loadout.rockets) } : { label: 'LEER', tone: 'empty' });
       q('#oc-helo').hidden = !hasHelo;
@@ -164,9 +160,6 @@ export function opsCenterStation(): Station {
       escort.dispose?.();
       helo.dispose?.();
     },
-  };
-  redraw = () => {
-    if (store.snap) station.snap?.();
   };
   return station;
 }

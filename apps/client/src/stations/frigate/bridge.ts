@@ -16,6 +16,8 @@ import { CLASS_LABEL, esc, fitCanvas, h, km, setHtml, setParts, setText, sm, tde
 import { LazyGl } from '../../widgets/lazy-gl.js';
 import { onRelease, onTap } from '../../widgets/touch.js';
 import { btnState } from '../../widgets/btn-state.js';
+import { courseAction } from '../../widgets/actions.js';
+import { Plot } from '../../widgets/plot.js';
 import { fillBox } from '../../widgets/fill.js';
 import { toggleRecogBook } from '../../widgets/recog-book.js';
 import { photosTaken, shutterFlash, snapPhoto } from '../../widgets/photo.js';
@@ -67,10 +69,15 @@ export function bridgeStation(): Station {
       <div class="panel" title="Die Ausgucks melden Sehrohr-Fahnen, Schnorchel und Torpedolaufbahnen selbst. Nachts, bei Regen und hohem Seegang sehen sie kaum etwas."><div class="hd"><span>Ausguck</span><span class="dim">20 M AUGENHÖHE</span></div><div id="b-data"></div>
         <div class="btnrow b-acts"><button id="book" title="Erkennungsheft: Klassen vergleichen und dem gewählten Kontakt zuweisen">Erkennung</button><button id="foto" title="Foto vom Ausguck (wird in der Nachbesprechung bewertet)">Foto</button></div></div>
       <div class="panel listpanel b-sightp"><div class="hd"><span>Sichtungen</span><span id="b-sn" class="dim"></span></div><div id="b-sight" class="scroll sightlist" title="Klick dreht den Blick auf die Sichtung"></div></div>
+      <div class="panel grow"><div class="hd"><span>Kartentisch</span></div><div class="fill" id="b-plot-box"><canvas id="b-plot"></canvas></div></div>
     </div>
   </div>`);
   const view = el.querySelector<HTMLCanvasElement>('#view')!;
   const box = fillBox(el.querySelector<HTMLElement>('#view-box')!, 300);
+  // The chart table: own course and route at hand beside the look out
+  const plot = new Plot(el.querySelector<HTMLCanvasElement>('#b-plot')!, { bearingLines: true, showConvoy: true, esmLines: false, actions: (p) => courseAction(p) });
+  plot.scale = 40;
+  const plotBox = fillBox(el.querySelector<HTMLElement>('#b-plot-box')!, 160);
   /** The 3D scene is created on first view and freed 20 s after the player leaves the bridge. */
   const ownCls = () => (store.snap?.own.cls === 'kor' || store.snap?.own.cls === 'ffv' ? store.snap.own.cls : store.snap?.own.cls === 'ffk' ? 'ffv' : 'ffg');
   const g3 = new LazyGl<Periscope3D>(el.querySelector<HTMLCanvasElement>('#gl')!, (c) =>
@@ -312,10 +319,12 @@ export function bridgeStation(): Station {
     dispose() {
       g3.dispose();
       box.dispose();
+      plotBox.dispose();
     },
     frame() {
       g3.ensure();
       const s = store.snap;
+      plot.draw(plotBox.h);
       H = box.h;
       const ctx = fitCanvas(view, H);
       const w = view.clientWidth;

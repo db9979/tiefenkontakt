@@ -95,14 +95,14 @@ export function mountHeloPanel(el: HTMLElement): { update(s: Snapshot): void; di
   const root = h(`<div class="helo-panel">
     <div class="row hp-strow"><span class="dim">STATUS</span><span id="hp-st"></span></div>
     <div id="hp-rows"></div>
-    <div class="row"><span class="dim">ZIEL</span><span id="hp-tgt" class="amber"></span></div>
+    <div class="row" title="Ziel: gewählter Kontakt oder ein Punkt auf der Karte (Rechtsklick)"><span class="dim">ZIEL</span><span id="hp-tgt" class="amber"></span></div>
     <div class="hp-opts">
       <div class="seg" title="Anhängen: ans Ende der Liste · Sofort: alles andere fällt weg"><button data-mode="add">ANHÄNGEN</button><button data-mode="now">SOFORT</button></div>
       <span class="hp-n" title="Bojen je Muster (Linie höchstens 6, Sperre und Kreis 8, Keil 7)"><span class="dim">BOJEN</span><span class="seg"><button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button><button data-n="8">8</button></span></span>
     </div>
     <div class="row"><span class="dim">MUSTER</span><span class="seg">${(Object.keys(PATTERN_NAME) as BuoyPattern[]).map((p) => `<button data-pat="${p}" title="${PATTERN_TITLE[p]}">${PATTERN_NAME[p]}</button>`).join('')}</span></div>
     <div class="row" id="hp-deck" style="display:none"><span id="hp-deck-t"></span><button id="hp-deck-go" title="Den Kurs ans Ruder geben: Wind im Flugdeckbereich (30° beiderseits des Bugs)">FLUGKURS STEUERN</button></div>
-    <div class="grid2" style="gap:4px">
+    <div class="hp-tasks">
       <button class="primary" data-task="dip" title="Je Tauchstelle etwa 4–5 min: einschweben, Dom fieren (4,5 m/s), über und unter der gemessenen Schicht pingen, Dom hieven, dann gut 2 sm weiter in Suchrichtung (3 Tauchstellen)">Tauchsonar</button>
       <button class="primary" data-task="buoys" title="Passive Bojen im gewählten Muster über dem Ziel, abwechselnd über und unter der Schicht">Bojen legen</button>
       <button class="primary" data-task="mad" title="Magnetsonde: Kleeblatt über dem Punkt (6 min), findet getauchte Boote nur sehr nah">MAD</button>
@@ -110,7 +110,6 @@ export function mountHeloPanel(el: HTMLElement): { update(s: Snapshot): void; di
       <button data-task="return" title="Zurück an Deck: 10 min tanken und aufmunitionieren">Zurück</button>
       <button id="hp-clr" title="Auftragsliste leeren (in der Luft: zurück an Deck)">Liste leeren</button>
     </div>
-    <div class="hint" id="hp-hint"><span>ZIEL: GEWÄHLTER KONTAKT ODER KARTE</span> <span>${touchText('(RECHTSKLICK / LANGE TIPPEN)')}</span></div>
     <div id="hp-q" style="margin-top:4px"></div>
   </div>`);
   el.append(root);
@@ -217,9 +216,9 @@ export function mountHeloPanel(el: HTMLElement): { update(s: Snapshot): void; di
         : hv.readyInS > 0 ? `AN DECK · TANKEN/AUFMUNITIONIEREN · ${mmss(hv.readyInS)}` : 'AN DECK · BEREIT';
       const fuelMin = Math.floor(hv.fuelS / 60);
       setHtml(q('#hp-rows'), `
-        <div class="row"><span class="dim">KRAFTSTOFF</span><span class="${hv.fuelS < 20 * 60 ? 'amber' : ''}">${fuelMin} MIN</span></div>
-        <div class="row"><span class="dim">SONARBOJEN</span><span>${hv.buoys} AN BORD · ${hv.magBuoys} IM MAGAZIN</span></div>
-        <div class="row"><span class="dim">LEICHTTORPEDOS</span><span>${hv.torps} AN BORD · ${hv.magTorps} IM MAGAZIN</span></div>`);
+        <span title="Kraftstoff an Bord"><span class="dim">SPRIT</span> <b class="${hv.fuelS < 20 * 60 ? 'amber' : ''}">${fuelMin} MIN</b></span>
+        <span title="Sonarbojen: an Bord + im Magazin"><span class="dim">BOJEN</span> <b>${hv.buoys}+${hv.magBuoys}</b></span>
+        <span title="Leichttorpedos: an Bord + im Magazin"><span class="dim">TORPEDOS</span> <b>${hv.torps}+${hv.magTorps}</b></span>`);
       btnState(q('#hp-att'), { label: String(hv.torps), tone: hv.torps || hv.magTorps ? undefined : 'empty' });
       const a = aim(s);
       const bo = a ? undefined : bearingOnly(s);
@@ -227,7 +226,7 @@ export function mountHeloPanel(el: HTMLElement): { update(s: Snapshot): void; di
       const run = hv.queue[0];
       const busy = !a && !bo && run !== undefined && run.kind !== 'return';
       q('#hp-tgt').textContent = a ? `${a.what} · ${tdeg3(bearing(s.own, a.p))}° · ${sm(distance(s.own, a.p))}`
-        : bo ? touchText(`${bo.label} · ${tdeg3(bo.bearing)}° · NUR PEILUNG – PINGEN, TMA ODER KARTENPUNKT (RECHTSKLICK) · BOJENLINIE LÄNGS DER PEILUNG`)
+        : bo ? `${bo.label} · ${tdeg3(bo.bearing)}° · NUR PEILUNG`
         : busy ? `AUFTRAG: ${KIND[run.kind]}${run.track ? ` · ${run.track}` : ''} · ${tdeg3(bearing(s.own, run))}° · ${sm(distance(s.own, run))}`
         : 'KONTAKT ODER PUNKT WÄHLEN';
       q('#hp-tgt').className = busy ? '' : 'amber';

@@ -7,7 +7,6 @@
 .station:has(> .st) { overflow: hidden; }
 .st { display: grid; gap: var(--sp3); height: 100%; min-height: 0; }
 .st.two { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
-.st.opz { grid-template-columns: minmax(0, 68fr) minmax(0, 32fr); }
 .st.bridge { grid-template-columns: minmax(0, 1fr) 300px; }
 .st-col { display: flex; flex-direction: column; gap: var(--sp3); min-height: 0; min-width: 0; }
 .st-col.scroll, .pane.scroll, .scroll { overflow: auto; }
@@ -122,38 +121,18 @@ html[data-theme='light'] button.primary.st-busy[data-bst]::after { background: #
 @keyframes tut-pulse { 0%, 100% { outline-color: var(--amber); } 50% { outline-color: transparent; } }
 @media (prefers-reduced-motion: reduce) { .tut-pulse { animation: none; } }
 
-@media (max-width: 1150px) {
-  .station:has(> .st) { overflow: visible; }
-  .st, .st.two, .st.opz, .st.bridge { height: auto; grid-template-columns: minmax(0, 1fr); }
-  .st .panel.grow { flex: none; }
-  .fill { flex: none; height: 52vh; }
-  .st .listpanel { max-height: none; }
-  /* Stacked: one page scroll, no scroll boxes inside it (tab panes and columns take their full height) */
-  .st-col.scroll, .st .panel.tabbed > .pane, .st .panel.grow.tabbed > .pane, .st .panel.grow.listpanel > .scroll { overflow: visible; flex: none; }
-  .st-col.scroll > .panel.grow { min-height: 0; }
-  /* Stacking order (G3): a station marked .stack dissolves its columns so its blocks interleave
-     by --stack (main display, action bar, list, the rest); the action bar sits in the flow */
-  .st.stack > .st-col { display: contents; }
-  .st.stack > .st-col > * { order: var(--stack, 50); }
-  .st.stack .actionbar { position: static; }
-}
-
 /* Column widths set by the player (widgets/splitter.ts): the grip lies in the gap of the grid */
 .splitgrip { display: none; }
-@media (min-width: 1151px) {
-  .station > .st { position: relative; }
-  .st.split { grid-template-columns: minmax(0, var(--colL)) minmax(0, var(--colR)) !important; }
-  .st > .splitgrip { display: block; position: absolute; z-index: 5; grid-column: 2; grid-row: 1; left: calc(-1 * var(--sp3)); width: var(--sp3); top: 0; bottom: 0;
-    cursor: col-resize; touch-action: none; }
-  .splitgrip::after { content: ''; position: absolute; left: 3px; top: 50%; width: 2px; height: 34px; margin-top: -17px; border-radius: 1px; background: var(--line2); }
-  .splitgrip:hover::after, .splitgrip:focus-visible::after, .splitgrip.on::after { background: var(--g); height: 60%; margin-top: 0; top: 20%; }
-  .splitgrip:focus { outline: none; }
-}
-@media (min-width: 901px) {
-  .game { position: relative; }
-  .game.split { grid-template-columns: minmax(0, var(--colL)) minmax(0, var(--colR)); }
-  .game > .splitgrip { display: block; position: absolute; z-index: 5; grid-column: 2; grid-row: 2; left: -8px; width: 8px; top: 0; bottom: 0; cursor: col-resize; touch-action: none; }
-}
+.station > .st { position: relative; }
+.st.split { grid-template-columns: minmax(0, var(--colL)) minmax(0, var(--colR)) !important; }
+.st > .splitgrip { display: block; position: absolute; z-index: 5; grid-column: 2; grid-row: 1; left: calc(-1 * var(--sp3)); width: var(--sp3); top: 0; bottom: 0;
+  cursor: col-resize; touch-action: none; }
+.splitgrip::after { content: ''; position: absolute; left: 3px; top: 50%; width: 2px; height: 34px; margin-top: -17px; border-radius: 1px; background: var(--line2); }
+.splitgrip:hover::after, .splitgrip:focus-visible::after, .splitgrip.on::after { background: var(--g); height: 60%; margin-top: 0; top: 20%; }
+.splitgrip:focus { outline: none; }
+.game { position: relative; }
+.game.split { grid-template-columns: minmax(0, var(--colL)) minmax(0, var(--colR)); }
+.game > .splitgrip { display: block; position: absolute; z-index: 5; grid-column: 2; grid-row: 2; left: -8px; width: 8px; top: 0; bottom: 0; cursor: col-resize; touch-action: none; }
 
 /* Overview chart in the corner of the plot (widgets/minimap.ts) */
 .minimap { position: absolute; right: 44px; bottom: 6px; width: 132px; height: 132px; border: 1px solid var(--line2); border-radius: 3px; overflow: hidden; }
@@ -165,7 +144,6 @@ html[data-theme='light'] button.primary.st-busy[data-bst]::after { background: #
 .second { height: 100vh; padding: 8px; display: grid; }
 .st.chartwin { grid-template-columns: minmax(0, 1fr); }
 .topbar .tabs > button.away::after { content: ' ⧉'; color: var(--amber); }
-@media (max-width: 900px), (hover: none) { #win2 { display: none; } }
 
 /* Tape recorder under the signal analysis (widgets/tape-deck.ts) */
 details.tape { margin-top: var(--sp2); }

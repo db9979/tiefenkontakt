@@ -128,12 +128,8 @@ button[disabled] { opacity: 0.4; cursor: default; }
 .game { grid-template-columns: minmax(0, 1fr) 290px; }
 .side { overflow: auto; }
 .spacer { flex: 1; }
-.analysis canvas { margin: 4px 0; }
 .filters summary { cursor: pointer; color: var(--dim); padding: 4px 0; }
-@media (max-width: 1150px) {
-  .cols { grid-template-columns: minmax(0, 1fr); }
-  .game { grid-template-columns: minmax(0, 1fr) 250px; }
-}
+
 .linkbanner { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 70; padding: 8px 18px;
   border: 1px solid var(--amber); background: #1f1606; color: var(--amber); letter-spacing: 0.06em; }
 .tutorial { border-color: var(--amber); max-height: 40vh; overflow: auto; }
@@ -165,26 +161,9 @@ button.link { background: none; border: none; color: var(--dim); text-transform:
 .authgrid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 24px; align-items: start; }
 
 /* Tablet: helm and radio below the station */
-@media (max-width: 900px) {
-  .game { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; height: auto; min-height: 100vh; }
-  .topbar { grid-column: 1; flex-wrap: wrap; }
-  .topbar .tabs { overflow-x: auto; max-width: 100%; }
-  .station { overflow: visible; }
-  .side { overflow: visible; display: grid; grid-template-columns: 1fr 1fr; }
-  .alerts { max-height: 200px; }
-  .cols { grid-template-columns: minmax(0, 1fr); }
-}
+
 /* Phone: one column, larger touch targets */
-@media (max-width: 600px) {
-  .authgrid, .grid2, .side { grid-template-columns: minmax(0, 1fr); }
-  .center { padding: 10px; }
-  button { min-height: 34px; }
-  .steps button { min-height: 30px; }
-  .topbar .tabs button { white-space: nowrap; }
-  #vol, #crt { display: none; }
-  .overlay .panel { max-width: 96vw; max-height: 92vh; }
-  .ctxmenu button { padding: 10px 12px; }
-}
+
 /* Fingers (pointer: coarse): touch.css, loaded last */
 .langbtn { position: fixed; left: 8px; bottom: 8px; z-index: 80; font-size: 0.8333rem; padding: 2px 6px; opacity: 0.7; }
 @media (hover: hover) { .langbtn:hover { opacity: 1; } }
@@ -206,7 +185,6 @@ body:has(.game) .langbtn, body.phone-view .langbtn { display: none; }
 .brief-k { color: var(--amber); letter-spacing: 0.14em; font-size: 0.8333rem; margin: 12px 0 4px; }
 .brief-goal { font-size: 1.1667rem; color: #e6fff6; }
 .brief-line { padding: 3px 0; }
-@media (max-width: 600px) { .brief-grid { grid-template-columns: 1fr; } }
 
 /* Top bar: tabs, compact status, icons */
 .topbar { flex-wrap: nowrap; }
@@ -235,28 +213,8 @@ button.icon, button.gear { min-width: 32px; padding: 5px 7px; text-transform: no
 body.cb { --red: #ff9b45; --amber: #ffe066; --blue: #7cc0ff; }
 body.cb .team-e { color: #ff9b45; }
 
-@media (max-width: 900px) {
-  .topbar { flex-wrap: wrap; }
-  .topbar .status { order: 3; flex-basis: 100%; justify-content: space-between; }
-}
 /* Phones: station tabs as a bottom bar, helm as a drawer */
-@media (max-width: 600px) {
-  .game { padding-bottom: 64px; }
-  /* One scrollable row at the bottom: up to seven stations, none wrapped, the helm button above it */
-  .topbar .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; display: flex; flex-wrap: nowrap; overflow: hidden; gap: 0;
-    background: #070b0a; border-top: 1px solid var(--line2); max-width: none; padding: 4px; }
-  /* Every station visible: the number above a short name, equal widths */
-  .topbar .tabs button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-    font-size: 0.8333rem; line-height: 1.15; padding: 2px; white-space: nowrap; border-radius: 0; letter-spacing: 0.02em; }
-  .topbar .tabs .tsep, .topbar .tabs .tl, .topbar .tabs .tw { display: none; } .topbar .tabs .tn { font-size: 1.0833rem; }
-  .topbar .tabs button .ts { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  .st-prog .dim { display: none; }
-  .helm-toggle { display: block; position: fixed; right: 10px; bottom: 64px; z-index: 56; background: #12302a; border-color: var(--g); box-shadow: 0 4px 14px rgba(0,0,0,0.6); }
-  .side .helm { position: fixed; left: 0; right: 0; bottom: 52px; z-index: 54; max-height: 70vh; overflow: auto; transform: translateY(110%);
-    transition: transform 0.25s ease; border-top: 2px solid var(--g); }
-  body.helm-open .side .helm { transform: translateY(0); }
-  .langbtn { bottom: 60px; }
-}
+
 .pb-lbl { font-size: 0.8333rem; letter-spacing: 0.1em; }
 .pbar .pb-mid, .pbar .pb-30 { position: absolute; top: -2px; bottom: -2px; width: 1px; background: #e8c37a; }
 .pbar .pb-mid { left: 50%; width: 2px; margin-left: -1px; }
@@ -313,7 +271,7 @@ body.hit::after { content: ''; position: fixed; inset: 0; z-index: 90; pointer-e
 .mcard-t { color: var(--g2); }
 .rank { font-size: 0.8333rem; color: var(--amber); border: 1px solid #5a4a26; border-radius: 2px; padding: 0 3px; }
 .lchat { max-height: 120px; overflow: auto; line-height: 1.5; }
-@media (max-width: 600px) { .mcards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 .tl { position: relative; height: 14px; margin: 2px 0 4px; border-bottom: 1px solid var(--line2); }
 .tl i { position: absolute; bottom: 0; width: 3px; margin-left: -1px; cursor: pointer; opacity: 0.85; }
 @media (hover: hover) { .tl i:hover { opacity: 1; width: 5px; margin-left: -2px; } }
@@ -322,26 +280,17 @@ body.hit::after { content: ''; position: fixed; inset: 0; z-index: 90; pointer-e
 .panel.menu-panel { position: fixed !important; }
 .topbar { flex-wrap: wrap; row-gap: 6px; }
 .topbar .status { min-width: 300px; justify-content: flex-end; }
-@media (max-width: 1100px) { .topbar .status { order: 5; flex-basis: 100%; min-width: 0; justify-content: space-between; } }
-@media (max-width: 600px) { .topbar .status { white-space: normal; } .pbar { width: 64px; } .st-clock { text-align: right; } }
-@media (max-width: 600px) { body .side .helm.panel { position: fixed !important; } }
-@media (max-width: 600px) { body .side .helm.panel { padding-bottom: 52px; } }
+
 .invite { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; }
 .invite input { flex: 1; min-width: 0; color: var(--dim); }
 /* Lobby: new-match row wraps instead of overflowing; taps without delay or double-tap zoom */
 .newmatch { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: stretch; }
 .newmatch input#mname { flex: 1 1 160px; min-width: 0; }
 .newmatch label { display: flex; align-items: center; gap: 4px; }
-@media (max-width: 600px) { .newmatch button { flex: 1 1 40%; } .slot { flex-wrap: wrap; gap: 6px; } }
+
 button, a, label, select, input, textarea, summary, [role=button], .clickable, .sorth, [data-c], [data-log], [data-ptab] { touch-action: manipulation; -webkit-tap-highlight-color: rgba(93, 202, 165, 0.25); }
 /* Phone: language switch sits at the top of the page instead of floating over content; in game it lives in the menu */
-@media (max-width: 600px) {
-  .langbtn { position: absolute; top: 10px; right: 10px; left: auto; bottom: auto; }
-  body:has(.game) .langbtn, body.phone-view .langbtn { display: none; }
-  .panel > .hd { flex-wrap: wrap; gap: 2px 10px; }
-  .panel > .hd > :last-child:not(:first-child) { white-space: normal; text-align: left; }
-  .overlay .brief-panel { max-height: calc(100dvh - 120px); }
-}
+
 /* Sortable headers and filter chips */
 .sorth { cursor: pointer; user-select: none; }
 .sorth.on { color: var(--g2); }
@@ -378,11 +327,10 @@ button, a, label, select, input, textarea, summary, [role=button], .clickable, .
 .hitcam canvas { display: block; width: 100%; height: 220px; border-radius: 2px; background: #050b0a; }
 /* Wide screens: smaller, at the foot of the side column over the older reports of the log, so the
    chart's legend, scale and labels at its lower left stay readable (the side tabs stay clear above) */
-@media (min-width: 901px) { .hitcam { left: auto; right: 12px; bottom: 12px; width: 250px; padding: 4px; }
-  .hitcam .hd { font-size: var(--fs-cap); } .hitcam .hd > span { white-space: normal; } .hitcam canvas { height: 150px; } }
-@media (max-width: 900px) { .hitcam { left: 8px; right: 8px; width: auto; } .hitcam canvas { height: 180px; } }
+.hitcam { left: auto; right: 12px; bottom: 12px; width: 250px; padding: 4px; }
+.hitcam .hd { font-size: var(--fs-cap); } .hitcam .hd > span { white-space: normal; } .hitcam canvas { height: 150px; }
+
 /* Phones: above the station bar and the helm button */
-@media (max-width: 600px) { .hitcam { bottom: 112px; } .hitcam canvas { height: 150px; } }
 
 /* Route bar over the own chart (route-plot.ts); on a narrow chart icons and short words in one row */
 .route-bar { position: absolute; top: 6px; left: 6px; display: flex; gap: 3px; flex-wrap: wrap; max-width: 70%; }
@@ -423,17 +371,11 @@ button, a, label, select, input, textarea, summary, [role=button], .clickable, .
 .side-body > [data-sp].on { display: block; }
 .side-body .radio { max-height: none; }
 /* Wide screens: the open tab takes what it needs, the message log fills the rest below it */
-@media (min-width: 901px) {
-  .side-body { gap: 8px; }
-  .side-body > [data-sp].on:not([data-sp=alerts]) { flex: 0 1 auto; }
-  .side-body > [data-sp=alerts] { display: block; order: 9; flex: 1 1 0; min-height: 80px; }
-}
+.side-body { gap: 8px; }
+.side-body > [data-sp].on:not([data-sp=alerts]) { flex: 0 1 auto; }
+.side-body > [data-sp=alerts] { display: block; order: 9; flex: 1 1 0; min-height: 80px; }
 .side #quick { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .side #quick button { font-size: var(--fs-cap); } .topbar .tabs .ts { display: none; }
 .side #quick button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .voice .steps button:not(.ptt) { flex: none; white-space: nowrap; }
-@media (max-width: 900px) {
-  .side { display: flex; flex-direction: column; overflow: visible; }
-  .side-body > [data-sp].on { max-height: 45vh; }
-}
 
 /* Download link styled like a small console button */
 a.btnlink { color: var(--g); border: 1px solid var(--line2); border-radius: 3px; padding: 2px 8px; text-decoration: none; letter-spacing: 0.06em; }
@@ -503,7 +445,7 @@ button.ack { animation: btn-ack 0.45s ease-out; }
 #pb-txt { flex: none; }
 .st-clock { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* Round 3 (G4): side column 264 px below 1280 px; compact top bar (⏩ without words, "SG 5", no "UHR") */
-@media (min-width: 901px) and (max-width: 1279px) { .game { grid-template-columns: minmax(0, 1fr) 264px; } }
+@media (max-width: 1279px) { .game { grid-template-columns: minmax(0, 1fr) 264px; } }
 @media (max-width: 1279px) { .ff .ff-lbl, .ff #ff-note { display: none; } }
 /* G5: native sliders in the console colour in both themes */
 input[type=range] { accent-color: var(--g); }
@@ -514,20 +456,8 @@ input[type=range] { accent-color: var(--g); }
 .alerts .logrow .lcnt { font-weight: 600; }
 /* N7: FLASH, command signals, torpedo and air alarms are never cut */
 .alerts .logrow.whole > .ltx { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; }
-@media (min-width: 601px) { .menu-panel .m-quit { display: none; } }
+.menu-panel .m-quit { display: none; }
 /* G9 phone: one 44 px top row (clock · ⏩ · ⚙; sound, help and VERLASSEN in ⚙), RUDER as the last bottom tab */
-@media (max-width: 600px) {
-  .topbar { flex-wrap: nowrap; height: 44px; row-gap: 0; }
-  .topbar .status { order: 0; flex: 1 1 auto; min-width: 0; white-space: nowrap; justify-content: flex-start; gap: 8px; }
-  .topbar .status .st-ship, .topbar .status .st-prog, .topbar #mute, .topbar #help, .topbar #quit { display: none; }
-  .topbar .st-clock { order: 1; flex: 1 1 auto; text-align: left; }
-  .topbar .ff { order: 2; }
-  .topbar #ff-btn, .topbar .gear { min-width: 44px; min-height: 40px; }
-  .menu-panel { top: 52px; }
-  .topbar .tabs { right: 96px; height: 52px; align-items: stretch; }
-  .helm-toggle { right: 0; bottom: 0; width: 96px; height: 52px; border-radius: 0; box-shadow: none; border-width: 1px 0 0 1px; border-color: var(--line2); }
-  body.helm-open .helm-toggle { border-top: 2px solid var(--g); }
-}
 
 /* Top bar: the clock never gives way; below 1500 px the ship's name moves into the helm header */
 .st-clock { flex: none !important; overflow: visible !important; }
@@ -555,14 +485,13 @@ input[type=range] { accent-color: var(--g); }
 }
 @media (max-width: 1279px) { .topbar .status .pb-lbl { display: none; } }
 /* N6: below 1280 px sea state and weather leave the clock (its tooltip has them) */
-@media (min-width: 601px) and (max-width: 1279px) { .st-clock .clk-sg { display: none; } }
+@media (max-width: 1279px) { .st-clock .clk-sg { display: none; } }
 @media (min-width: 1280px) and (max-width: 1399px) { .topbar .ff .ff-lbl { display: none; } }
 /* Last resort: the clock ellipsizes (tooltip has it whole) rather than run under the icons */
 .topbar .status .st-clock { flex: 0 1 auto !important; min-width: 9ch; overflow: hidden !important; text-overflow: ellipsis; }
 /* Phones: the torpedo banner wraps (it was cut after "AUSWEICHEN") and spends less on letter spacing */
-@media (max-width: 600px) { .banner { white-space: normal; overflow: visible; text-overflow: clip; letter-spacing: 0.04em; font-size: 1.0833rem; line-height: 1.3; } }
+
 /* Phones: the stop reason sits above the station bar (under the top bar it covered the torpedo banner) */
-@media (max-width: 600px) { .topbar .status .st-ffwhy { position: fixed; top: auto; right: auto; left: 8px; bottom: 60px; max-width: calc(100vw - 16px); white-space: normal; } }
 
 /* Crewmates' ranges and solutions over the chart's lower right corner (plot-book-panel.ts) */
 .plot-book { position: absolute; right: 6px; bottom: 6px; width: max-content; max-width: min(400px, calc(100% - 244px)); background: var(--panel, #0b1413); border: 1px solid var(--line2); font-size: var(--fs-cap); }

@@ -17,20 +17,13 @@ html[data-theme='light'] .st.opz .aswchip.amber { background: rgba(154, 88, 0, 0
 .helo-panel .hp-opts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp2) var(--sp3); margin: 6px 0; }
 .helo-panel .hp-n { display: inline-flex; align-items: center; gap: var(--sp2); font-size: var(--fs-cap); letter-spacing: 0.04em; white-space: nowrap; }
 .helo-panel .hp-n .seg > button { min-width: 28px; }
-.helo-panel #hp-hint { white-space: normal; }
-.helo-panel #hp-hint > span { display: inline-block; white-space: nowrap; }
 .st.opz .selcard .actionbar > button { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 1150px) { .st.opz .selcard .actionbar > button { padding-left: 4px; padding-right: 4px; letter-spacing: 0; } }
 
 /* Sonar: array length in the towed panel's header, one display popover for both waterfalls (F2) */
 /* The length buttons keep their full width; only the status before them gives way */
 .hd-r { display: flex; align-items: center; gap: var(--sp2); }
 /* Array state and depth on a line of its own under the header: in the header it was cut to "11…" */
 .st.fsonar .tow-st { font-size: var(--fs-cap); letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: -2px 0 4px; min-height: 1.2em; }
-/* The selected contact beside the tabs is never squeezed to "L9-…" (its Doppler has its own line below): the tabs give way */
-.st.fsonar #st-tabs > .hd > #lab { flex: 0 0 auto; }
-.st.fsonar #st-tabs > .hd > .ptabs { flex: 0 1 auto; min-width: 0; display: flex; }
-.st.fsonar #st-tabs > .hd > .ptabs > button { padding: 2px 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hd-r > .seg { flex: none; }
 .hdseg > button { padding: 0 6px; min-height: 20px; font-size: var(--fs-cap); }
 /* Footer: ANZEIGE ▾ looks like the buttons beside it (26 px), the side state as text, the how-to on its own line */
@@ -63,30 +56,8 @@ html[data-theme='light'] .wfpop > summary { background: linear-gradient(180deg, 
 .sightlist .row > span:first-child { flex: 1; }
 .sightlist .row > span:last-child { min-width: 52px; text-align: right; }
 
-@media (max-width: 1150px) {
-  /* Stacked (G3): main display at most 50vh, two of a kind share the height */
-  .st.wpn { height: auto; grid-template-columns: minmax(0, 1fr); }
-  .st.opz .fill, .st.wpn .fill, .st.fradar .fill, .st.bridge .fill { height: 50vh; }
-  .st.fsonar .fill { height: 32vh; }
-  /* The chart first, then the weapons with their fire buttons, the target and the list */
-  .st.wpn > .st-col:last-child { order: -1; }
-  .st.wpn > .st-col:first-child > .panel:first-child { order: 1; }
-  .st.wpn > .st-col:first-child > .listpanel { order: 2; }
-  /* The selected contact's actions right after the chart */
-  .st.opz .selcard { order: -1; min-height: 0; }
-  .st.wpn .listpanel, .st.fradar .listpanel { min-height: 0; }
-}
 /* OPZ on a small laptop (901–1150 px): it keeps chart and side column side by side and fits the
    window instead of stacking into a page taller than the screen; the list scrolls in its tab */
-@media (min-width: 901px) and (max-width: 1150px) {
-  .station:has(> .st.opz) { overflow: hidden; }
-  .st.opz { height: 100%; grid-template-columns: minmax(0, 60fr) minmax(0, 40fr); }
-  .st.opz .panel.grow { flex: 1 1 0; }
-  .st.opz .fill { flex: 1 1 0; height: auto; }
-  .st.opz .st-col.scroll, .st.opz .panel.tabbed > .pane { overflow: auto; }
-  .st.opz .panel.grow.tabbed > .pane { flex: 1 1 0; }
-  .st.opz .selcard { order: 0; }
-}
 
 /* Convoy course: an empty field on BEFEHLEN flashes red (F1) */
 .escort-orders input.bad { animation: eo-bad 0.9s ease-out; }
@@ -98,30 +69,10 @@ html[data-theme='light'] .wfpop > summary { background: linear-gradient(180deg, 
 /* Werfer: the depth buttons' caption (F17) */
 .wcard .wcap { margin-top: 4px; letter-spacing: 0.04em; }
 
-/* OPZ: the selected-contact card sits right under the tab content; the tab panel takes only what it needs (F26) */
-@media (min-width: 1151px) {
-  .st.opz .panel.grow.tabbed { flex: 0 1 auto; }
-  .st.opz .panel.grow.tabbed > .pane { flex: 0 1 auto; }
-}
 
 /* Small laptop (1000–1150 px): Waffen, Sonar and Radar keep two columns and fit the window (F11) */
-@media (min-width: 1000px) and (max-width: 1150px) {
-  .station:has(> .st.wpn), .station:has(> .st.fsonar), .station:has(> .st.fradar) { overflow: hidden; }
-  .st.wpn { height: 100%; grid-template-columns: minmax(400px, 46fr) minmax(0, 54fr); }
-  .st.fsonar, .st.fradar { height: 100%; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
-  .st.wpn > .st-col:last-child, .st.wpn > .st-col:first-child > .panel:first-child, .st.wpn > .st-col:first-child > .listpanel { order: 0; }
-  .st.wpn .panel.grow, .st.fsonar .panel.grow, .st.fradar .panel.grow { flex: 1 1 0; }
-  .st.wpn .fill, .st.fsonar .fill, .st.fradar .fill { flex: 1 1 0; height: auto; }
-  .st.wpn .panel.grow.listpanel > .scroll, .st.fradar .panel.grow.listpanel > .scroll, .st.fsonar .panel.tabbed > .pane { overflow: auto; flex: 1 1 0; }
-  .st.wpn .listpanel, .st.fradar .listpanel { min-height: 90px; }
-  .st.wpn > .st-col:first-child { overflow: auto; }
-}
 
 /* Phone: the weapon cards one per row, so tube chips and fire buttons keep their words (F12) */
-@media (max-width: 600px) {
-  .st.wpn .wgrid { grid-template-columns: minmax(0, 1fr); }
-  .st.wpn .wcard.span2 { grid-column: auto; }
-}
 
 /* Brücke: one row of view controls under the picture; recognition, photo and phone with the lookout data (F35);
    the sightings list as tall as its rows (F15) */

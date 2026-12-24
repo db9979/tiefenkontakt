@@ -3,11 +3,7 @@
 /* Contact list (F2): fixed widths for what has a fixed width (bearing "272°/088°", range "≈ 12,3",
    level "ALT 120 S"), the class takes the rest; PEGEL right-aligned */
 .clist .ctable { grid-template-columns: 9ch minmax(8ch, 0.5fr) 6ch 5ch minmax(0, 1fr) 8ch; gap: 5px; }
-/* Operations room on a narrow screen: the class matters more than the level (it had no room left at all) */
-@media (min-width: 701px) and (max-width: 1150px) {
-  .st.opz .clist .ctable { grid-template-columns: 9ch minmax(7ch, 0.5fr) 6ch 4ch minmax(6ch, 1fr); }
-  .st.opz .clist .ctable > span:nth-child(6) { display: none; }
-}
+
 .clist.norange .ctable { grid-template-columns: 9ch minmax(8ch, 0.5fr) 5ch minmax(0, 1fr) 8ch; }
 /* N3: side cue (?), ghost (!) and buoy (◆) are glyphs after the sensor letters */
 .clist .ctable .cue { font-weight: 700; margin-left: 1px; }
@@ -34,15 +30,11 @@
 .wf-ctl { display: inline-flex; gap: 3px; align-items: stretch; white-space: nowrap; }
 .wf-ctl button { min-height: 24px; padding: 0 7px; font-size: var(--fs-cap); line-height: 22px; white-space: nowrap; }
 .wf-ctl > .seg > button { min-width: 24px; }
-.st.sub-horch .foot .lm-seg > button, .st.sub-horch .foot > button { min-height: 24px; padding: 0 7px; font-size: var(--fs-cap); line-height: 22px; white-space: nowrap; }
-/* The LOFAR popover button looks like a button (it was dim like a disabled one) and never wraps */
-.st.sub-horch details.pop > summary { color: var(--g2); min-height: 24px; line-height: 22px; white-space: nowrap; }
-.st.sub-horch details.pop[open] > summary { color: var(--g); }
 
 /* Signal analysis: buttons in the panel's top corner (HOCH) sat under the CRT vignette and looked
    disabled; the controls are drawn above it like every other button */
-body.crt .analysis button { position: relative; z-index: 1; }
-body.crt .analysis button.on { z-index: 2; }
+body.crt .ana-screen button { position: relative; z-index: 1; }
+body.crt .ana-screen button.on { z-index: 2; }
 
 /* Active sonar: ping, pulse and range as three joined groups on one row (16 KM no longer wraps alone) */
 .as-bar { display: flex; gap: 4px; align-items: stretch; flex-wrap: wrap; margin-bottom: 4px; }
@@ -56,14 +48,6 @@ body.crt .analysis button.on { z-index: 2; }
 .row.esm-row > span:nth-child(2), .row.esm-row > span:last-child { text-align: right; }
 .row.esm-row > .esm-lvl { font-size: var(--fs-cap); }
 
-/* Class buttons of the signal analysis: one row, each as wide as its word (no lone UNBEKANNT on a
-   second row); a 3 x 2 grid on a phone */
-.analysis .steps.cls-grid { display: flex; flex-wrap: nowrap; gap: 3px; }
-.analysis .steps.cls-grid > button { flex: 1 1 auto; min-width: 0; padding: 2px 3px; font-size: var(--fs-cap); letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 600px) { .analysis .steps.cls-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 600px) {
-  .wf-ctl button, .st.sub-horch .foot .lm-seg > button, .st.sub-horch .foot > button, .st.sub-horch details.pop > summary { padding-left: 5px; padding-right: 5px; }
-  .st.sub-horch .ana-foot { flex-wrap: wrap; row-gap: 4px; }
-}
+
 /* N3: in a narrow column the chips close up so the last one is not cut (the count stands beside them) */
 @media (max-width: 1279px) { .clist .chips { gap: 2px; } .clist .chips .chip { padding-left: 4px; padding-right: 4px; letter-spacing: 0.02em; } }

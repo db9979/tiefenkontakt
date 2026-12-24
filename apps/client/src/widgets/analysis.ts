@@ -2,7 +2,8 @@ import { SIGNATURES, bearing, distance, dopplerLabel, iceCover, inSquall, shaftH
 import { audio, type ListenMode } from '../audio.js';
 import type { SonarHearing } from '../audio-sonar.js';
 import { store } from '../store.js';
-import { COL, fitCanvas, FONT, h } from './format.js';
+import { fillBox, type FillBox } from './fill.js';
+import { COL, fitCanvas, FONT, h, setText } from './format.js';
 import { TapeDeck } from './tape-deck.js';
 import { renderVerdict } from './verdict.js';
 import { Fader, dbToAmp, showChance } from './signal-display.js';
@@ -12,6 +13,8 @@ import { boxesHit, clampTextX, plateText, textBox, type Box } from './canvas-tex
 const hz1 = (v: number) => v.toFixed(1).replace('.', ',');
 
 type Page = 'lofar' | 'demon';
+const PAGES = ['lofar', 'demon'] as const;
+const BAND_NAME: Record<string, string> = { voll: 'Voll', tief: 'Tief', welle: 'Welle', mittel: 'Mittel', hoch: 'Hoch' };
 const BINS = 1000;
 const ROWS = 140;
 const INTEG = [2, 8, 16, 64] as const;
@@ -31,10 +34,16 @@ const lightTheme = () => document.documentElement.dataset.theme === 'light';
 /**
  * LOFAR/DEMON analysis for the selected contact. Everything shown is built from
  * the contact's measured evidence plus noise; marks and the class choice are the player's.
+ * Four pieces for a sonar room's wall: a screen for each of the two pictures (its bands, the
+ * cursor and its marks at the screen), the evaluation, and the listening and filter controls.
  */
 export class AcousticAnalysis {
-  readonly el: HTMLElement;
-  page: Page = 'lofar';
+  /** The two screens: display bands, canvas, cursor read-out and mark buttons of their own. */
+  readonly screens: Record<Page, HTMLElement>;
+  /** Marks, blade count, class library and the class buttons. */
+  readonly verdict = h('<div id="a-verdict"></div>');
+  /** Listening modes, filters and the tape recorder. */
+  readonly controls: HTMLElement;
   private band: string = 'voll';
   private demonBand: string = '0-30';
   private notch = true;
@@ -55,25 +64,21 @@ export class AcousticAnalysis {
   private tape = new TapeDeck();
   private sounding = false;
   private listenMode: ListenMode = 'breitband';
-  private canvas: HTMLCanvasElement;
-  /** Controls moved out of the panel (footControls): still looked up by renderControls. */
-  private moved?: HTMLElement;
-  private img = document.createElement('canvas');
-  /** What the image was built from (waterfall()), and a count of the changes to `raw`. */
-  private imgKey = '';
+  private boxes: Record<Page, FillBox>;
+  private img: Record<Page, HTMLCanvasElement> = { lofar: document.createElement('canvas'), demon: document.createElement('canvas') };
+  /** What each image was built from (waterfall()), and a count of the changes to `raw`. */
+  private imgKey: Record<Page, string> = { lofar: '', demon: '' };
   private rev = 0;
 
-  constructor(private height = 260) {
-    this.img.width = BINS;
-    this.img.height = ROWS;
-    this.el = h(`<div class="analysis">
-      <div class="steps" id="a-pages"><button data-p="lofar">LOFAR</button><button data-p="demon">DEMON</button>
-        <span class="spacer"></span><span id="a-bands" class="steps" style="margin:0"></span></div>
-      <canvas id="a-cv" style="cursor:crosshair" title="Klick setzt den Frequenz-Cursor"></canvas>
-      <div class="row"><span id="a-cur"></span><span id="a-markinfo" class="amber"></span></div>
-      <div class="steps" id="a-markbtns"></div>
-      <div id="a-verdict"></div>
-      <details class="filters" id="a-filters"><summary>FILTER UND ANZEIGE</summary>
+  constructor() {
+    this.screens = { lofar: this.screen('lofar'), demon: this.screen('demon') };
+    this.boxes = { lofar: fillBox(this.screens.lofar.querySelector('.fill')!, 110), demon: fillBox(this.screens.demon.querySelector('.fill')!, 110) };
+    this.controls = h(`<div class="ana-ctl">
+      <span class="seg lm-seg" id="a-lm">
+        <button id="a-listen" title="Gewählten Kontakt abhören">Mithören</button>
+        <button data-lm="breitband">Breitband</button><button data-lm="gefiltert">Gefiltert</button><button data-lm="ueberlagerung" title="Tiefe Töne um 700 Hz hochgeschoben">Überlagerung</button>
+      </span>
+      <details class="filters pop" id="a-filters" title="Filter und Anzeige beider Schirme"><summary>Filter ▾</summary><div class="pop-body">
         <div class="steps">
           <button id="a-notch" title="Eigene Blattlinie ausblenden">Notch</button>
           <button id="a-int" title="Integrationszeit: längeres Mitteln hebt schwache stehende Töne">Int 2 s</button>
@@ -85,21 +90,15 @@ export class AcousticAnalysis {
           <button data-adj="contrast:-1">Kontr −</button><button data-adj="contrast:1">Kontr +</button>
           <button data-adj="black:-1">Schwarz −</button><button data-adj="black:1">Schwarz +</button>
         </div>
-      </details>
-      <div class="steps" id="a-lm">
-        <button id="a-listen" title="Gewählten Kontakt abhören">Mithören</button>
-        <button data-lm="breitband">Breitband</button><button data-lm="gefiltert">Gefiltert</button><button data-lm="ueberlagerung" title="Tiefe Töne um 700 Hz hochgeschoben">Überlagerung</button>
-      </div>
+      </div></details>
     </div>`);
-    const q = <T extends HTMLElement>(s: string) => this.el.querySelector<T>(s)!;
-    this.canvas = q<HTMLCanvasElement>('#a-cv');
-    this.el.appendChild(this.tape.el);
-    this.el.querySelectorAll<HTMLButtonElement>('[data-p]').forEach((b) => (b.onclick = () => this.setPage(b.dataset.p as Page)));
+    const q = <T extends HTMLElement>(s: string) => this.controls.querySelector<T>(s)!;
+    this.controls.appendChild(this.tape.el);
     q<HTMLButtonElement>('#a-notch').onclick = () => (this.notch = !this.notch);
     q<HTMLButtonElement>('#a-int').onclick = () => (this.integ = (this.integ + 1) % INTEG.length);
     q<HTMLButtonElement>('#a-peak').onclick = () => (this.peak = !this.peak);
     q<HTMLButtonElement>('#a-pal').onclick = () => (this.palette = (this.palette + 1) % PALETTES.length);
-    this.el.querySelectorAll<HTMLButtonElement>('[data-adj]').forEach((b) => {
+    this.controls.querySelectorAll<HTMLButtonElement>('[data-adj]').forEach((b) => {
       b.onclick = () => {
         const [k, d] = b.dataset.adj!.split(':') as ['gain' | 'contrast' | 'black', string];
         const step = Number(d);
@@ -112,64 +111,67 @@ export class AcousticAnalysis {
       audio.unlock();
       this.listen = !this.listen;
     };
-    this.el.querySelectorAll<HTMLButtonElement>('[data-lm]').forEach((b) => (b.onclick = () => (this.listenMode = b.dataset.lm as ListenMode)));
-    this.canvas.addEventListener('mousedown', (e) => {
-      const r = this.canvas.getBoundingClientRect();
-      const [lo, hi] = this.range();
-      const hz = lo + ((e.clientX - r.left - 4) / (r.width - 8)) * (hi - lo);
-      const stepHz = this.page === 'lofar' ? 0.5 : 0.1;
-      this.cursor[this.page] = Math.round(Math.min(hi, Math.max(lo, hz)) / stepHz) * stepHz;
-      this.cursorSet[this.page] = true;
-      this.renderControls();
-    });
-    this.setPage('lofar');
-  }
-
-  /**
-   * Takes the listening modes and the filter settings out of the panel, for a station that
-   * puts them under its waterfall (Horchraum): the listening modes as one segmented control,
-   * the filters as a small popover. The analysis keeps driving them.
-   */
-  footControls(): HTMLElement {
-    if (this.moved) return this.moved;
-    const wrap = h('<span class="ana-foot"></span>');
-    const lm = this.el.querySelector<HTMLElement>('#a-lm')!;
-    lm.className = 'seg lm-seg';
-    const filters = this.el.querySelector<HTMLElement>('#a-filters')!;
-    filters.querySelector('summary')!.textContent = 'LOFAR ▾';
-    filters.title = 'LOFAR-Filter und Anzeige';
-    filters.classList.add('pop');
-    const body = h('<div class="pop-body"></div>');
-    body.append(...filters.querySelectorAll('.steps'));
-    filters.append(body);
-    wrap.append(lm, filters);
-    this.moved = wrap;
+    this.controls.querySelectorAll<HTMLButtonElement>('[data-lm]').forEach((b) => (b.onclick = () => (this.listenMode = b.dataset.lm as ListenMode)));
     this.renderControls();
-    return wrap;
   }
 
-  private range(): readonly [number, number] {
-    return this.page === 'lofar'
+  /** One screen of the wall. */
+  private screen(p: Page): HTMLElement {
+    this.img[p].width = BINS;
+    this.img[p].height = ROWS;
+    const bands = Object.keys(p === 'lofar' ? LOFAR_BANDS : DEMON_BANDS);
+    const el = h(`<div class="ana-screen" id="ana-${p}">
+      <div class="hd"><span title="${p === 'lofar' ? 'Tiefe Einzeltöne von Maschine und Hilfsaggregaten' : 'Takt des Schraubengeräuschs: Welle und Blätter'}">${p.toUpperCase()}</span><span class="seg hdseg">${bands.map((b) => `<button data-b="${b}">${BAND_NAME[b] ?? `${b} Hz`}</button>`).join('')}</span></div>
+      <div class="fill"><canvas style="cursor:crosshair" title="Klick oder Ziehen setzt den Frequenz-Cursor, das Mausrad schiebt ihn fein"></canvas></div>
+      <div class="row a-read"><span class="a-cur" title="Pegel am Cursor in dB über dem Rauschgrund"></span><span class="a-info amber"></span></div>
+      <div class="steps a-marks">${p === 'lofar'
+        ? '<button data-m="tonal" title="Linie am Cursor als Grundton markieren (rastet auf die nächste Spitze)">Grundton markieren</button>'
+        : '<button data-m="shaft" title="Linie am Cursor als Wellenfrequenz">Welle markieren</button><button data-m="blade" title="Linie am Cursor als Blattfrequenz">Blatt markieren</button>'}<button data-m="clear" title="Marken dieses Schirms löschen">Löschen</button>${p === 'lofar' ? '<button data-m="auto" class="einsteiger">Auto-Marken</button>' : ''}</div>
+    </div>`);
+    el.querySelectorAll<HTMLButtonElement>('[data-b]').forEach((b) => (b.onclick = () => {
+      if (p === 'lofar') this.band = b.dataset.b!;
+      else this.demonBand = b.dataset.b!;
+      this.renderControls();
+    }));
+    el.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => (b.onclick = () => this.mark(p, b.dataset.m!)));
+    const cv = el.querySelector('canvas')!;
+    const step = p === 'lofar' ? 0.5 : 0.1;
+    const put = (hz: number) => {
+      const [lo, hi] = this.range(p);
+      this.cursor[p] = Math.round(Math.min(hi, Math.max(lo, hz)) / step) * step;
+      this.cursorSet[p] = true;
+      this.renderControls();
+    };
+    // Press and drag: the cursor follows the pointer
+    const at = (e: PointerEvent) => {
+      const r = cv.getBoundingClientRect();
+      const [lo, hi] = this.range(p);
+      put(lo + ((e.clientX - r.left - 4) / (r.width - 8)) * (hi - lo));
+    };
+    cv.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      cv.setPointerCapture(e.pointerId);
+      at(e);
+    });
+    cv.addEventListener('pointermove', (e) => {
+      if (cv.hasPointerCapture(e.pointerId)) at(e);
+    });
+    cv.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      put(this.cursor[p] + (e.deltaY > 0 ? -step : step));
+    }, { passive: false });
+    return el;
+  }
+
+  dispose(): void {
+    this.boxes.lofar.dispose();
+    this.boxes.demon.dispose();
+  }
+
+  private range(p: Page): readonly [number, number] {
+    return p === 'lofar'
       ? LOFAR_BANDS[this.band as keyof typeof LOFAR_BANDS]
       : DEMON_BANDS[this.demonBand as keyof typeof DEMON_BANDS];
-  }
-
-  private setPage(p: Page): void {
-    this.page = p;
-    const bands = p === 'lofar' ? Object.keys(LOFAR_BANDS) : Object.keys(DEMON_BANDS);
-    const bandsEl = this.el.querySelector<HTMLElement>('#a-bands')!;
-    bandsEl.innerHTML = bands.map((b) => `<button data-b="${b}">${b === 'voll' ? 'Voll' : b === 'tief' ? 'Tief' : b === 'welle' ? 'Welle' : b === 'mittel' ? 'Mittel' : b === 'hoch' ? 'Hoch' : b + ' Hz'}</button>`).join('');
-    bandsEl.querySelectorAll<HTMLButtonElement>('[data-b]').forEach((b) => {
-      b.onclick = () => {
-        if (this.page === 'lofar') this.band = b.dataset.b!;
-        else this.demonBand = b.dataset.b!;
-      };
-    });
-    this.el.querySelector<HTMLElement>('#a-markbtns')!.innerHTML = p === 'lofar'
-      ? `<button data-m="tonal" title="Linie am Cursor als Grundton markieren (rastet auf die nächste Spitze)">Grundton markieren</button><button data-m="clear">Marken löschen</button><button data-m="auto" class="einsteiger">Auto-Marken</button>`
-      : `<button data-m="shaft" title="Linie am Cursor als Wellenfrequenz">Welle markieren</button><button data-m="blade" title="Linie am Cursor als Blattfrequenz">Blatt markieren</button><button data-m="clear">Marken löschen</button><button data-m="auto" class="einsteiger">Auto-Marken</button>`;
-    this.el.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => (b.onclick = () => this.mark(b.dataset.m!)));
-    this.renderControls();
   }
 
   /** Integrated spectrum of the newest rows. */
@@ -190,12 +192,12 @@ export class AcousticAnalysis {
   }
 
   /** Mark at the cursor, snapped to the strongest bin nearby (the player still chooses the line). */
-  private mark(kind: string): void {
+  private mark(page: Page, kind: string): void {
     const label = store.selected;
     if (!label) return;
     const m = { ...(store.marks.get(label) ?? {}) };
     if (kind === 'clear') {
-      if (this.page === 'lofar') delete m.tonalHz;
+      if (page === 'lofar') delete m.tonalHz;
       else {
         delete m.shaftHz;
         delete m.bladeHz;
@@ -208,7 +210,6 @@ export class AcousticAnalysis {
       if (ev.shaftHz) m.shaftHz = ev.shaftHz;
       if (ev.bladeHz) m.bladeHz = ev.bladeHz;
     } else {
-      const page = this.page;
       const spec = this.integrated(page);
       const c = this.cursor[page];
       const span = page === 'lofar' ? 1 : 0.3;
@@ -335,29 +336,30 @@ export class AcousticAnalysis {
   }
 
   private renderControls(): void {
-    const q = <T extends HTMLElement>(s: string) => (this.el.querySelector<T>(s) ?? this.moved?.querySelector<T>(s))!;
-    this.el.querySelectorAll<HTMLButtonElement>('[data-p]').forEach((b) => b.classList.toggle('on', b.dataset.p === this.page));
-    this.el.querySelectorAll<HTMLButtonElement>('[data-b]').forEach((b) => b.classList.toggle('on', b.dataset.b === (this.page === 'lofar' ? this.band : this.demonBand)));
-    (this.moved ?? this.el).querySelectorAll<HTMLButtonElement>('[data-lm]').forEach((b) => b.classList.toggle('on', b.dataset.lm === this.listenMode));
+    const q = <T extends HTMLElement>(s: string) => this.controls.querySelector<T>(s)!;
+    this.controls.querySelectorAll<HTMLButtonElement>('[data-lm]').forEach((b) => b.classList.toggle('on', b.dataset.lm === this.listenMode));
     q('#a-notch').classList.toggle('on', this.notch);
     q('#a-peak').classList.toggle('on', this.peak);
     q('#a-listen').classList.toggle('on', this.listen);
     q('#a-int').textContent = `Int ${INTEG[this.integ]} s`;
-    this.el.querySelectorAll<HTMLElement>('.einsteiger').forEach((b) => (b.style.display = store.realism === 'einsteiger' ? '' : 'none'));
-    const spec = this.integrated(this.page);
-    const lvl = spec[this.binOf(this.page, this.cursor[this.page])] ?? 0;
-    // Level in dB over the noise floor (the display's background averages about 0,22)
-    const db = lvl > 0 ? Math.round(20 * Math.log10(lvl / NOISE_FLOOR)) : undefined;
-    q('#a-cur').textContent = !store.selected ? '' : `CURSOR ${this.cursor[this.page].toFixed(1).replace('.', ',')} HZ · ${db === undefined ? 'PEGEL —' : `${db >= 0 ? '+' : '−'}${Math.abs(db)} DB`}`;
-    q('#a-cur').title = 'Pegel am Cursor in dB über dem Rauschgrund';
     const m = store.selected ? store.marks.get(store.selected) : undefined;
     // Line tracker: Doppler of the strongest tonal against its rest frequency (an extra TMA cue: closing or opening)
     const dop = store.selected ? store.selectedContact()?.evidence?.dopplerHz : undefined;
-    q('#a-markinfo').textContent = [
-      dop !== undefined ? `DOPPLER ${dopplerLabel(dop)}` : '',
-      m?.tonalHz ? `GRUNDTON ${hz1(m.tonalHz)} HZ` : '', m?.shaftHz ? `WELLE ${hz1(m.shaftHz)} HZ` : '', m?.bladeHz ? `BLATT ${hz1(m.bladeHz)} HZ` : '',
-    ].filter(Boolean).join(' · ');
-    renderVerdict(q('#a-verdict'));
+    const info: Record<Page, string[]> = {
+      lofar: [m?.tonalHz ? `GRUNDTON ${hz1(m.tonalHz)} HZ` : '', dop !== undefined ? `DOPPLER ${dopplerLabel(dop)}` : ''],
+      demon: [m?.shaftHz ? `WELLE ${hz1(m.shaftHz)} HZ` : '', m?.bladeHz ? `BLATT ${hz1(m.bladeHz)} HZ` : ''],
+    };
+    for (const p of PAGES) {
+      const el = this.screens[p];
+      el.querySelectorAll<HTMLButtonElement>('[data-b]').forEach((b) => b.classList.toggle('on', b.dataset.b === (p === 'lofar' ? this.band : this.demonBand)));
+      el.querySelectorAll<HTMLElement>('.einsteiger').forEach((b) => (b.style.display = store.realism === 'einsteiger' ? '' : 'none'));
+      const lvl = this.integrated(p)[this.binOf(p, this.cursor[p])] ?? 0;
+      // Level in dB over the noise floor (the display's background averages about 0,22)
+      const db = lvl > 0 ? Math.round(20 * Math.log10(lvl / NOISE_FLOOR)) : undefined;
+      setText(el.querySelector('.a-cur')!, !store.selected ? '' : `CURSOR ${this.cursor[p].toFixed(1).replace('.', ',')} HZ · ${db === undefined ? 'PEGEL —' : `${db >= 0 ? '+' : '−'}${Math.abs(db)} DB`}`);
+      setText(el.querySelector('.a-info')!, info[p].filter(Boolean).join(' · '));
+    }
+    renderVerdict(this.verdict);
   }
 
   /**
@@ -368,10 +370,10 @@ export class AcousticAnalysis {
     // On paper the mirrored phosphor washes out: push the noise down and the lines up, so they stand dark on white
     const paper = lightTheme();
     const key = [this.rev, page, lo, hi, this.integ, this.gain, this.contrast, this.black, this.palette, paper].join('|');
-    if (key === this.imgKey) return;
-    this.imgKey = key;
+    if (key === this.imgKey[page]) return;
+    this.imgKey[page] = key;
     const pal = PALETTES[this.palette]!;
-    const ictx = this.img.getContext('2d')!;
+    const ictx = this.img[page].getContext('2d')!;
     const data = ictx.createImageData(BINS, ROWS);
     const b0 = this.binOf(page, lo);
     const b1 = this.binOf(page, hi);
@@ -397,12 +399,16 @@ export class AcousticAnalysis {
   }
 
   draw(): void {
-    const page = this.page;
-    const ctx = fitCanvas(this.canvas, this.height);
-    const w = this.canvas.clientWidth;
-    const H = this.height;
+    for (const p of PAGES) this.drawScreen(p);
+  }
+
+  private drawScreen(page: Page): void {
+    const canvas = this.screens[page].querySelector('canvas')!;
+    const H = this.boxes[page].h;
+    const ctx = fitCanvas(canvas, H);
+    const w = canvas.clientWidth;
     const strip = 54;
-    const [lo, hi] = this.range();
+    const [lo, hi] = this.range(page);
     const X = (hz: number) => 4 + ((hz - lo) / (hi - lo)) * (w - 8);
     ctx.fillStyle = COL.bg;
     ctx.fillRect(0, 0, w, H);
@@ -418,7 +424,7 @@ export class AcousticAnalysis {
     const rows = Math.min(ROWS, this.raw[page].length);
     this.waterfall(page, lo, hi, rows);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(this.img, 0, 0, BINS, Math.max(1, rows), 4, strip + 4, w - 8, ((H - strip - 22) * Math.max(1, rows)) / ROWS);
+    ctx.drawImage(this.img[page], 0, 0, BINS, Math.max(1, rows), 4, strip + 4, w - 8, ((H - strip - 22) * Math.max(1, rows)) / ROWS);
     // The history area framed: it fills downwards over two minutes after a contact is chosen,
     // so the part not yet filled reads as "still to come", not as a broken black strip
     ctx.strokeStyle = 'rgba(93,202,165,0.18)';
@@ -514,11 +520,4 @@ export class AcousticAnalysis {
       }
     }
   }
-}
-
-/** Header label of the selected contact with its Doppler ("S3 · +0,8 HZ · NÄHERT"). */
-export function labWithDoppler(): string {
-  if (!store.selected) return '';
-  const dop = store.selectedContact()?.evidence?.dopplerHz;
-  return dop === undefined ? store.selected : `${store.selected} · ${dopplerLabel(dop)}`;
 }

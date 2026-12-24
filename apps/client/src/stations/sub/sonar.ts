@@ -3,7 +3,7 @@ import { net } from '../../net.js';
 import { btnState } from '../../widgets/btn-state.js';
 import { store } from '../../store.js';
 import type { Station } from '../../screens/game.js';
-import { AcousticAnalysis, labWithDoppler } from '../../widgets/analysis.js';
+import { AcousticAnalysis } from '../../widgets/analysis.js';
 import { activeScope } from '../../widgets/active-scope.js';
 import { renderContactList } from '../../widgets/contact-list.js';
 import { fillBox } from '../../widgets/fill.js';
@@ -20,24 +20,40 @@ export function pickOnWaterfall(wf: Waterfall, cv: HTMLCanvasElement, e: MouseEv
   return wf.pickAt(cv, e.clientX, e.clientY, (l) => s.torpedoes.some((t) => t.id === l) || s.contacts.some((c) => c.via === 'own' && c.label === l));
 }
 
+/** The analysis on a sonar wall: LOFAR over DEMON with the listening controls, the evaluation in its own panel. */
+export function mountAnalysis(a: AcousticAnalysis, col: HTMLElement, verdict: HTMLElement): void {
+  for (const p of ['lofar', 'demon'] as const) {
+    const panel = h('<div class="panel grow"></div>');
+    panel.append(a.screens[p]);
+    col.append(panel);
+  }
+  const ctl = h('<div class="panel ana-ctlp"></div>');
+  ctl.append(a.controls);
+  col.append(ctl);
+  verdict.append(a.verdict);
+}
+
 /**
- * Horchraum: the passive picture. The broadband waterfall takes the full height on the left,
- * with the listening modes and the analysis filters in its footer; on the right the signal
- * analysis (LOFAR/DEMON at a fixed height) and one tabbed panel that takes the rest: the
- * contact list, the threat picture (who is pinging us, the evasion proposal, the
- * listening-range prediction) and the active sonar for the single ping. Nothing in the right
- * column scrolls but the tab pane.
+ * Horchraum, a wall of screens: the hull array's waterfall (and the towed array's, on a boat that
+ * has one) on the left, LOFAR and DEMON of the selected contact beside it, on the right the
+ * evaluation and one tabbed panel: the contact list, the threat picture (who is pinging us, the
+ * evasion proposal, the listening-range prediction) and the active sonar for the single ping.
+ * Nothing scrolls but the tab pane.
  */
 export function subSonarStation(): Station {
-  const el = h(`<div class="st two sub-horch stack">
+  const el = h(`<div class="st wall sub-horch">
     <div class="st-col">
-      <div class="panel grow"><div class="hd"><span>Horchraum · Breitband</span><span id="own" class="dim"></span></div>
+      <div class="panel grow"><div class="hd"><span id="wf-hd">Horchraum · Breitband</span><span id="own" class="dim"></span></div>
         <div class="fill" id="wf-box"><canvas id="wf"></canvas></div>
-        <div class="foot"><span id="wf-ctl"></span><span id="lm-slot"></span><button id="tow" title="Schleppsonar aus- oder einholen">Schleppsonar</button><span class="hint">KLICK AUF EINE SPUR WÄHLT DEN KONTAKT</span></div>
+        <div class="foot"><span id="wf-ctl"></span><span class="hint">KLICK AUF EINE SPUR WÄHLT DEN KONTAKT</span></div>
+      </div>
+      <div class="panel grow" id="tow-panel" hidden><div class="hd"><span title="Schleppsonar: Peilung links/rechts mehrdeutig">Schleppsonar</span><button id="tow" title="Schleppsonar aus- oder einholen">Schleppsonar</button></div>
+        <div class="fill" id="tow-box"><canvas id="towwf"></canvas></div>
       </div>
     </div>
+    <div class="st-col" id="ana"></div>
     <div class="st-col">
-      <div class="panel" style="min-width:0"><div class="hd"><span>Signalanalyse</span><span id="lab" class="amber"></span></div><div id="ana"></div></div>
+      <div class="panel ana-verdict" id="verdict-slot"></div>
       <div class="panel grow tabbed" id="st-tabs">
         <div class="hd">${tabRow([['list', 'Kontakte'], ['threat', 'Bedrohung', 'Wer pingt uns, Ausweichvorschlag, Hörreichweite'], ['active', 'Aktiv', 'Einzelping: Entfernung, verrät aber das Boot']])}<span id="tab-st" class="dim"></span></div>
         <div class="pane" data-pane="list"><div id="list"></div></div>
@@ -47,13 +63,20 @@ export function subSonarStation(): Station {
     </div>
   </div>`);
   const q = <T extends HTMLElement>(s: string) => el.querySelector<T>(s)!;
-  const wf = new Waterfall();
+  // A boat with a towed array: its picture on a waterfall of its own, like the surface ships'
+  const towed = !!store.snap && !!CLASSES[store.snap.own.cls].towed;
+  const wf = towed ? new Waterfall(['hull', 'active', 'intercept']) : new Waterfall();
+  const towWf = new Waterfall(['towed']);
+  towWf.opts = wf.opts;
+  q('#tow-panel').hidden = !towed;
+  if (towed) q('#wf-hd').textContent = 'Horchraum · Rumpfsonar';
   q('#wf-ctl').replaceWith(wf.controls());
   const wfCanvas = q<HTMLCanvasElement>('#wf');
-  const box = fillBox(q('#wf-box'), 220);
-  const analysis = new AcousticAnalysis(170);
-  q('#ana').appendChild(analysis.el);
-  q('#lm-slot').replaceWith(analysis.footControls());
+  const towCanvas = q<HTMLCanvasElement>('#towwf');
+  const box = fillBox(q('#wf-box'), 150);
+  const towBox = fillBox(q('#tow-box'), 150);
+  const analysis = new AcousticAnalysis();
+  mountAnalysis(analysis, q('#ana'), q('#verdict-slot'));
   const threat = threatPanel();
   q('#threat-slot').replaceWith(threat.el);
   const range = rangePanel();
@@ -73,11 +96,13 @@ export function subSonarStation(): Station {
   let redraw = () => {};
   const tabs = panelTabs(q('#st-tabs'), 'horch', () => redraw());
 
-  wfCanvas.style.cursor = 'pointer';
-  wfCanvas.onmousedown = (e) => {
-    const hit = pickOnWaterfall(wf, wfCanvas, e);
-    if (hit) store.selected = hit;
-  };
+  for (const [w, cv] of [[wf, wfCanvas], [towWf, towCanvas]] as const) {
+    cv.style.cursor = 'pointer';
+    cv.onmousedown = (e) => {
+      const hit = pickOnWaterfall(w, cv, e);
+      if (hit) store.selected = hit;
+    };
+  }
   q<HTMLButtonElement>('#tow').onclick = () => {
     const o = store.snap?.own;
     if (o) net.send({ t: 'towed', length: (o.towedOrder ?? o.towedLength) > 0 ? 0 : (CLASSES[o.cls].towed?.maxLength ?? 0) });
@@ -103,28 +128,30 @@ export function subSonarStation(): Station {
       setText(badge, torp ? '!' : pingers ? String(pingers) : '');
       badge.title = torp ? 'Torpedo im Wasser' : pingers ? `${pingers} Pinger in den letzten 5 Minuten` : '';
       badge.classList.toggle('alarm', torp);
-      setText(q('#tab-st'), tabs.current === 'list' ? `${s.contacts.filter((c) => c.via === 'own').length} KONTAKTE` : '');
+      setText(q('#tab-st'), tabs.current === 'list' ? `${s.contacts.filter((c) => c.via === 'own').length}` : '');
       const tow = q<HTMLButtonElement>('#tow');
-      tow.style.display = CLASSES[o.cls].towed ? '' : 'none';
       const tgt = o.towedOrder ?? o.towedLength;
       const maxLen = CLASSES[o.cls].towed?.maxLength ?? 1;
       btnState(tow, tgt !== o.towedLength ? { on: tgt > 0, label: `${tgt > o.towedLength ? 'AUS' : 'EIN'} ${o.towedLength} M`, pct: (100 * o.towedLength) / maxLen, tone: 'busy' }
         : o.towedLength > 0 ? (o.towedReady ? { on: true, label: `${o.towedLength} M` } : { on: true, label: 'STABILISIERT…', tone: 'busy' }) : { on: false });
-      setText(q('#lab'), labWithDoppler());
     },
     collect() {
       const s = store.snap;
       if (!s) return;
       wf.push(s);
+      if (towed) towWf.push(s, 15);
       analysis.update();
     },
     frame() {
       wf.draw(wfCanvas, box.h, store.snap, store.selected);
+      if (towed) towWf.draw(towCanvas, towBox.h, store.snap, store.selected);
       analysis.draw();
       if (tabs.current === 'active') scope.frame();
     },
     dispose() {
       box.dispose();
+      towBox.dispose();
+      analysis.dispose();
       range.dispose();
     },
   };

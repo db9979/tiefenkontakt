@@ -1,5 +1,5 @@
 import { onAnyPress } from '../../widgets/doc-of.js';
-import { CLASSES, dopplerLabel } from '@tk/shared';
+import { CLASSES } from '@tk/shared';
 import { net } from '../../net.js';
 import { btnState } from '../../widgets/btn-state.js';
 import { store } from '../../store.js';
@@ -12,15 +12,16 @@ import { h, setHtml, setText } from '../../widgets/format.js';
 import { panelTabs, tabRow } from '../../widgets/panel-tabs.js';
 import { rangePanel } from '../../widgets/range-panel.js';
 import { Waterfall } from '../../widgets/waterfall.js';
-import { pickOnWaterfall } from '../sub/sonar.js';
+import { mountAnalysis, pickOnWaterfall } from '../sub/sonar.js';
 
 /**
- * Sonar (surface ships): hull and towed-array waterfalls stacked on the left, sharing the
- * height; on the right one tabbed panel: signal analysis, the active sonar (PPI, CW/LFM,
- * returns), the variable-depth sonar with the bathythermograph and mine avoidance plus the
- * listening-range prediction, and the contact list. The array length sits in the towed panel's
- * header; one "Anzeige" popover sets both waterfalls (they share their display settings), next
- * to the towed array's side choice in its footer.
+ * Sonar (surface ships), a wall of screens: hull and towed-array waterfalls on the left, LOFAR and
+ * DEMON of the selected contact beside them, all four at once. The column on the right holds the
+ * evaluation (marks, class library, class buttons) and one tabbed panel: contact list, the active
+ * sonar (PPI, CW/LFM, returns) and the variable-depth sonar with the bathythermograph, mine
+ * avoidance and the listening-range prediction. The array length sits in the towed panel's header;
+ * one "Anzeige" popover sets both waterfalls (they share their display settings), next to the
+ * towed array's side choice in its footer.
  */
 
 /** Array depth and where it runs against the measured layer (fast: up in the duct, slow: below the layer). */
@@ -31,13 +32,13 @@ function towedDepthText(depth: number | undefined, layer: number | undefined): s
 }
 
 export function frigateSonarStation(): Station {
-  const el = h(`<div class="st two fsonar">
+  const el = h(`<div class="st wall fsonar">
     <div class="st-col">
       <div class="panel grow"><div class="hd"><span>Rumpfsonar</span><span id="hs" class="dim"></span></div>
         <div class="fill" id="hull-box" title="Klick auf eine Spur wählt den Kontakt"><canvas id="hull"></canvas></div>
       </div>
       <div class="panel grow"><div class="hd"><span title="Schleppsonar: Peilung links/rechts mehrdeutig">Schleppsonar</span>
-          <span class="hd-r"><span class="seg hdseg" title="Kabellänge in Metern (lang = unter der Sprungschicht)">${[0, 300, 600, 900, 1200].map((l) => `<button data-len="${l}" title="${l ? 'Kabellänge ' + l + ' m (lang = unter der Sprungschicht)' : 'Schleppsonar einholen'}">${l ? `${l} m` : 'Einholen'}</button>`).join('')}</span></span></div>
+          <span class="hd-r"><span class="seg hdseg" title="Kabellänge in Metern (lang = unter der Sprungschicht)">${[0, 300, 600, 900, 1200].map((l) => `<button data-len="${l}" title="${l ? 'Kabellänge ' + l + ' m (lang = unter der Sprungschicht)' : 'Schleppsonar einholen'}">${l || 'Einholen'}</button>`).join('')}</span></span></div>
         <div id="ts" class="tow-st dim"></div>
         <div class="fill" id="tow-box"><canvas id="tow"></canvas></div>
         <div class="foot">
@@ -48,11 +49,12 @@ export function frigateSonarStation(): Station {
         </div>
       </div>
     </div>
+    <div class="st-col" id="ana"></div>
     <div class="st-col">
+      <div class="panel ana-verdict" id="verdict-slot"></div>
       <div class="panel grow tabbed" id="st-tabs">
-        <div class="hd">${tabRow([['ana', 'Analyse', 'LOFAR / DEMON des gewählten Kontakts'], ['active', 'Aktiv', 'Aktivsonar: Einzelping, CW/LFM, Echos'], ['vds', 'BT/Reichweite', 'Bathythermograph, Minenmeiden, Hörreichweite (mit Tiefensonar: VDS)'], ['list', 'Kontakte']])}<span id="lab" class="amber" title="Gewählter Kontakt"></span></div>
-        <div id="lab-dop" class="tow-st dim" title="Doppler der stärksten Linie des gewählten Kontakts gegen ihre Ruhefrequenz"></div>
-        <div class="pane scroll" data-pane="ana"><div id="ana"></div></div>
+        <div class="hd">${tabRow([['list', 'Kontakte'], ['active', 'Aktiv', 'Aktivsonar: Einzelping, CW/LFM, Echos'], ['vds', 'BT/Reichweite', 'Bathythermograph, Minenmeiden, Hörreichweite (mit Tiefensonar: VDS)']])}</div>
+        <div class="pane scroll" data-pane="list"><div id="list"></div></div>
         <div class="pane scroll" data-pane="active"><div id="as-slot"></div></div>
         <div class="pane scroll" data-pane="vds">
           <div class="btnrow">
@@ -64,7 +66,6 @@ export function frigateSonarStation(): Station {
           <div id="o-rows"></div>
           <div id="range-slot"></div>
         </div>
-        <div class="pane scroll" data-pane="list"><div id="list"></div></div>
       </div>
     </div>
   </div>`);
@@ -83,14 +84,10 @@ export function frigateSonarStation(): Station {
   const towCv = q<HTMLCanvasElement>('#tow');
   const hullBox = fillBox(q('#hull-box'), 150);
   const towBox = fillBox(q('#tow-box'), 150);
-  const analysis = new AcousticAnalysis(170);
-  q('#ana').appendChild(analysis.el);
-  // The PPI takes the free height of the tab (no wider than the pane); stacked (below 1000 px, stations-frigate.css), the page scrolls, so a fixed cap
-  const stacked = matchMedia('(max-width: 999px)');
+  const analysis = new AcousticAnalysis();
+  mountAnalysis(analysis, q('#ana'), q('#verdict-slot'));
   const scopeH = () => {
     const pane = q('[data-pane="active"]');
-    const wide = Math.max(240, pane.clientWidth - 8);
-    if (stacked.matches) return Math.min(420, wide);
     // F26: the whole free height of the pane (the scope draws a range-time strip below the round
     // PPI): what the pane holds besides the canvas (bar, header, echo table) is measured, not guessed
     const cv = scope.el.querySelector<HTMLCanvasElement>('canvas');
@@ -99,8 +96,8 @@ export function frigateSonarStation(): Station {
   };
   const scope = activeScope({ height: scopeH, pingKey: true });
   q('#as-slot').replaceWith(scope.el);
-  // The listening-range plot takes the free height of its tab (fixed when the page stacks)
-  const range = rangePanel({ height: () => (stacked.matches ? 200 : q('#st-tabs').clientHeight - 300) });
+  // The listening-range plot takes the free height of its tab
+  const range = rangePanel({ height: () => Math.max(150, q('#st-tabs').clientHeight - 330) });
   q('#range-slot').replaceWith(range.el);
   // A tab is drawn the moment it opens, not at the next snapshot (no empty pane, no buttons jumping under the pointer)
   let redraw = () => {};
@@ -155,10 +152,6 @@ export function frigateSonarStation(): Station {
         btnState(b, winch ? { on: true, label: `${o.towedLength} M`, pct: (100 * o.towedLength) / Math.max(1, len, o.towedLength), tone: 'busy' }
           : { on: true, label: len && !o.towedReady ? 'STAB…' : '✓', tone: len && !o.towedReady ? 'busy' : undefined });
       });
-      // The label alone in the header (it never shrinks to "L9-…" beside the tabs); the Doppler on its own line
-      setText(q('#lab'), store.selected ?? '');
-      const dop = store.selectedContact()?.evidence?.dopplerHz;
-      setText(q('#lab-dop'), dop === undefined ? '' : `DOPPLER ${dopplerLabel(dop)}`);
       const c = store.selectedContact();
       const side = c ? store.tasSide.get(c.label) : undefined;
       el.querySelectorAll<HTMLButtonElement>('[data-side]').forEach((b) => b.classList.toggle('on', (b.dataset.side === 'both' && !side) || b.dataset.side === side));
@@ -205,13 +198,14 @@ export function frigateSonarStation(): Station {
     frame() {
       hull.draw(hullCv, hullBox.h, store.snap, store.selected);
       tow.draw(towCv, towBox.h, store.snap, store.selected);
-      if (tabs.current === 'ana') analysis.draw();
-      else if (tabs.current === 'active') scope.frame();
+      analysis.draw();
+      if (tabs.current === 'active') scope.frame();
     },
     dispose() {
       hullBox.dispose();
       towBox.dispose();
       range.dispose();
+      analysis.dispose();
       offPress();
     },
   };

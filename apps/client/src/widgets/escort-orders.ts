@@ -68,12 +68,11 @@ export function mountEscortOrders(el: HTMLElement): { update(s: Snapshot): void;
         <button data-spd="-2" title="Konvoi 2 kn langsamer (leiser)">−2 KN</button>
         <button data-spd="0" title="Fahrt laut Route">ROUTE</button>
         <button data-spd="2" title="Konvoi 2 kn schneller (lauter, früher durch)">+2 KN</button></span></div>
-      <div class="row"><span class="dim">KONVOI UMLEITEN · SM</span><span data-detour-st class="dim"></span></div>
-      <div class="steps">${DETOURS.map(([m, l]) => `<button data-detour="${m}" title="${m ? `Kurs des Konvois ${Math.abs(m) / 1852} SM nach ${m < 0 ? 'Backbord' : 'Steuerbord'} versetzen (z. B. um eine Minensperre)` : 'Zurück auf die befohlene Route'}">${l}</button>`).join('')}</div>
+      <div class="row"><span class="dim">UMLEITEN · SM</span><span class="seg">${DETOURS.map(([m, l]) => `<button data-detour="${m}" title="${m ? `Kurs des Konvois ${Math.abs(m) / 1852} SM nach ${m < 0 ? 'Backbord' : 'Steuerbord'} versetzen (z. B. um eine Minensperre)` : 'Zurück auf die befohlene Route'}">${l}</button>`).join('')}</span></div>
     </div>
     <div class="dim" data-noconv style="display:none;margin-bottom:4px">KEIN KONVOI · NUR DIE GELEITSCHIFFE</div>
     <div data-esc></div>
-    <div class="dim" data-hint style="margin-top:4px">${touchText('SEKTOR, DATUM, HUBSCHRAUBER, STATION AN EINEM PUNKT: RECHTSKLICK AUF DIE KARTE → VERBAND ▸')}</div>
+    <div class="dim" data-hint style="margin-top:4px">${touchText('SEKTOR, DATUM, STATION: RECHTSKLICK AUF DIE KARTE')}</div>
   </div>`);
   el.appendChild(root);
   const send = net.send.bind(net);
@@ -147,7 +146,6 @@ export function mountEscortOrders(el: HTMLElement): { update(s: Snapshot): void;
         setText(root.querySelector<HTMLElement>('[data-zz-st]')!, cur ? `${cur.name} · ${cur.text} · VORAUS ${Math.round(cur.advance * 100)} %${c.zigLeftS !== undefined ? ` · NÄCHSTER SCHLAG ${Math.floor(c.zigLeftS / 60)}:${String(c.zigLeftS % 60).padStart(2, '0')}` : ''}` : 'AUS · GERADER KURS');
         root.querySelectorAll<HTMLButtonElement>('[data-spd]').forEach((b) => b.classList.toggle('on', Number(b.dataset.spd) === c.adj));
         const off = c.offset ?? 0;
-        root.querySelector('[data-detour-st]')!.textContent = off ? `${sm(Math.abs(off))} ${off < 0 ? 'BB' : 'STB'}` : 'AUF ROUTE';
         root.querySelectorAll<HTMLButtonElement>('[data-detour]').forEach((b) => b.classList.toggle('on', Number(b.dataset.detour) === off));
       }
       const datum = !!s.hunt?.datum;

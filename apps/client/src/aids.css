@@ -6,26 +6,8 @@
 
 /* ---- Current tutorial step in the place of the hint bar (narrow screens: the checklist lies far below) ---- */
 .tut-strip { display: none; }
-@media (max-width: 900px) {
-  .tut-strip { position: sticky; top: 0; z-index: 44; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px;
-    padding: 5px 8px; border: 1px solid var(--amber-line); border-left: 3px solid var(--amber); background: var(--panel); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5); }
-  .tut-strip .ts-tx { cursor: pointer; line-height: 1.35; min-width: 0; }
-  .tut-strip .ts-at { color: var(--amber); font-size: var(--fs-cap); letter-spacing: 0.06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tut-strip .ts-do { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .tut-strip.open .ts-do { -webkit-line-clamp: unset; line-clamp: none; }
-  .tut-strip .ts-acts { display: flex; gap: 4px; }
-  .tut-strip .ts-acts:empty { display: none; }
-  /* A control that "Zeigen" scrolls to stays clear of the strip and of the bottom bar */
-  .tut-pulse { scroll-margin: 90px 0 110px; }
-}
+
 /* Phone upright: the step's place and the two buttons on the first line, what to do under both */
-@media (max-width: 600px) {
-  .tut-strip { row-gap: 2px; }
-  .tut-strip .ts-tx { display: contents; }
-  .tut-strip .ts-at { grid-area: 1 / 1; }
-  .tut-strip .ts-acts { grid-area: 1 / 2; }
-  .tut-strip .ts-do { grid-area: 2 / 1 / 3 / 3; }
-}
 
 /* ---- A refused order: over the station's top edge, without room of its own ---- */
 .refusal { position: sticky; top: 0; z-index: 46; height: 0; margin-bottom: -6px; pointer-events: none; }
@@ -50,10 +32,7 @@ html[data-theme='light'] .refusal > div { background: #fbf0d6; }
 .db-rank th:last-child, .db-rank td:last-child { padding-right: 0; }
 /* The class has a column of its own, on phones it stands under the name */
 .db-rank .db-cls { display: none; }
-@media (max-width: 600px) {
-  .db-rank td:nth-child(2), .db-rank th:nth-child(2) { display: none; }
-  .db-rank .db-cls { display: block; }
-}
+
 .db-know { height: 8.4em; overflow: auto; margin: 4px 0; padding: 3px 6px; border: 1px solid var(--line2); border-left: 3px solid var(--amber); line-height: 1.4; }
 .db-know[hidden] { display: none; }
 .db-know .kn { display: flex; justify-content: space-between; gap: 2px 10px; padding: 1px 0; }
@@ -62,18 +41,8 @@ html[data-theme='light'] .refusal > div { background: #fbf0d6; }
 .db-moments { margin-top: 10px; }
 .db-moments .row { justify-content: flex-start; line-height: 1.4; }
 .db-moments .row > span:first-child { flex: none; min-width: 3.4em; }
-@media (max-width: 600px) {
-  .db-know { height: 11em; }
-  .db-know .kn { flex-direction: column; padding: 3px 0; border-bottom: 1px solid var(--line); }
-  .db-know .kn > span:last-child:not(:first-child) { text-align: left; padding-left: 1.4em; }
-  .db-moments .row { padding: 7px 0; }
-  .db-moments .hd > .dim { display: none; }
-}
+
 .debrief textarea { resize: vertical; }
-@media (max-width: 900px) {
-  .overlay .panel.debrief { grid-template-columns: minmax(0, 1fr); align-content: start; max-height: 94dvh; }
-  .debrief > .db-side { overflow: visible; }
-}
 
 /* ---- Small print keeps its contrast at the edges of a panel: text lies above the tube's vignette ---- */
 body.crt .panel .hd, body.crt .panel .hint, body.crt .panel .row, body.crt .panel .dim { position: relative; z-index: 1; }
@@ -96,13 +65,10 @@ body.crt .panel .hd, body.crt .panel .hint, body.crt .panel .row, body.crt .pane
 }
 
 /* The language and theme buttons stand at the top on narrow screens: not over the heading of a window */
-@media (max-width: 900px) { body:has(.overlay) .langbtn { display: none; } }
+
 .kcap[hidden] { display: none; }
 /* An action that is not possible yet stays readable on paper too */
 html[data-theme='light'] button.st-empty { opacity: 0.8; }
 html[data-theme='light'] button.primary .dim { color: rgba(255, 255, 255, 0.92); }
-@media (max-width: 600px) {
-  .help td:first-child { white-space: normal; }
-  .help td { padding-right: 8px; }
-}
+
 #tut-min { flex: none; text-overflow: clip; }

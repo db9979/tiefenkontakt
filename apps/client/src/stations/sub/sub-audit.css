@@ -16,12 +16,6 @@
 .sub-fc .fc-wire > #wires .wr-steer > button { min-width: 34px; }
 
 /* Phones: the decoy gets its own row; each wire row is two lines (name + steering, then the figures) */
-@media (max-width: 600px) {
-  .sub-fc .fc-wire { flex-wrap: wrap; row-gap: var(--sp2); }
-  .sub-fc .fc-wire > #wires { flex: 1 1 100%; order: 2; }
-  .sub-fc .fc-wire > button#tr-nm { order: 1; margin-left: auto; }
-  .sub-fc .fc-wire > #wires .wire-row { grid-template-areas: 'name steer' 'data data'; }
-}
 
 /* Periscope: the depth button keeps its width when its "189 M ↑" / "✓" tag appears (no re-wrap):
    the tag sits on the button's top edge instead of beside the text */
@@ -35,7 +29,6 @@
 
 /* Horchraum stacked on a laptop (1140 × 800): a shorter waterfall, so the signal analysis and
    the class buttons are in view without scrolling the page */
-@media (min-width: 601px) and (max-width: 1150px) { .sub-horch .fill#wf-box { height: 32vh; } }
 
 /* Horchraum, Bedrohung: the listening-range forecast folds away under the threat picture */
 .sub-horch details.fold { margin-top: var(--sp2); }

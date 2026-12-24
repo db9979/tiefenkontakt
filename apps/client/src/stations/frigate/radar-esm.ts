@@ -4,6 +4,7 @@ import { btnState } from '../../widgets/btn-state.js';
 import { store } from '../../store.js';
 import type { Station } from '../../screens/game.js';
 import { FONT, fitCanvas, h, setHtml } from '../../widgets/format.js';
+import { drawEsmRose } from '../../widgets/esm-rose.js';
 import { fillBox } from '../../widgets/fill.js';
 import { RadarScope, SCOPE, esmStrobeRgb } from '../../widgets/radar-scope.js';
 import { RadarMarker } from '../../widgets/radar-marker.js';
@@ -35,7 +36,7 @@ export function radarEsmStation(): Station {
     <div class="st-col">
       <div class="panel"><div class="hd"><span>Radarstatus</span><span id="emit" class="dim"></span></div><div id="status"></div></div>
       <div id="airdef"></div>
-      <div class="panel grow listpanel"><div class="hd"><span>ESM · Radar- und Funkpeilung</span><span id="esm-n" class="dim"></span></div><div id="esm" class="scroll"></div></div>
+      <div class="panel grow listpanel"><div class="hd"><span>ESM · Radar- und Funkpeilung</span><span id="esm-n" class="dim"></span></div><div class="fill" id="esm-rose-box"><canvas id="esm-rose" title="Radarwarner: Peilungen der gehörten Radare (Nord oben, gestrichelt der eigene Kurs; rot = Flugzeug oder Feuerleitradar)"></canvas></div><div id="esm" class="scroll"></div></div>
     </div>
   </div>`);
   // Air defence sits with the air picture: radar, ESM and the SAM in one place
@@ -43,6 +44,8 @@ export function radarEsmStation(): Station {
   el.querySelector('#airdef')!.replaceWith(ad.el);
   const canvas = el.querySelector<HTMLCanvasElement>('#ppi')!;
   const box = fillBox(el.querySelector<HTMLElement>('#ppi-box')!, 300, 900);
+  const rose = el.querySelector<HTMLCanvasElement>('#esm-rose')!;
+  const roseBox = fillBox(el.querySelector<HTMLElement>('#esm-rose-box')!, 130);
   // The PPI stays a dark tube in the light theme (phosphor on glass, readable in both)
   const scope = new RadarScope();
   let rangeNm: number = Number(localStorage.getItem('tk_radar_rng')) || 12;
@@ -178,11 +181,13 @@ export function radarEsmStation(): Station {
       const ctx = fitCanvas(canvas, H);
       geo = scope.draw(ctx, canvas.clientWidth, H, s, rangeNm, store.selected);
       drawStrobes(ctx);
+      if (s) drawEsmRose(rose, roseBox.h, s, true);
       marker.draw(ctx);
       el.querySelector('#mark')!.classList.toggle('on', !!marker.mark);
     },
     dispose() {
       box.dispose();
+      roseBox.dispose();
     },
   };
 }

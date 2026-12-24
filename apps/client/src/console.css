@@ -1,0 +1,78 @@
+/*
+ * Fixed consoles: every station fills the screen, nothing on it scrolls but lists. Made for a
+ * computer screen from 1100 × 640 up; a smaller window scrolls instead of squeezing the console.
+ */
+.game { min-width: 1100px; min-height: 640px; }
+.second { min-width: 760px; min-height: 480px; }
+
+/* ---- OPZ: chart over all free width; the column shows contacts, selection, group and helicopter at once ---- */
+.st.opz { grid-template-columns: minmax(0, 1fr) minmax(336px, 23vw); }
+.opz-side { gap: 6px; }
+.st .opz-list { min-height: 118px; }
+.opz-list > .scroll { flex: 1 1 0; min-height: 0; }
+.opz-side .panel { padding-top: 5px; padding-bottom: 5px; }
+.opz-side .panel > .hd { margin-bottom: 3px; padding-bottom: 2px; }
+.opz-cmd { flex: 0 1 auto; min-height: 150px; display: flex; flex-direction: column; gap: 6px; }
+.opz-cmd > .panel { margin: 0; }
+.opz-side .kv { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
+.opz-side .selcard .actionbar { padding: 4px 0 0; border-top: 0; }
+.opz-side .selcard .actionbar > button { min-height: 26px; padding-top: 2px; padding-bottom: 2px; }
+/* Group and helicopter as a dense desk: 22 px keys, one line per order */
+.opz-cmd .row { padding: 2px 0; align-items: center; }
+.opz-cmd button, .opz-cmd select, .opz-cmd input { min-height: 22px; padding: 1px 7px; font-size: var(--fs-cap); }
+.opz-cmd .row > .dim:first-child { font-size: var(--fs-cap); }
+.opz-cmd [data-zz-st] { font-size: var(--fs-cap); margin: 0 !important; text-wrap: nowrap !important; overflow: hidden; text-overflow: ellipsis; }
+.opz-cmd [data-hint] { font-size: var(--fs-cap); margin: 0 !important; }
+.helo-panel #hp-rows { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-cap); }
+.helo-panel #hp-rows b { font-weight: 600; color: var(--g2); }
+.helo-panel #hp-rows b.amber { color: var(--amber); }
+.opz-cmd .hp-opts { margin: 3px 0; }
+.hp-tasks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: 3px; }
+.opz-cmd .hp-tasks > button { min-height: 26px; padding: 1px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- Sonar rooms: a wall of screens ---- */
+.st.wall { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr) minmax(318px, 23vw); }
+.ana-screen { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+.ana-screen > .fill { min-height: 110px; }
+.ana-screen .a-read { flex-wrap: nowrap; white-space: nowrap; gap: var(--sp3); font-size: var(--fs-cap); min-height: 1.6em; padding: 2px 0; border: 0; }
+.ana-screen .a-info { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ana-screen .a-marks { margin: 0; flex-wrap: nowrap; }
+.ana-screen .a-marks > button { flex: 1 1 auto; min-height: 24px; padding: 1px 4px; font-size: var(--fs-cap); white-space: nowrap; }
+.ana-ctlp { padding-top: 5px !important; padding-bottom: 5px !important; }
+.ana-ctl { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.ana-ctl > .lm-seg { flex: 1 1 auto; display: flex; }
+.ana-ctl > .lm-seg > button { flex: 1 1 auto; padding: 0 5px; min-height: 24px; font-size: var(--fs-cap); white-space: nowrap; }
+.ana-ctl > .lm-seg { flex-basis: 100%; }
+.ana-ctl > details.tape { order: 1; flex: 1 1 120px; margin: 0; }
+.ana-ctl > details.tape[open] { flex-basis: 100%; }
+.ana-ctl > details.pop { order: 2; }
+.ana-ctl details.pop { position: relative; }
+.ana-ctl details.pop > summary { list-style: none; cursor: pointer; padding: 0 7px; line-height: 22px; border: 1px solid var(--line2); border-radius: 3px; color: var(--g2); font-size: var(--fs-cap); text-transform: uppercase; white-space: nowrap; }
+.ana-ctl details.pop > summary::-webkit-details-marker { display: none; }
+.ana-ctl details.pop[open] > summary { border-color: var(--g); color: var(--g); }
+.ana-ctl .pop-body { position: absolute; bottom: calc(100% + 4px); right: 0; z-index: 5; width: 360px; padding: var(--sp2) var(--sp3); background: var(--panel); border: 1px solid var(--line2); border-radius: 4px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
+/* The evaluation keeps its place while marks come and go */
+.st .ana-verdict { min-height: 182px; }
+.ana-verdict .steps.cls-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; }
+.ana-verdict .cls-grid > button { padding: 2px 3px; min-height: 24px; font-size: var(--fs-cap); white-space: nowrap; }
+.ana-verdict .row { padding: 1px 0; }
+.wall .wf-ctl { flex-wrap: wrap; }
+.wall .hd > button { min-height: 22px; padding: 1px 8px; font-size: var(--fs-cap); }
+.wall .as-bar { gap: 3px; }
+.wall .as-bar > .seg > button { padding: 3px 5px; font-size: var(--fs-cap); }
+[hidden].panel { display: none !important; }
+
+/* Phone view (screens/phone.ts): the picture alone */
+body.phone-view .langbtn { display: none; }
+
+/* Filter chips of the contact list in a console column: all six without scrolling */
+.opz-side .clist .chips .chip, .wall .clist .chips .chip { padding: 1px 4px; letter-spacing: 0; }
+
+/* ---- Bridge: lookout, sightings, chart table ---- */
+.st.bridge { grid-template-columns: minmax(0, 1fr) minmax(300px, 23vw); }
+.st.bridge .b-sightp { max-height: 26%; }
+.st.bridge #b-plot-box .minimap { display: none; }
+
+/* ---- Radar room: the warner's rose over its list ---- */
+.st.fradar #esm-rose-box { flex: 1 1 0; min-height: 130px; }
+.st.fradar #esm { flex: 0 1 auto; max-height: 45%; }

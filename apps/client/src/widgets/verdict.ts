@@ -13,7 +13,7 @@ const CHOICES: ClassChoice[] = ['merchant', 'warship', 'submarine', 'torpedo', '
 export function renderVerdict(el: HTMLElement): void {
   const c = store.selectedContact();
   if (!c) {
-    setHtml(el, '');
+    setHtml(el, '<div class="hd"><span>Auswertung</span></div><div class="dim">SPUR IM WASSERFALL ODER ZEILE DER KONTAKTLISTE ANKLICKEN</div>');
     return;
   }
   const m = store.marks.get(c.label) ?? {};
@@ -26,7 +26,7 @@ export function renderVerdict(el: HTMLElement): void {
   // Redrawn on every snapshot: the read-out and the buttons are separate pieces, so the buttons
   // stay the same nodes while the fit percentages move (a replaced button can eat a tap on iOS)
   setParts(el, [`
-    <div class="hd" style="margin-top:6px"><span>Auswertung ${esc(c.label)}</span><span class="${c.assigned ? 'amber' : 'dim'}">${c.assigned ? CHOICE_LABEL[c.assigned] : 'UNKLASSIFIZIERT'}</span></div>
+    <div class="hd"><span>Auswertung ${esc(c.label)}</span><span class="${c.assigned ? 'amber' : 'dim'}">${c.assigned ? CHOICE_LABEL[c.assigned] : 'UNKLASSIFIZIERT'}</span></div>
     ${bc ? `<div class="row" title="Blattrate durch Wellenrate ergibt die Blattzahl; die Abweichung von der ganzen Zahl sagt, wie gut die Marken sitzen (unter ±0,3 passt sie)"><span class="dim">BLATTZAHL / DREHZAHL</span><span>${bc.blades} BLATT <span class="${Math.abs(bc.deviation) > 0.3 ? 'amber' : 'dim'}">(ABW. ${bc.deviation >= 0 ? '+' : '−'}${Math.abs(bc.deviation).toFixed(2).replace('.', ',')})</span> · ${Math.round(bc.rpm)} U/MIN</span></div>` : ''}
     <div class="dim" style="margin:4px 0">KLASSENBIBLIOTHEK${sure ? '' : ' · NUR HINWEIS (WENIGER ALS 2 MARKEN)'}</div>
     ${libRows}`,
