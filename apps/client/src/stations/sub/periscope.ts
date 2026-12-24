@@ -1,3 +1,5 @@
+import { WetOptic } from '../../widgets/wet-optic.js';
+import { quality } from '../../widgets/perf.js';
 import { angleDiff, PERISCOPE_DEPTH, RECOG, type ClassId, type ScopeMag, type WreckView } from '@tk/shared';
 import { scopeRange, stadimeterOf } from '../../widgets/scope-targets.js';
 import { periscopeLookAt, rangeMarkAge, takeStadimeter } from '../../widgets/range-mark.js';
@@ -123,7 +125,7 @@ export function periscopeStation(): Station {
   let periTarget = 0;
   let lastFrame = performance.now();
   /** Until when (s) the lens still drips after a wave washed over it. */
-  let wetUntil = 0;
+  const wet = new WetOptic(Math.random, quality() === 'niedrig' ? 18 : 46);
   const filters = new Map<string, BearingRangeFilter>();
   const filteredAt = new Map<string, number>();
   /** Magnification: low power for searching, 6× and 12× for observing and ranging. */
@@ -437,10 +439,13 @@ export function periscopeStation(): Station {
         // Crests wash over the head in a rough sea: green water, then the lens drains for a few seconds
         const wash = gl!.wash;
         if (wash > 0) waterWash(ctx, cx, cy, R, wash, t);
-        if (wash > 0.3) wetUntil = t + 3 + wash * 3;
-        if (s.env.rain || t < wetUntil) lensDrops(ctx, cx, cy, R, t);
-        if (mst.ext < 1) waterWash(ctx, cx, cy, R, (1 - mst.ext) / 0.45, t);
+        const rising = mst.ext < 1 ? (1 - mst.ext) / 0.45 : 0;
+        if (rising) waterWash(ctx, cx, cy, R, rising, t);
+        // What is left on the glass runs off, sits in drops and dries to salt
+        wet.step(t, Math.max(wash, rising), s.env.rain ? 1 : 0);
+        wet.draw(ctx, g3.canvas, w, H, cx, cy, R, t, s.env.light ?? 1);
       } else if (s && mst.ext > 0) {
+        wet.step(t, 1, 0);
         // Head still under water: green murk, light from above, rising bubbles
         ctx.fillStyle = '#030504';
         ctx.fillRect(0, 0, w, H);
@@ -619,26 +624,6 @@ function plateText(ctx: CanvasRenderingContext2D, items: [string, string][], cx:
     ctx.fillStyle = col;
     ctx.fillText(l, cx, y + i * lh);
   });
-}
-
-/** Raindrops on the top lens: fixed beads that refract the light, slowly running down. */
-function lensDrops(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number, t: number): void {
-  ctx.save();
-  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.clip();
-  for (let i = 0; i < 34; i++) {
-    const a = (i * 2.399) % (Math.PI * 2);
-    const rr = R * Math.sqrt(((i * 0.618) % 1));
-    const x = cx + Math.cos(a) * rr;
-    const y = cy + Math.sin(a) * rr + ((t * (4 + (i % 5)) + i * 37) % (R * 0.5));
-    const size = 2 + (i % 4) * 1.6;
-    const g = ctx.createRadialGradient(x - size * 0.3, y - size * 0.3, 0, x, y, size);
-    g.addColorStop(0, 'rgba(235,245,248,0.55)');
-    g.addColorStop(0.6, 'rgba(120,140,150,0.18)');
-    g.addColorStop(1, 'rgba(20,30,35,0.35)');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(x, y, size, 0, 7); ctx.fill();
-  }
-  ctx.restore();
 }
 
 /** Mast down: the optic looks into the water: blue-green murk, drifting particles, light from above by day. */

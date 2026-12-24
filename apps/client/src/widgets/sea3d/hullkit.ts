@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { HullSize } from './hull-size.js';
 import { addCollar, addDeckGear, deckPlating, plating } from './hull-skin.js';
 import { ownMaterial, ownTexture } from './model-life.js';
+import { wettable } from './reflections.js';
 
 /**
  * Second-generation building blocks for ship and boat models:
@@ -15,11 +16,11 @@ import { ownMaterial, ownTexture } from './model-life.js';
  */
 
 export const std = (color: number, o: THREE.MeshStandardMaterialParameters = {}) =>
-  new THREE.MeshStandardMaterial({ color, roughness: 0.78, metalness: 0.15, ...o });
+  wettable(new THREE.MeshStandardMaterial({ color, roughness: 0.78, metalness: 0.15, ...o }));
 
 export const K = {
   navy: std(0x6b767c), navyDark: std(0x4d565b), deck: std(0x3d4244, { roughness: 0.95 }), black: std(0x1a1d1f, { roughness: 0.6 }),
-  white: std(0xcfd4d4, { roughness: 0.7 }), glass: std(0x0a1013, { roughness: 0.15, metalness: 0.6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), sub: std(0x2a3135, { roughness: 0.55, metalness: 0.2 }),
+  white: std(0xcfd4d4, { roughness: 0.7 }), glass: std(0x616d74, { roughness: 0.1, metalness: 0.92, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), sub: std(0x2a3135, { roughness: 0.55, metalness: 0.2 }),
   rubber: std(0x15181a, { roughness: 0.95 }), orange: std(0xd8732e, { roughness: 0.6 }), steel: std(0x8b9499, { roughness: 0.5, metalness: 0.5 }),
 };
 

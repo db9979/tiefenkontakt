@@ -15,6 +15,7 @@ import { wakeUniforms } from './sea3d/wake.js';
 import { bridgeFront, cullNear, handShake } from './sea3d/own-ship.js';
 import { ownDetail, type OwnFx } from './sea3d/own-detail.js';
 import { Blast } from './sea3d/blast.js';
+import { SkyProbe, aimShadow, pickShadow, setUpShadow, shadeModel, uWet, type ShadowTarget } from './sea3d/reflections.js';
 import { hullSize, mastTop } from './sea3d/hull-size.js';
 import { dimLines } from './sea3d/hullkit.js';
 import { showNavLights } from './sea3d/nav-lights.js';
@@ -128,6 +129,8 @@ export class Periscope3D {
   /** True wind over the sea and apparent wind of the ship being drawn (m/s, world axes). */
   private wind = new THREE.Vector3();
   private air = new THREE.Vector3();
+  /** Sky mirrored in glass and wet steel (not at low graphics, like the shadows). */
+  private probe?: SkyProbe;
   /** Graphics level this scene was built for (a station rebuilds it when the level changes, lazy-gl.ts). */
   readonly level = quality();
 
@@ -159,7 +162,13 @@ export class Periscope3D {
     this.scene.add(this.terrain.group);
     this.wx = new WeatherFx(this.scene, this.ocean.material);
     this.skyFx = new SkyFx(this.scene, low);
-    this.scene.add(this.hemi, this.sun, this.fire);
+    this.scene.add(this.hemi, this.sun, this.sun.target, this.fire);
+    if (!low) {
+      this.probe = new SkyProbe(this.renderer);
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      setUpShadow(this.sun, this.level === 'hoch' ? 2048 : 1024);
+    }
     this.scene.add(this.camera);
     if (opts.own) {
       // Foredeck, gun and bridge front in the lower part of the picture: the eye sits on the bridge roof
@@ -176,6 +185,7 @@ export class Periscope3D {
         this.nearCam.layers.set(1);
       }
       this.own = { g: mergeStatic(g), bridgeZ };
+      if (!low) shadeModel(g);
       this.scene.add(g);
     }
   }
@@ -373,11 +383,21 @@ export class Periscope3D {
     // By night a bright moon takes over the key light: from its side, cold, as strong as its phase and height allow
     const byMoon = sky.moonK > 0.05 && sky.sunDir.y < 0;
     const key = byMoon ? sky.moonDir : sky.sunDir;
-    this.sun.position.copy(key).multiplyScalar(10).setY(Math.max(0.3, key.y * 10));
+    const keyDir = this.keyDir.copy(key).setY(Math.max(0.03, key.y)).normalize();
+    this.sun.position.copy(keyDir).multiplyScalar(10);
     this.sun.color = byMoon ? MOONLIGHT.clone().lerp(sky.moonColor, 0.3) : sky.sunColor;
     // Overcast: flat, shadowless light; lightning lights everything for a blink
     this.hemi.intensity = (0.2 + 1.0 * o.light) * (1 - 0.3 * sky.overcast) + 0.25 * sky.moonK + sky.flash * 1.5;
+    uWet.value += ((sky.precip > 0.1 ? 1 : 0) - uWet.value) * 0.02;
+    if (this.probe) {
+      this.scene.environment = this.probe.texture({ horizon: sky.reflect, top: sky.reflectTop, sea: u.uDeep!.value as THREE.Color, light: o.light }, o.t);
+      this.scene.environmentIntensity = 0.7;
+      // The probe lights the paint too: as much less from the flat sky light
+      this.hemi.intensity *= 0.72;
+    }
     this.sun.intensity = 1.2 * o.light * (1 - 0.75 * sky.overcast) * (1 - 0.8 * inFog) + (byMoon ? 0.55 * sky.moonK : 0);
+    // With shadows to set it off the sun may be as strong against the sky as it is
+    if (this.probe) this.sun.intensity *= 2.3;
     u.uFogDensity!.value = sky.fogDensity;
     (wakeUniforms.uFog!.value as THREE.Color).copy(sky.haze);
     wakeUniforms.uFogDensity!.value = sky.fogDensity;
@@ -401,6 +421,7 @@ export class Periscope3D {
       // Close-range model: exhaust plume, foam around the hull, darkened-ship lights
       (g.userData.ownFx as OwnFx | undefined)?.update(o.t, o.ownKn ?? 12, o.light, this.waves.wind, o.sea);
     }
+    if (this.probe) aimShadow(this.sun, keyDir, this.shadowShip());
     wakeUniforms.uWash!.value = 1;
     this.renderer.render(this.scene, this.camera);
     if (this.nearCam) {
@@ -419,6 +440,15 @@ export class Periscope3D {
       this.renderer.autoClear = true;
     }
     wakeUniforms.uWash!.value = 0;
+  }
+
+  private keyDir = new THREE.Vector3();
+  /** The ship that gets the shadow map: the own one round the bridge, else the largest in sight. */
+  private shadowShip(): ShadowTarget | undefined {
+    if (this.own) return { pos: this.own.g.position, len: hullSize(this.own.g).len };
+    const seen: ShadowTarget[] = [];
+    for (const s of this.ships.values()) if (s.g.visible && !s.key.includes('|glow')) seen.push({ pos: s.g.position, len: s.key.split('|')[1] ? 40 : hullSize(s.g).len });
+    return pickShadow(seen, this.camera.position, this.pxPerRad);
   }
 
   /** Set the own ship's pose: bridge point over the origin, heading, motion and list. */
@@ -459,6 +489,7 @@ export class Periscope3D {
         s = { g: mergeStatic(tg.plane ? aircraftModel(tg.plane, tg.label) : tg.sighting ? sightingModel(tg.sighting, tg.cls) : shipModel(tg.cls, tg.label)), key, bearing: tg.bearing };
         // A ship seen before (key change, re-acquired) comes back without a fade
         s.born = this.ships.has(tg.label) ? -Infinity : t;
+        if (this.probe) shadeModel(s.g);
         this.ships.set(tg.label, s);
         this.scene.add(s.g);
       }
@@ -574,6 +605,8 @@ export class Periscope3D {
       const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
       for (const x of mats) x.dispose();
     });
+    this.probe?.dispose();
+    this.sun.shadow.map?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }

@@ -1,3 +1,4 @@
+import { wettable } from './reflections.js';
 import * as THREE from 'three';
 import { K, type Hull, lettering, textTexture } from './hullkit.js';
 
@@ -10,7 +11,7 @@ import { K, type Hull, lettering, textTexture } from './hullkit.js';
 
 export type V3 = [number, number, number];
 
-const VC = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.12, side: THREE.DoubleSide });
+const VC = wettable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.12, side: THREE.DoubleSide }), 0x0c1214);
 const RIG = new THREE.LineBasicMaterial({ color: 0x2c3134 });
 const UP = new THREE.Vector3(0, 1, 0);
 

@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { NOISE } from './shaders.js';
 import { WAVES_GLSL } from './waves.js';
 import { wakeUniforms } from './wake.js';
+import { WET_ROUGH, uWet } from './reflections.js';
 import type { Hull } from './hullkit.js';
 
 /**
@@ -42,8 +43,10 @@ function patch(m: THREE.MeshStandardMaterial, key: string, body: string, sea = f
       // The very uniforms of the wakes: one sea for all
       for (const k of Object.keys(wakeUniforms)) if (k !== 'uFog' && k !== 'uFogDensity') sh.uniforms[k] = wakeUniforms[k]!;
     }
+    sh.uniforms.uWet = uWet;
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\n${sea ? `${NOISE}\nuniform float uTime; uniform float uAmp; uniform float uWash; varying float vAbove;` : ''}${LINES}`)
+      .replace('#include <roughnessmap_fragment>', `${WET_ROUGH}${sea ? '\n// The band the sea keeps wet shines\nroughnessFactor = mix(roughnessFactor, 0.22, 1.0 - smoothstep(0.7, 1.7, vAbove));' : ''}`)
+      .replace('#include <common>', `#include <common>\nuniform float uWet;\n${sea ? `${NOISE}\nuniform float uTime; uniform float uAmp; uniform float uWash; varying float vAbove;` : ''}${LINES}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${body}`);
   };
   m.customProgramCacheKey = () => key;
