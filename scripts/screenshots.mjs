@@ -180,7 +180,9 @@ async function tutorial(tab) {
   // Second leg away from the target, across the line of sight
   await tab.ev(`__tk.net.send({ t: 'order', speedKn: 5, heading: 210 }); true`);
   log('tutorial: second leg (about 5 sim-minutes)');
-  await waitFor('leg run', () => tab.ev(`__tk.store.snap.time > 560`), 180_000, 1000);
+  await tab.ev(`__tk.net.send({ t: 'fastforward', on: true }); true`);
+  await waitFor('leg run', () => tab.ev(`__tk.store.snap.time > 560`), 420_000, 1000);
+  await tab.ev(`__tk.net.send({ t: 'fastforward', on: false }); true`);
   await tab.ev(station('/feuerleitung/i'));
   await sleep(800);
   for (let i = 0; i < 6; i++) {
@@ -195,7 +197,7 @@ async function tutorial(tab) {
   await sleep(800);
   await tab.ev(click('#peri'));
   // Up from 60 m takes a few sim-minutes; keep asking for the mast until it is out
-  await waitFor('mast up', async () => (await tab.ev(`__tk.store.snap.own.mastUp`)) || (await tab.ev(click('#up')), false), 180_000, 3000);
+  await waitFor('mast up', async () => (await tab.ev(`__tk.store.snap.own.mastUp`)) || (await tab.ev(click('#up')), false), 260_000, 3000);
   await sleep(3000);
   await tab.ev(click('#totgt'));
   await sleep(3500);
