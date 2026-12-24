@@ -304,7 +304,7 @@ export function buildScenario(slots: PlayerSlot[], settings: ScenarioSettings, s
   const w = createWorld(ships, seed, {
     layerDepth: layer, layerLoss: settings.layerDepth > 0 || !sl ? 12 : sl.loss, seaState: settings.seaState,
     seabed: {
-      kind: regionSeabed(region), seed, region,
+      kind: regionSeabed(region), seed: terrainSeed(seed), region,
       ...(mission === 'groenland' ? { bankY: route * GROENLAND_BANK_FRAC } : {}),
     }, light: LIGHT[tod],
   });
@@ -356,6 +356,15 @@ export function buildScenario(slots: PlayerSlot[], settings: ScenarioSettings, s
   installIncidents(w);
   installOrders(w, simTimeLimit(settings));
   return w;
+}
+
+/**
+ * The seabed's own seed. It goes to every client, so it must not tell the match seed, from which
+ * start positions could be worked out: only 8 bits are left of it (and a rematch gets the same).
+ */
+export function terrainSeed(seed: number): number {
+  const h = Math.imul(seed ^ (seed >>> 15), 2654435761) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) & 0xff;
 }
 
 /** The nearest point to `p` (searched in rings out to 12 km) with at least `need` metres of water. */

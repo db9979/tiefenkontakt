@@ -100,9 +100,18 @@ export function linkedFriendly(w: World, m: Ship, base: FriendlyView): FriendlyV
 
 type Sample = ContactTrack['history'][number];
 
+/** Last report built per track: the same for every viewer until the mate's next net cycle. */
+const reports = new WeakMap<ContactTrack, { at: number; tr: ContactTrack | undefined }>();
+
 /** A mate's track as reported at its last net cycle, every bearing with its (gridlocked) origin. */
 export function reportedTrack(w: World, m: Ship, tr: ContactTrack): (ContactTrack & { linkAgeS: number }) | undefined {
   const at = linkReportTime(m.id, w.time);
+  let r = reports.get(tr);
+  if (!r || r.at !== at) reports.set(tr, (r = { at, tr: buildReport(w, m, tr, at) }));
+  return r.tr && { ...r.tr, linkAgeS: Math.round(w.time - at) };
+}
+
+function buildReport(w: World, m: Ship, tr: ContactTrack, at: number): ContactTrack | undefined {
   if (tr.firstSeen > at) return undefined;
   const g = gridlock(m);
   const hist: Sample[] = [];
@@ -118,7 +127,6 @@ export function reportedTrack(w: World, m: Ship, tr: ContactTrack): (ContactTrac
   return {
     ...tr, history: hist, lastSeen: last.t, bearing: last.b, originX: last.ox, originY: last.oy,
     range: rangeOk ? tr.range : ranged?.r, rangeAt: rangeOk ? tr.rangeAt : ranged?.t,
-    linkAgeS: Math.round(w.time - at),
   };
 }
 

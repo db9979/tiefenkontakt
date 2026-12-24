@@ -5,7 +5,8 @@ import { FAST_FORWARD_SCALE, angleDiff, trueDeg3, type AlertView, type FastForwa
  * see: a new contact, an alarm (torpedo, ping, hit, sighting, radar warning, crew report) or a
  * finished tutorial step. In a solo game (one human aboard anything) it is one button; with
  * several humans every captain and crew member afloat must vote for it, and nobody may hold a
- * hostile contact from the last minute. Any stop clears the votes.
+ * hostile contact from the last minute. Any stop clears the votes. Reasons are named to the own
+ * side only: what the other side has just found stays its secret.
  */
 
 /** A hostile track seen this recently blocks a multiplayer fast-forward. */
@@ -41,7 +42,8 @@ export class FastForward {
   private votes = new Set<string>();
   /** Contacts each human-manned ship already holds (target ids): a new one stops the fast-forward. */
   private known = new Map<string, Set<string>>();
-  private stopped?: { why: string; at: number };
+  /** `team`: whose event it was; the other side only learns that it stopped. */
+  private stopped?: { why: string; at: number; team?: string };
   /** Pings and radar intercepts each player heard lately (repeats from a known source don't stop it). */
   private heard = new Map<string, { kind: AlertView['kind']; b: number; emitter?: string; t: number }[]>();
 
@@ -66,9 +68,11 @@ export class FastForward {
     }
     if (!voters.includes(playerId)) return 'Zeitraffer nur mit eigenem Schiff';
     if (voters.length > 1) {
-      const fresh = this.freshHostile(w, voters);
+      // Only the own side's contacts are named: the other side's would tell that it has found somebody
+      const fresh = this.freshHostile(w, this.sameTeam(playerId, voters));
       if (fresh) return `Kein Zeitraffer: ${fresh} hat frischen Feindkontakt`;
     }
+    this.dropFresh(w, voters);
     this.votes.add(playerId);
     if (voters.every((id) => this.votes.has(id))) {
       this.remember(w, voters);
@@ -85,11 +89,26 @@ export class FastForward {
     const voters = this.host.voters();
     if (this.on) {
       const fresh = this.newContact(w, voters);
-      if (fresh) this.stop(fresh, w.time);
+      if (fresh) this.stop(fresh.why, w.time, fresh.team);
       else if (!voters.every((id) => this.votes.has(id))) this.stop('Neuer Mitspieler an Bord', w.time);
       else if (voters.length === 0) this.stop('Kein eigenes Schiff mehr', w.time);
     }
+    else if (voters.length > 1) this.dropFresh(w, voters);
     this.remember(w, voters);
+  }
+
+  /** A side that holds a fresh contact withdraws its votes (for the other side it looks like a change of mind). */
+  private dropFresh(w: World, voters: string[]): void {
+    for (const id of [...this.votes]) if (this.freshHostile(w, this.sameTeam(id, voters))) this.votes.delete(id);
+  }
+
+  private teamOf(playerId: string): string | undefined {
+    return this.host.shipOf(playerId)?.team;
+  }
+
+  private sameTeam(playerId: string, voters: string[]): string[] {
+    const team = this.teamOf(playerId);
+    return voters.filter((id) => this.teamOf(id) === team);
   }
 
   /**
@@ -103,7 +122,7 @@ export class FastForward {
     const repeat = (al.kind === 'ping' || al.kind === 'esm') && al.bearing !== undefined && this.knownSource(playerId, al.kind, al.bearing, al.emitter, time);
     if (!this.on || repeat || !this.host.voters().includes(playerId)) return;
     const w = this.host.world();
-    this.stop(al.bearing !== undefined && w ? `${why} ${trueDeg3(w, al.bearing)}°` : why, time);
+    this.stop(al.bearing !== undefined && w ? `${why} ${trueDeg3(w, al.bearing)}°` : why, time, this.teamOf(playerId));
   }
 
   /** Note a ping or intercept; true when the same source (bearing, radar) was heard lately. */
@@ -120,21 +139,22 @@ export class FastForward {
     if (this.on) this.stop('Ausbildungsschritt erledigt', time);
   }
 
-  stop(why: string, time: number): void {
+  stop(why: string, time: number, team?: string): void {
     this.on = false;
     this.votes.clear();
-    this.stopped = { why, at: time };
+    this.stopped = { why, at: time, team };
   }
 
   view(playerId: string): FastForwardView {
     const w = this.host.world();
     const voters = this.host.voters();
     const time = w?.time ?? 0;
-    const blocked = !this.on && voters.length > 1 && w ? this.freshHostile(w, voters) : undefined;
+    const blocked = !this.on && voters.length > 1 && w ? this.freshHostile(w, this.sameTeam(playerId, voters)) : undefined;
+    const foreign = this.stopped?.team !== undefined && this.stopped.team !== this.teamOf(playerId);
     return {
       on: this.on, votes: [...this.votes].filter((id) => voters.includes(id)).length, need: voters.length, mine: this.votes.has(playerId),
       blocked: blocked ? `FRISCHER FEINDKONTAKT (${blocked})` : undefined,
-      stopped: this.stopped && time - this.stopped.at < STOPPED_SHOW_S ? this.stopped.why : undefined,
+      stopped: this.stopped && time - this.stopped.at < STOPPED_SHOW_S ? (foreign ? 'Ereignis' : this.stopped.why) : undefined,
     };
   }
 
@@ -154,14 +174,14 @@ export class FastForward {
     return undefined;
   }
 
-  private newContact(w: World, voters: string[]): string | undefined {
+  private newContact(w: World, voters: string[]): { why: string; team: string } | undefined {
     for (const id of voters) {
       const s = this.host.shipOf(id);
       const seen = s && this.known.get(s.id);
       if (!s || !seen) continue;
       for (const [tid] of w.books.get(s.id)?.entries() ?? []) {
         const t = w.ships.find((x) => x.id === tid);
-        if (!seen.has(tid) && t?.team !== s.team) return 'Neuer Kontakt';
+        if (!seen.has(tid) && t?.team !== s.team) return { why: 'Neuer Kontakt', team: s.team };
       }
     }
     return undefined;

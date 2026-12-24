@@ -31,6 +31,8 @@ export const ABANDON_MS = 15 * 60_000;
 
 /** When the server is full, an abandoned match against the AI (or a lesson) makes room after this long. */
 const FULL_ABANDON_MS = 60_000;
+/** A finished match stays this long for those still reading the debrief, then its place is free. */
+const ENDED_KEEP_MS = 30 * 60_000;
 /** One public address may hold this share of all matches once half of them are taken. */
 const IP_SHARE = 1 / 3;
 
@@ -128,7 +130,7 @@ export class Lobby {
   adopt(m: Match): void {
     this.hook(m);
     this.matches.set(m.id, m);
-    for (const s of m.slots) if (!s.bot) this.playerMatch.set(s.playerId, m.id);
+    for (const s of m.slots) if (!s.bot && !m.left.has(s.playerId)) this.playerMatch.set(s.playerId, m.id);
   }
 
   allMatches(): Match[] {
@@ -155,9 +157,9 @@ export class Lobby {
     this.dropouts?.left(m, playerId);
     m.leave(playerId);
     this.playerMatch.delete(playerId);
-    // Dropped when empty, finished, or when no human player still belongs to it (all left on purpose)
+    // Dropped when empty, finished and read by everyone, or when no human player still belongs to it (all left on purpose)
     const anyoneLeft = [...this.playerMatch.values()].includes(m.id);
-    if (m.slots.length === 0 || m.state === 'ended' || (m.connected === 0 && (m.state !== 'running' || !anyoneLeft))) this.drop(m);
+    if (m.slots.length === 0 || (m.connected === 0 && (m.state !== 'running' || !anyoneLeft))) this.drop(m);
     this.broadcastList();
   }
 
@@ -251,6 +253,7 @@ export class Lobby {
     m.stop();
     this.matches.delete(m.id);
     for (const [pid, mid] of this.playerMatch) if (mid === m.id) this.playerMatch.delete(pid);
+    for (const [pid, mid] of this.watching) if (mid === m.id) this.watching.delete(pid);
     this.dropouts?.dropped(m);
     this.onDrop?.(m);
   }
@@ -259,7 +262,7 @@ export class Lobby {
   prune(now = Date.now()): void {
     this.dropouts?.tick(now);
     for (const m of [...this.matches.values()]) {
-      if (m.connected > 0) continue;
+      if (m.connected > 0 && !(m.endedAt !== undefined && now - m.endedAt > ENDED_KEEP_MS)) continue;
       if (m.state !== 'running' || now - m.emptySince > ABANDON_MS) this.drop(m);
     }
   }
@@ -339,9 +342,13 @@ export class Lobby {
         return;
       }
       case 'campaign_start': {
-        const plan = this.onCampaignStart?.(conn) ?? 'Die Kampagne gibt es nur mit Konto';
+        const plannable = () => this.onCampaignStart?.(conn) ?? 'Die Kampagne gibt es nur mit Konto';
+        let plan = plannable();
         if (typeof plan === 'string') return void err(plan);
+        // Leaving a running campaign mission counts as aborted: plan from the run as it stands after that
         this.leaveCurrent(conn.playerId);
+        plan = plannable();
+        if (typeof plan === 'string') return void err(plan);
         const m = this.create(plan.name, undefined, conn.ip);
         if (typeof m === 'string') return void err(m);
         Object.assign(m.settings, plan.settings);

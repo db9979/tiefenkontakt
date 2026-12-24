@@ -1,4 +1,4 @@
-import { KN, type FriendlyView, type PlayerSlot, type SavedWorld, type ServerMsg, type Ship, type World } from '@tk/shared';
+import { KN, type Briefing, type FriendlyView, type PlayerSlot, type SavedWorld, type ServerMsg, type Ship, type World } from '@tk/shared';
 import type { SavedClasses } from './classes.js';
 import type { SavedCrew, BotState } from './bots/index.js';
 import type { Recorder, RecorderState } from './recorder.js';
@@ -34,6 +34,10 @@ export interface SavedMatch {
   bots: SavedCrew | BotState[];
   recorder?: RecorderState;
   classes: SavedClasses;
+  /** Mission briefing per ship, written once at the start. */
+  briefings?: [string, Briefing][];
+  /** Players who left on purpose: a restart doesn't bring them back. */
+  left?: string[];
   extras: [string, Omit<PlayerExtras, 'reports'> & { reports: [string, FriendlyView][] }][];
 }
 
@@ -52,6 +56,9 @@ export function spectateView(recorder: Recorder, w: World, slots: PlayerSlot[], 
     frames: full.frames.filter((f) => f[0] <= cutoff),
     torpedoes: full.torpedoes.filter((f) => f[0] <= cutoff),
     events: full.events.filter((e) => e.t <= cutoff && e.kind !== 'shot'),
+    photos: full.photos?.filter((p) => p.t <= cutoff),
+    // How an order ended is known only at its end: the running match shows none
+    orders: undefined,
   };
 }
 

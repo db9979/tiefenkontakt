@@ -26,6 +26,8 @@ export class Ratings {
 
   /** Apply a finished match. Returns the change per account player id. */
   update(d: Debrief): Record<string, number> {
+    // Nobody on the other side (AI filling switched off): nothing to compare, no points
+    if (!['west', 'east'].every((t) => d.stats.some((s) => s.team === t))) return {};
     const teamAvg = (team: string) => {
       const ps = d.stats.filter((s) => s.team === team);
       return ps.length ? ps.reduce((a, s) => a + this.get(userIdOf(s.playerId)), 0) / ps.length : START_RATING;

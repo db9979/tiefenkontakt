@@ -32,6 +32,23 @@ Abschnitt dieser Datei und das Docker-Image `ghcr.io/db9979/tiefenkontakt:X.Y.Z`
 - Neue Einstellungen `HOST_BIND` und `TRUST_PROXY`; `MAX_MATCHES`, `MAX_LOAD` und `ADMIN_MAIL…` wirken jetzt auch in Docker.
 - Das Deploy-Skript kehrt zur vorherigen Version zurück, wenn die neue nicht startet; unlesbare Spielstände bleiben erhalten.
 
+### Fairness
+- Die Kennzahl des Meeresbodens verriet die Startlage der Partie, und damit auch die des Gegners. Beide sind jetzt getrennt.
+- Wer zu einer Partie gehört, kann ihr nicht mehr zuschauen. Fotos und Befehle erscheinen Zuschauern nicht mehr vorab;
+  am Ende sehen sie das vollständige Bild.
+- Die Einsatzbesprechung steht ab dem Start fest. Neu verbinden brachte vorher neue Angaben über den Gegner.
+- Der Zeitraffer nennt Gründe nur noch der eigenen Seite und verrät nicht mehr, dass der Gegner Kontakt hat.
+- Nach Augenmaß gesehene Flugzeuge kommen nur noch geschätzt an, ohne Hinweis auf ihr Mutterschiff; bei fremden
+  Flugabwehrraketen ist der Startpunkt nicht mehr ablesbar.
+- Das Tiefensonar nutzt nur die selbst gemessene Sprungschicht (sonst 150 m). Der Gegner sieht nicht mehr, wer nach einem
+  Untergang bei wem an Bord ging.
+
+### Partien
+- Wer eine Partie bewusst verlässt, stimmt beim Zeitraffer nicht mehr mit und wird nach einem Neustart nicht zurückgeholt.
+- Eine beendete Partie bleibt für die Auswertung bestehen, bis alle fertig sind (höchstens 30 Minuten).
+- Wechselt ein Kommandant die Seite, bekommt seine Besatzung eigene Schiffe. Volle Teams bleiben voll.
+- Siege ohne Gegner zählen nicht mehr für die Wertung. Eine neu gestartete Kampagnenmission umgeht den Abbruch nicht mehr.
+
 ### Behoben
 - 3D-Küste wurde mit jedem Lagebild neu gebaut (bis zu 70 % Rechenzeit in Sehrohr und Brücke): jetzt volle
   Bildrate in allen Grafikstufen.

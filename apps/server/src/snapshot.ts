@@ -52,11 +52,12 @@ import {
 import { huntFor } from './bots/escort-team.js';
 import { glowTracksFor } from './glow-tracks.js';
 import { escortCommandFor } from './escort-command.js';
+import { foggedAirDef, foggedPlanes } from './air-fog.js';
 import { correlate, linkedFriendly, logPositions, ownAt, pictureOf, reportedTrack, type Picture } from './datalink.js';
 import { markKey, shownMark, type ClassMark } from './classes.js';
 
 export interface PlayerExtras {
-  /** Briefing already delivered on this connection. */
+  /** Briefing already delivered on this connection (the text itself is fixed at the start, match.ts). */
   briefed?: boolean;
   alerts: AlertView[];
   radio: RadioMsg[];
@@ -300,11 +301,11 @@ export function buildSnapshot(
     };
   }
   return {
-    planes: shifted ? planesFor(w, own).map((p) => (p.x !== undefined && p.y !== undefined ? { ...p, x: Math.round(p.x + dr.x), y: Math.round(p.y + dr.y) } : p)) : planesFor(w, own),
+    planes: foggedPlanes(w, own, planesFor(w, own)).map((p) => (shifted && p.x !== undefined && p.y !== undefined ? { ...p, x: Math.round(p.x + dr.x), y: Math.round(p.y + dr.y) } : p)),
     orders: ordersFor(w, own),
     hunt: huntFor(w, own),
     command: escortCommandFor(w, own),
-    airdef: airDefFor(w, own),
+    airdef: foggedAirDef(w, own, airDefFor(w, own)),
     ssm: ssmFor(w, own),
     mines: shifted ? minesFor(w, own).map((m) => ({ ...m, x: Math.round(m.x + dr.x), y: Math.round(m.y + dr.y) })) : minesFor(w, own),
     air,

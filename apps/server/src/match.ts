@@ -9,6 +9,7 @@ import {
   transmit,
   type AlertView,
   type ClassChoice,
+  type Briefing,
   type Debrief,
   type MatchSetup,
   restoreWorld,
@@ -35,6 +36,7 @@ import { computeScore, evaluate, type MatchResult } from './rules.js';
 import { DEFAULT_SETTINGS, allowedClasses, buildScenario, fixSeaTime, isMixedClass, simTimeLimit, type PlayableClass, type ScenarioSettings } from './scenario.js';
 import { resolveLobby } from './variation.js';
 import { buildBriefing } from './briefing.js';
+import { randomInt } from 'node:crypto';
 import { metrics } from './metrics.js';
 import { log } from './log.js';
 import { radioToTeam, spectateView, type Conn, type SavedMatch } from './match-io.js';
@@ -98,9 +100,13 @@ export class Match {
   /** Classification decisions per classification group, keyed by track (owner and label, classes.ts). */
   private classes = new Map<string, ClassMarks>();
   private tickCount = 0;
+  /** Players who left the running match on purpose: no vote, no way back in after a restart. */
+  readonly left = new Set<string>();
+  /** Briefing per ship as it was at the start: a reconnect must not bring news about the enemy. */
+  private briefings?: Map<string, Briefing>;
   /** "Zeitraffer bis Ereignis" (not in the sandbox: it has its own time controls). */
   readonly ff = new FastForward({
-    voters: () => this.settings.sandbox ? [] : this.slots.filter((s) => !s.bot && this.shipOf(s.playerId)?.alive).map((s) => s.playerId),
+    voters: () => this.settings.sandbox ? [] : this.slots.filter((s) => !s.bot && !this.left.has(s.playerId) && this.shipOf(s.playerId)?.alive).map((s) => s.playerId),
     shipOf: (id: string) => this.shipOf(id),
     world: () => this.world,
   });
@@ -139,6 +145,7 @@ export class Match {
       world: saveWorld(this.world), eventCursor: this.eventCursor, tickCount: this.tickCount, bots: this.bots.toJSON(),
       recorder: this.recorder.s,
       classes: saveClasses(this.classes),
+      briefings: this.briefings && [...this.briefings], left: [...this.left],
       extras: [...this.extras].map(([k, x]) => [k, { ...x, reports: [...x.reports] }]),
     };
   }
@@ -156,13 +163,15 @@ export class Match {
     const w = m.world;
     m.classes = restoreClasses(d.classes, w, (id) => { const s = w.ships.find((x) => x.id === id); return s && classGroupKey(s); }, d.recorder?.ident);
     m.extras = new Map(d.extras.map(([k, x]) => [k, { ...x, reports: new Map(x.reports) }]));
+    if (d.briefings) m.briefings = new Map(d.briefings);
+    for (const id of d.left ?? []) m.left.add(id);
     m.state = 'running';
     m.emptySince = Date.now();
     m.timer = setInterval(() => m.runTick(), SIM_DT * 1000);
     return m;
   }
 
-  constructor(id: string, name: string, private seed = Date.now() & 0xffff) {
+  constructor(id: string, name: string, private seed = randomInt(0x100000000)) {
     this.id = id;
     this.name = name;
   }
@@ -186,12 +195,15 @@ export class Match {
   abort(msg: string): void {
     this.state = 'ended';
     this.stop();
-    for (const c of this.conns.values()) c.send({ t: 'removed', msg });
+    for (const c of [...this.conns.values(), ...this.spectators.values()]) c.send({ t: 'removed', msg });
     this.conns.clear();
+    this.spectators.clear();
   }
 
   /** Date.now() when the last player disconnected (paused since then). */
   emptySince = Date.now();
+  /** Date.now() when the match ended (the lobby keeps it a while for the debrief). */
+  endedAt?: number;
   /** Address of the player who opened it (per-address limit, lobby.ts). */
   createdFrom?: string;
 
@@ -211,7 +223,7 @@ export class Match {
       x.radioSent = undefined;
       x.briefed = undefined;
     }
-    conn.send({ t: 'match', match: this.lobby() });
+    conn.send({ t: 'match', match: this.lobby(conn.playerId) });
     if (this.finished) {
       conn.send({ t: 'end', ...this.finished.result });
       conn.send({ t: 'debrief', d: this.finished.debrief });
@@ -234,9 +246,17 @@ export class Match {
     return { id: this.id, name: this.name, state: this.state, players: this.slots.length, maxPlayers: MAX_PER_TEAM * 2 };
   }
 
-  lobby(): MatchLobby {
+  /** The match as one player sees it: the other side's crew changes at sea are not shown. */
+  lobby(viewerId?: string): MatchLobby {
     const { asSet: _asSet, ...settings } = this.settings;
-    return { ...this.summary(), slots: this.slots.map((s) => ({ ...s })), settings: { ...settings, lage: this.fixedSeed ? this.seed : undefined }, chat: [...this.chat] };
+    const side = this.slots.find((s) => s.playerId === viewerId)?.team;
+    const slots = this.slots.map((s): PlayerSlot => {
+      if (this.state !== 'running' || s.team === side) return { ...s };
+      const { station: _st, transferred, ...rest } = s;
+      // Went aboard a mate after sinking: still listed with the own ship
+      return transferred ? { ...rest, crewOf: undefined, cls: (this.world && shipById(this.world, `p_${s.playerId}`)?.cls as PlayableClass) || s.cls } : rest;
+    });
+    return { ...this.summary(), slots, settings: { ...settings, lage: this.fixedSeed ? this.seed : undefined }, chat: [...this.chat] };
   }
 
   private chat: { from: string; text: string; at: number }[] = [];
@@ -253,7 +273,9 @@ export class Match {
   join(conn: Conn, team: Side): string | undefined {
     if (this.state !== 'lobby') return 'Partie läuft bereits';
     const existing = this.slots.find((s) => s.playerId === conn.playerId);
-    if (!existing && this.slots.filter((s) => s.team === team).length >= MAX_PER_TEAM) return 'Team ist voll';
+    if (existing?.team !== team && this.slots.filter((s) => s.team === team).length >= MAX_PER_TEAM) return 'Team ist voll';
+    // A captain changing sides leaves the crew behind: each of them gets an own ship
+    if (existing) for (const s of this.slots) if (s.crewOf === conn.playerId) Object.assign(s, { crewOf: undefined, ready: false });
     const cls: PlayableClass = allowedClasses(this.settings.mission, team)[0]!;
     if (existing) Object.assign(existing, { team, cls, ready: false, crewOf: undefined });
     else this.slots.push({ playerId: conn.playerId, callsign: conn.callsign, team, cls, ready: false, rank: conn.rank, rating: conn.rating });
@@ -267,9 +289,12 @@ export class Match {
     if (this.state === 'lobby') {
       this.slots = this.slots.filter((s) => s.playerId !== playerId);
       for (const s of this.slots) if (s.crewOf === playerId) s.crewOf = undefined;
-    }
+    } else this.left.add(playerId);
     this.broadcastLobby();
-    if (this.conns.size === 0) this.stop();
+    if (this.conns.size === 0) {
+      this.stop();
+      this.emptySince = Date.now();
+    }
   }
 
   /** Rematch: the same seed and lobby choices as a finished match. Changing settings unfixes the seed. */
@@ -316,6 +341,8 @@ export class Match {
   addSpectator(conn: Conn): string | undefined {
     if (this.state !== 'running' || !this.world) return 'Zuschauen geht nur bei laufenden Partien';
     if (this.settings.lesson) return 'Ausbildungen sind privat';
+    // The delayed picture shows both sides: not for anyone who plays or played in it
+    if (this.slots.some((s) => s.playerId === conn.playerId)) return 'Du gehörst zu dieser Partie: Zuschauen geht erst nach dem Ende';
     this.spectators.set(conn.playerId, conn);
     conn.send({ t: 'spectate', delayS: SPECTATE_DELAY, d: spectateView(this.recorder, this.world, this.slots, SPECTATE_DELAY) });
     return undefined;
@@ -537,6 +564,10 @@ export class Match {
         c.send({ t: 'end', ...result });
         c.send({ t: 'debrief', d: this.finished.debrief });
       }
+      // Spectators get the whole picture now that it is over
+      for (const c of this.spectators.values()) c.send({ t: 'spectate', delayS: 0, d: { ...this.finished.debrief, reason: `Beendet: ${result.reason}`, setup: undefined } });
+      this.spectators.clear();
+      this.endedAt = Date.now();
       this.onFinish?.(this.finished.debrief);
       this.onChange?.();
     }
@@ -544,6 +575,13 @@ export class Match {
 
   /** Each connected player's view of the world (10 Hz; clients extrapolate in between). */
   private sendSnapshots(w: World, limit: number): void {
+    if (!this.briefings && !this.settings.lesson) {
+      this.briefings = new Map();
+      for (const s of this.slots) {
+        const ship = s.bot ? undefined : this.shipOf(s.playerId);
+        if (ship && !this.briefings.has(ship.id)) this.briefings.set(ship.id, buildBriefing(w, ship, this.settings, briefingRng(this.seed, ship.id)));
+      }
+    }
     const score = { ...computeScore(w), timeLeftS: Math.max(0, limit - w.time) };
     for (const s of this.slots) {
       const ship = this.shipOf(s.playerId);
@@ -559,7 +597,7 @@ export class Match {
       if (!this.settings.sandbox) snap.ff = this.ff.view(s.playerId);
       if (!ship.alive) snap.boardable = boardable(this.slots, s, (id) => this.shipOf(id));
       if (!x.briefed && !this.settings.lesson) {
-        snap.briefing = buildBriefing(w, ship, this.settings, briefingRng(this.seed, ship.id));
+        snap.briefing = this.briefings?.get(ship.id);
         x.briefed = true;
       }
       snap.stations = this.aboard(ship.id).filter((a) => a.station !== undefined).map((a) => ({ callsign: a.callsign, station: a.station! }));
@@ -568,8 +606,7 @@ export class Match {
   }
 
   private broadcastLobby(): void {
-    const m = this.lobby();
-    for (const c of this.conns.values()) c.send({ t: 'match', match: m });
+    for (const c of this.conns.values()) c.send({ t: 'match', match: this.lobby(c.playerId) });
     this.onChange?.();
   }
 }

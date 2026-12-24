@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync, unlinkSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, unlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { log } from './log.js';
@@ -69,7 +69,11 @@ export class Backups {
     const target = resolve(dir, name);
     if (existsSync(target)) return { ok: true, file: name };
     // The path is built by us from digits only; quotes are doubled for SQL anyway
-    this.db.exec(`VACUUM INTO '${target.replaceAll("'", "''")}'`);
+    // First under another name: a crash or a full disk must not leave half a copy that counts as a backup
+    const part = `${target}.part`;
+    rmSync(part, { force: true });
+    this.db.exec(`VACUUM INTO '${part.replaceAll("'", "''")}'`);
+    renameSync(part, target);
     for (const old of this.list().slice(this.keep)) unlinkSync(join(dir, old.file));
     let mirrorError: string | undefined;
     if (this.mirror) {

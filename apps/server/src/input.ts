@@ -243,8 +243,8 @@ export function applyCommand(w: World, s: Ship, m: GameCommand): string | undefi
         const vds = spec.vds;
         if (!vds) return 'Kein Tiefensonar (VDS) an Bord';
         if (m.on && s.speed / KN > vds.maxSpeedKn) return `Erst unter ${vds.maxSpeedKn} kn`;
-        // Lower the body below the layer (40 m under it), or to 150 m without a layer
-        const layer = s.btLayer ?? w.env.layerDepth;
+        // Lower the body below the measured layer (40 m under it), or to 150 m: without a measurement nobody aboard knows it
+        const layer = s.btLayer;
         s.vdsOrder = m.on ? Math.min(vds.maxDepth, layer !== undefined ? layer + 40 : 150) : 0;
       } else if (m.what === 'mineavoid') {
         if (!isEscort(s.cls)) return 'Nur Geleitschiffe haben ein Minenmeidesonar';
