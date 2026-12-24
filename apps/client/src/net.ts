@@ -9,7 +9,7 @@ export const CONNECT_MS = 8000;
 /** Told to leave, but the server has not confirmed (its match list): say it again after this long. */
 const LEAVE_AGAIN_MS = 2000;
 /** Housekeeping the player never gave as an order: losing it offline needs no notice. */
-const QUIET = new Set<ClientMsg['t']>(['leave', 'station', 'scope', 'realism', 'voice', 'lesson_step', 'lesson_done']);
+const QUIET = new Set<ClientMsg['t']>(['leave', 'station', 'scope', 'realism', 'plot', 'voice', 'lesson_step', 'lesson_done']);
 /** Messages of a match: ignored between leaving it and the server's confirmation. */
 const OF_MATCH = new Set<ServerMsg['t']>(['match', 'snap', 'end', 'debrief', 'spectate']);
 export type LinkState = 'connecting' | 'online' | 'reconnecting' | 'replaced' | 'banned';

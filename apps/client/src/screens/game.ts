@@ -45,6 +45,7 @@ import { mountRefusal } from '../widgets/refusal.js';
 import { openDialog } from '../widgets/dialog.js';
 import { ordersPanel } from '../widgets/orders-panel.js';
 import { applyDisplayPrefs, settingsMenu } from '../widgets/settings-menu.js';
+import { sharePlot } from '../widgets/plot-book.js';
 import { resetPhotoCounter } from '../widgets/photo.js';
 import { STATION_SHORT, STATION_TITLE, stationIds } from '../stations/titles.js';
 
@@ -541,6 +542,7 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
       const first = !store.snap;
       const hpBefore = store.snap?.own.hp;
       store.ingest(m.s);
+      isolate('common plot', sharePlot);
       if (first) build();
       if (hpBefore !== undefined && m.s.own.hp < hpBefore - 0.5) {
         document.body.classList.remove('hit');

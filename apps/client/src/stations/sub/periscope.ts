@@ -1,6 +1,7 @@
 import { angleDiff, PERISCOPE_DEPTH, RECOG, type ClassId, type ScopeMag, type WreckView } from '@tk/shared';
 import { scopeRange, stadimeterOf } from '../../widgets/scope-targets.js';
 import { periscopeLookAt, rangeMarkAge, takeStadimeter } from '../../widgets/range-mark.js';
+import { shareRange } from '../../widgets/plot-book.js';
 import type { RangeMark } from '../../store.js';
 import { BearingRangeFilter, easeAngle, ownNow, simNow } from '../../widgets/smooth.js';
 import { planeTargets } from '../../widgets/air-targets.js';
@@ -171,7 +172,8 @@ export function periscopeStation(): Station {
     // The officer calls the stadimeter range to the plot (deliberately, never automatic)
     if ((e.target as HTMLElement).closest('[data-stadi]')) {
       const sel = store.selectedContact();
-      if (sel?.sensors.includes('periscope') && store.snap) takeStadimeter(sel, store.snap.time);
+      const mark = sel?.sensors.includes('periscope') && store.snap ? takeStadimeter(sel, store.snap.time) : undefined;
+      if (sel && mark) shareRange(sel, mark);
     }
   });
   el.querySelector<HTMLButtonElement>('#foto')!.onclick = () => (photoReq = true);
@@ -318,9 +320,10 @@ export function periscopeStation(): Station {
         `<div class="row"><span class="dim">ZIELPEILUNG</span><span>${target ? tdeg1(target.bearing) + '°' : '—'}</span></div>
         <div class="row"><span class="dim">MASTHÖHE (ANNAHME)</span><span>${target?.assignedCls ? RECOG[target.assignedCls].mast + ' M' : '—'}</span></div>
         <div class="row"><span class="dim">ENTFERNUNG (STADIMETER)</span><span>${rangeRow}</span></div>`,
-        // Profi: the reading goes to the plot only when called (Einsteiger has the measured range).
+        // Profi: the reading goes to the plot only when called (Einsteiger has the measured range, but
+        // a crewmate playing Profi does not: with someone else aboard he can call it out too).
         // The button stays the same node (a button replaced mid-tap loses the tap on iOS)
-        (part) => stadiPart(part, !easy && !!target, ms.raised && !!target && periscopeLookAt(target, s.time) !== undefined ? stad : undefined, target ? store.rangeMarks.get(target.label) : undefined, s.time),
+        (part) => stadiPart(part, (!easy || s.crew.length > 1) && !!target, ms.raised && !!target && periscopeLookAt(target, s.time) !== undefined ? stad : undefined, target ? store.rangeMarks.get(target.label) : undefined, s.time),
         air ? `<div class="row peri-air"><span class="dim">LUFT</span><span class="red blink">${air.text}</span></div>`
         : `<div class="row"><span class="dim">LUFT</span><span class="${skyNow.tone === 'alarm' ? 'red blink' : skyNow.tone === 'clear' ? '' : 'dim'}">${SKY_SHORT[skyNow.text] ?? skyNow.text}</span></div>`,
         air ? '<div class="row peri-air"><span class="red">FLIEGERALARM</span><button data-crash class="warn" title="Alarmtauchen: Mast und Schnorchel ein, tief und schnell weg">ALARMTAUCHEN</button></div>' : '',
