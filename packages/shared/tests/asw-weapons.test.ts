@@ -71,6 +71,19 @@ describe('lightweight search depth from the measured layer (C10)', () => {
   });
 });
 
+describe('lightweights hunt boats only', () => {
+  it.each(['tanker', 'container', 'ffk'] as const)('a lightweight dropped beside a %s leaves her alone', (cls) => {
+    const { w } = frigate();
+    const n = createShip({ id: 'n', cls, name: 'N', pos: { x: 0, y: 8000 }, heading: 0, speedKn: 8 });
+    w.ships.push(n);
+    const hp = n.hp;
+    for (let i = 0; i < 5; i++) dropLightweight(w, 'f1', { x: 150 + 80 * i, y: 8100 });
+    for (let i = 0; i < 4000; i++) stepWorld(w);
+    expect(n.hp).toBe(hp);
+    expect(w.weapons!.torpedoes).toHaveLength(0);
+  });
+});
+
 describe('frigate tubes and mortar (C10)', () => {
   it('six tubes ready, a reload takes 15 minutes', () => {
     for (const cls of ['ffg', 'ffv', 'ffk'] as const) {

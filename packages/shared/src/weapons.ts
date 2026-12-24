@@ -117,7 +117,10 @@ const DC_LETHAL = 20;
 const DC_DAMAGE_R = 60;
 /** Lightweight search: one circle (8°/s) at each of the two depths in turn. */
 const LIGHT_CIRCLE_S = 45;
-/** ASW lightweights ignore anything shallower (surface ships, towed decoys): no attacks on the own escort. */
+/**
+ * ASW lightweights ignore anything shallower (towed decoys, a surfaced boat) and every surface
+ * ship by class: a deep draught (tanker 20 m) is no boat. No attacks on the own escort or convoy.
+ */
 const LIGHT_CEILING = 10;
 /** Torpedoes keep this clearance above the seabed. */
 const BOTTOM_CLEARANCE = 10;
@@ -438,6 +441,7 @@ function seek(w: World, t: Torpedo): Candidate | undefined {
     if (!s.alive) continue;
     // Anti-circular-run: a torpedo never homes on the boat that fired it
     if (s.id === t.ownerId) continue;
+    if (t.kind === 'light' && !CLASSES[s.cls].submarine) continue;
     consider(s.id, s.pos, velocityOf(s), s.depth, sourceLevelToward(s, t.pos), targetStrengthToward(s, t.pos), 1, false);
   }
   for (const d of st.decoys) {
