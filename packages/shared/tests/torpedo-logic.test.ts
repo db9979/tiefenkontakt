@@ -179,3 +179,26 @@ describe('seeker and guidance', () => {
     expect(warnAt(-9000)).toBeLessThanOrEqual(1000);
   });
 });
+
+describe('hearing a torpedo coming', () => {
+  /** Distance at which the target's crew raises the alarm against a torpedo run at a speed. */
+  const warnAt = (speedKn: number) => {
+    const sub = createShip({ id: 'u1', cls: 'ssk', name: 'U1', pos: { x: 0, y: 0 }, heading: 0, speedKn: 3, depth: 60 });
+    const shooter = createShip({ id: 's', cls: 'ssn', name: 'S', pos: { x: 0, y: 9000 }, heading: 0, speedKn: 3, depth: 60 });
+    const w = createWorld([sub, shooter], 1);
+    installWeapons(w);
+    fireTorpedo(w, shooter, { heading: 180, enableAfter: 20_000, searchDepth: 60, speedKn });
+    for (let i = 0; i < 9000; i++) {
+      stepWorld(w);
+      const tp = w.weapons!.torpedoes[0];
+      if (tp && w.events.some((e) => e.kind === 'torpedo_alert' && e.shipId === 'u1')) return distance(tp.pos, sub.pos);
+    }
+    return 0;
+  };
+
+  it('a slow run warns later than a fast one', () => {
+    expect(warnAt(40)).toBeGreaterThan(7500);
+    expect(warnAt(25)).toBeLessThan(4200);
+    expect(warnAt(25)).toBeGreaterThan(2000);
+  });
+});

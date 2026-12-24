@@ -89,7 +89,13 @@ const SPEC: Record<TorpedoKind, { speedKn: number; maxRun: number; damage: numbe
 };
 const SEEKER_HALF_ANGLE = 45;
 const HIT_RADIUS = 35;
-const ALERT_RANGE = 8_000;
+/**
+ * Range (m) within which a crew recognises the noise as a torpedo and raises the alarm: 8 km at 40 kn
+ * and faster, 5,2 km at 30, 4 km at 25. A slow run is not only quieter, it also warns later.
+ */
+export function torpedoAlertRange(speedKn: number): number {
+  return 8000 * Math.min(1, (speedKn / 40) ** 1.5);
+}
 const ROCKET_MAX_RANGE = 18_000;
 /** Inside this the rocket's trajectory can't bring the torpedo down (and it would land on the own wake). */
 const ROCKET_MIN_RANGE = 1800;
@@ -633,7 +639,7 @@ function stepTorpedo(w: World, t: Torpedo, dt: number): boolean {
   for (const s of w.ships) {
     if (!s.alive || t.alerted.includes(s.id) || s.cls === 'merchant') continue;
     const r = distance(s.pos, t.pos);
-    if (r < ALERT_RANGE && (r < ALERT_CLOSE || hearsTorpedo(w, s, t, r) || seesTorpedoTrack(s, r, w.env))) {
+    if (r < torpedoAlertRange(t.speedKn) && (r < ALERT_CLOSE || hearsTorpedo(w, s, t, r) || seesTorpedoTrack(s, r, w.env))) {
       t.alerted.push(s.id);
       w.events.push({ kind: 'torpedo_alert', time: w.time, shipId: s.id, bearing: bearing(s.pos, t.pos) });
     }

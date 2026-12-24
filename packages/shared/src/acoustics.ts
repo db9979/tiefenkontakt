@@ -166,9 +166,9 @@ export function targetStrengthToward(s: Ship, from: Vec2): number {
   return ts + TS_ASPECT_DB * (2 * Math.abs(Math.sin((a * Math.PI) / 180)) - 1);
 }
 
-/** Radiated noise of a running torpedo (dB re 1 uPa @ 1 m). */
+/** Radiated noise of a running torpedo (dB re 1 uPa @ 1 m): it grows with about the sixth power of the speed, like any propeller's. */
 export function torpedoSourceLevel(speedKn: number): number {
-  return 150 + 20 * Math.log10(Math.max(speedKn, 1) / 40);
+  return 150 + 60 * Math.log10(Math.max(speedKn, 1) / 40);
 }
 
 /** Whether source and receiver are on opposite sides of the layer. */
@@ -428,10 +428,10 @@ export function pointEchoExcess(pinger: Ship, range: number, depth: number, ts: 
 }
 
 /** Signal excess for a target hearing someone else's ping (counter-detection, one-way). */
-export function pingInterceptExcess(pinger: Ship, listener: Ship, range: number, env: Environment): number {
+export function pingInterceptExcess(pinger: Ship, listener: Ship, range: number, env: Environment, bottom = 3000): number {
   const sl = CLASSES[pinger.cls].hull.activeSl;
   if (sl === undefined) return -Infinity;
-  const tl = transmissionLoss(range, sonarDepth(pinger), listener.depth, env, ALPHA_ACTIVE);
+  const tl = transmissionLoss(range, sonarDepth(pinger), listener.depth, env, ALPHA_ACTIVE, Math.min(bottom, 2000));
   const nl = dbSum(ambientNoise(env, listener.pos), hullSelfNoise(listener));
   return sl - tl - nl - DT_PASSIVE;
 }

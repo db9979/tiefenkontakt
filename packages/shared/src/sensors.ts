@@ -488,7 +488,7 @@ function ping(pinger: Ship, ctx: SensorContext, out: Detection[]): void {
       });
     }
     if (CLASSES[tgt.cls].hull.di > 0) {
-      const ie = pingInterceptExcess(pinger, tgt, range, ctx.env) - terrainLossDb(ctx.env.seabed, pinger.pos, sonarDepth(pinger), tgt.pos, tgt.depth);
+      const ie = pingInterceptExcess(pinger, tgt, range, ctx.env, bottom) - terrainLossDb(ctx.env.seabed, pinger.pos, sonarDepth(pinger), tgt.pos, tgt.depth);
       if (ie > 0) {
         out.push({
           observerId: tgt.id, targetId: pinger.id, sensor: 'intercept', time: ctx.time,
