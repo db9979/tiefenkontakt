@@ -144,7 +144,7 @@ for (let g = 0; g < games; g++) {
   const shots = (what: string) => game.world.events.filter((e) => e.kind === 'weapon' && e.what === what).length;
   console.log(
     `${setup.mission.padEnd(9)} ${r.winner.padEnd(4)} ${String(r.minutes).padStart(4)} min | Erstkontakt W ${first.west ?? '—'} O ${first.east ?? '—'} | Erster Schuss W ${fs.west ?? '—'} O ${fs.east ?? '—'} | Frachter ${r.merchantsSunk} (FK ${ssmSunk}) | U-Boote ${r.subsLost} | Eskorten ${r.escortsLost}` +
-      ` | Torpedos ${r.torpedoes} Raketen ${shots('rocket')} Bojen ${shots('buoy')} SSM ${shots('ssm')}/${game.world.events.filter((e) => e.kind === 'hit' && game.world.ships.find((x) => x.id === e.byId)?.cls === 'ffk' && !CLASSES[game.world.ships.find((x) => x.id === e.shipId)?.cls ?? 'ssn'].submarine).length} Funk ${game.world.events.filter((e) => e.kind === 'transmission').length}` +
+      ` | Torpedos ${r.torpedoes} Raketen ${shots('rocket')} Bojen ${shots('buoy')} SSM ${shots('ssm')}/${game.world.events.filter((e) => e.kind === 'hit' && game.world.ships.find((x) => x.id === e.byId)?.cls.match(/^(ffk|ssg)$/) && !CLASSES[game.world.ships.find((x) => x.id === e.shipId)?.cls ?? 'ssn'].submarine).length} Funk ${game.world.events.filter((e) => e.kind === 'transmission').length}` +
       ` | FK ${game.world.events.filter((e) => e.kind === 'airdef' && e.what === 'launch').length}/${game.world.events.filter((e) => e.kind === 'airdef' && e.what === 'kill').length} Minen ${game.world.env.mines?.mines.length ?? 0}/${game.world.events.filter((e) => e.kind === 'mine' && e.what === 'detonated').length}/F${mineHits} | Befehle W ${of('west')} O ${of('east')} | ${safetyLine(r.safety)} | ${r.reason} | ${Date.now() - t0} ms`,
   );
 }
