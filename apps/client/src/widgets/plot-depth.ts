@@ -56,7 +56,8 @@ interface Job extends Omit<Render, 'img' | 'labels'> {
   row: number;
 }
 
-function tint(d: number): [number, number, number] {
+/** Chart colour of a depth (m; negative = land). */
+export function tint(d: number): [number, number, number] {
   if (d < 0) {
     const e = -d;
     for (let i = 1; i < LAND.length; i++) {

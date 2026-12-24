@@ -53,23 +53,66 @@ export function nextMarkName(): string {
   return `M${n}`;
 }
 
+/** What the player did to the drawings, newest last: taken back with ↶ or Ctrl+Z. */
+type Step = { put: PlotShape[] } | { cut: PlotShape[] };
+const steps: Step[] = [];
+const STEPS_MAX = 50;
+/** The ship the steps belong to: aboard another one there is nothing to take back. */
+let stepsOf: object | undefined;
+function note(st: Step): void {
+  if (stepsOf !== store.book) [steps.length, stepsOf] = [0, store.book];
+  steps.push(st);
+  if (steps.length > STEPS_MAX) steps.shift();
+}
+export const canUndo = (): boolean => stepsOf === store.book && steps.length > 0;
+
+/** Take back the last step: a drawing just made goes, one rubbed out (or all of them) comes back. */
+export function undoShape(): boolean {
+  if (!canUndo()) return false;
+  const st = steps.pop()!;
+  if ('cut' in st) st.cut.forEach(put);
+  else {
+    const want = JSON.stringify(st.put[0]);
+    const mine = shapes().filter((s) => s.by === undefined && JSON.stringify(sorted(s.shape)) === JSON.stringify(sorted(JSON.parse(want) as PlotShape))).pop();
+    // Not confirmed by the server yet: a moment later it can go
+    if (!mine || mine.id === undefined) return steps.push(st), false;
+    rubOut(mine);
+  }
+  return true;
+}
+const sorted = (o: PlotShape) => Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1));
+
 export function addShape(d: PlotShape): void {
+  const shape = put(d);
+  if (shape) note({ put: [shape] });
+}
+
+function put(d: PlotShape): PlotShape | undefined {
   const shape: PlotShape = d.k === 'mark' ? { ...d, x: r0(d.x), y: r0(d.y) }
     : d.k === 'line' ? { ...d, x: r0(d.x), y: r0(d.y), x2: r0(d.x2), y2: r0(d.y2) }
     : { ...d, x: r0(d.x), y: r0(d.y), r: r0(d.r) };
-  if (!inChart(shape.x, shape.y, ...(shape.k === 'line' ? [shape.x2, shape.y2] : shape.k === 'circle' ? [shape.r] : []))) return;
+  if (!inChart(shape.x, shape.y, ...(shape.k === 'line' ? [shape.x2, shape.y2] : shape.k === 'circle' ? [shape.r] : []))) return undefined;
   store.book.pending.push({ shape, at: performance.now() });
   net.send({ t: 'plot', op: 'put', item: shape });
+  return shape;
 }
 
 export function eraseShape(s: BookShape): void {
   if (s.id === undefined) return; // still on its way: a moment later it can be erased
+  note({ cut: [s.shape] });
+  rubOut(s);
+}
+
+function rubOut(s: BookShape): void {
+  if (s.id === undefined) return;
   store.book.gone.add(s.id);
   net.send({ t: 'plot', op: 'del', id: s.id });
 }
 
 /** All own drawings. */
 export function clearShapes(): void {
+  const own = shapes().filter((s) => s.by === undefined).map((s) => s.shape);
+  if (own.length) note({ cut: own });
   for (const s of shapes()) if (s.id !== undefined && s.by === undefined) store.book.gone.add(s.id);
   store.book.pending = [];
   net.send({ t: 'plot', op: 'clear' });

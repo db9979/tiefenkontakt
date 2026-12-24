@@ -1,4 +1,5 @@
 import type { Tool } from './chart-marks.js';
+import { undoShape } from './plot-book.js';
 
 type LinesMode = 'alle' | 'auswahl' | 'aus';
 /** Bearing lines on the plot: all contacts, only the selected one (default), or none. */
@@ -14,6 +15,8 @@ export interface ToolHost {
   toggleTool(t: Tool): Tool | undefined;
   weather: boolean;
   setWeather(on: boolean): void;
+  overview: boolean;
+  setOverview(on: boolean): void;
 }
 
 /**
@@ -57,6 +60,24 @@ export function plotTools(canvas: HTMLCanvasElement, host: ToolHost): HTMLElemen
     };
     tools.appendChild(b);
   }
+  const undo = document.createElement('button');
+  undo.textContent = '↶';
+  undo.title = 'Letzte Zeichnung oder letztes Löschen rückgängig (Strg+Z)';
+  undo.onclick = () => undoShape();
+  tools.appendChild(undo);
+  // Overview chart on/off
+  const ov = document.createElement('button');
+  ov.textContent = '▣';
+  const showOv = () => {
+    ov.classList.toggle('on', host.overview);
+    ov.title = `Übersichtskarte: ${host.overview ? 'AN' : 'AUS'} · Klick schaltet um`;
+  };
+  ov.onclick = () => {
+    host.setOverview(!host.overview);
+    showOv();
+  };
+  showOv();
+  tools.appendChild(ov);
   // Weather overlay on/off (the host keeps it per chart kind)
   const wx = document.createElement('button');
   wx.textContent = '☁';

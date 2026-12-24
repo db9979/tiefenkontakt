@@ -1,5 +1,13 @@
 /** German → English: the restructured stations (4 submarine, 5 frigate), the shared contact list, tutorial steps and help rows. */
 export const EN_STATIONS: [string, string][] = [
+  // Second window, overview, columns, vibration
+  ['Zweites Fenster: eine Station oder die Karte auf einem anderen Bildschirm', 'Second window: a station or the chart on another screen'],
+  ['Lagekarte', 'Chart'], ['Zweites Fenster schließen', 'Close the second window'], ['Ins zweite Fenster', 'To the second window'],
+  ['Der Browser hat das zweite Fenster blockiert: Pop-ups für diese Seite erlauben', 'The browser blocked the second window: allow pop-ups for this page'],
+  ['Übersicht des Seegebiets: Klick oder Ziehen verschiebt den Kartenausschnitt', 'Overview of the sea area: click or drag moves the chart there'],
+  ['Letzte Zeichnung oder letztes Löschen rückgängig (Strg+Z)', 'Undo the last drawing or deletion (Ctrl+Z)'],
+  ['Übersichtskarte: AN · Klick schaltet um', 'Overview chart: ON · click toggles'], ['Übersichtskarte: AUS · Klick schaltet um', 'Overview chart: OFF · click toggles'],
+  ['Vibration (Handy, Gamepad)', 'Vibration (phone, gamepad)'], ['Spaltenbreite: ziehen · Doppelklick: Standard', 'Column width: drag · double click: standard'],
   // Exact entry, range finder, radar marker, time scales
   ['Befohlener Kurs', 'Ordered course'],
   ['Befohlener Kurs in Grad', 'Ordered course in degrees'],

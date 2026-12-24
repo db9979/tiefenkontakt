@@ -1,3 +1,4 @@
+import { onAnyPress } from '../../widgets/doc-of.js';
 import { CLASSES, dopplerLabel } from '@tk/shared';
 import { net } from '../../net.js';
 import { btnState } from '../../widgets/btn-state.js';
@@ -76,7 +77,7 @@ export function frigateSonarStation(): Station {
   const closePop = (e: PointerEvent) => {
     if (pop.open && !pop.contains(e.target as Node)) pop.open = false;
   };
-  document.addEventListener('pointerdown', closePop);
+  const offPress = onAnyPress(closePop);
   const hullCv = q<HTMLCanvasElement>('#hull');
   const towCv = q<HTMLCanvasElement>('#tow');
   const hullBox = fillBox(q('#hull-box'), 150);
@@ -204,7 +205,7 @@ export function frigateSonarStation(): Station {
       hullBox.dispose();
       towBox.dispose();
       range.dispose();
-      document.removeEventListener('pointerdown', closePop);
+      offPress();
     },
   };
   redraw = () => {

@@ -24,6 +24,7 @@ import { AFF_COL, drawFriendlies, drawNavError, selRing } from './plot-marks.js'
 import { linesMode, plotTools } from './plot-tools.js';
 import { clearShapes, drawBook, mateShapes } from './plot-book.js';
 import { BookPanel } from './plot-book-panel.js';
+import { MiniMap } from './minimap.js';
 
 export interface PlotOptions {
   bearingLines: boolean;
@@ -68,6 +69,9 @@ export class Plot {
   private bookPanel: BookPanel;
   /** Weather overlay shown (toolbar ☁). */
   weather = true;
+  /** Overview chart shown (toolbar ▣). */
+  overview = localStorage.getItem('tk_overview') !== '0';
+  private mini: MiniMap;
   readonly el: HTMLElement;
 
   constructor(private canvas: HTMLCanvasElement, private opts: PlotOptions) {
@@ -89,11 +93,21 @@ export class Plot {
         this.weather = on;
         localStorage.setItem(wxKey, on ? '1' : '0');
       },
+      get overview() { return plot.overview; },
+      setOverview: (on) => {
+        this.overview = on;
+        localStorage.setItem('tk_overview', on ? '1' : '0');
+      },
     });
     this.tools = tools;
     this.el.appendChild(tools);
     if (opts.route) this.route = new RoutePlot(this.el, canvas, (p) => this.toScreen(p));
     this.bookPanel = new BookPanel(this.el);
+    this.mini = new MiniMap((p) => {
+      const o = store.snap ? ownNow() : { x: 0, y: 0 };
+      this.pan = { x: p.x - o.x, y: p.y - o.y };
+    });
+    this.el.appendChild(this.mini.el);
     this.labels = new LabelLayer(canvas.getContext('2d')!);
 
     canvas.style.cursor = 'crosshair';
@@ -273,6 +287,10 @@ export class Plot {
     this.route?.compact(w < 560);
     if (!s) return;
     this.bookPanel.update(s);
+    // The overview needs room: not on a phone's chart
+    const over = this.overview && w >= 560 && height >= 300;
+    this.mini.el.hidden = !over;
+    if (over) this.mini.draw(s, { c: this.center(), scale: this.scale, w, h: height });
     const P = (p: Vec2) => this.toScreen(p);
     const c = this.center();
     const L = this.labels;

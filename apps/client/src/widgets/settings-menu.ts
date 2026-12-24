@@ -70,6 +70,7 @@ export function settingsMenu(opts: { onRealism(): void; onBriefing(): void; onKe
     { id: 'engine', label: 'Maschinengeräusch', ...flag('tk_engine', true) },
     { id: 'assist', label: 'Nächster-Schritt-Hilfe', ...flag('tk_assist', true) },
     { id: 'real', label: 'Einsteiger-Modus', get: () => store.realism === 'einsteiger', set: (on) => { store.setRealism(on ? 'einsteiger' : 'profi'); opts.onRealism(); } },
+    { id: 'haptic', label: 'Vibration (Handy, Gamepad)', ...flag('tk_haptic', true) },
     { id: 'crt', label: 'Röhren-Effekt', ...flag('tk_crt', true) },
     { id: 'scan', label: 'Rasterzeilen', ...flag('tk_scan', false) },
     { id: 'red', label: 'Rotlicht (Nacht)', ...flag('tk_red', false) },

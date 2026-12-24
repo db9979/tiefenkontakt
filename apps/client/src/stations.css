@@ -137,3 +137,32 @@ html[data-theme='light'] button.primary.st-busy[data-bst]::after { background: #
   .st.stack > .st-col > * { order: var(--stack, 50); }
   .st.stack .actionbar { position: static; }
 }
+
+/* Column widths set by the player (widgets/splitter.ts): the grip lies in the gap of the grid */
+.splitgrip { display: none; }
+@media (min-width: 1151px) {
+  .station > .st { position: relative; }
+  .st.split { grid-template-columns: minmax(0, var(--colL)) minmax(0, var(--colR)) !important; }
+  .st > .splitgrip { display: block; position: absolute; z-index: 5; grid-column: 2; grid-row: 1; left: calc(-1 * var(--sp3)); width: var(--sp3); top: 0; bottom: 0;
+    cursor: col-resize; touch-action: none; }
+  .splitgrip::after { content: ''; position: absolute; left: 3px; top: 50%; width: 2px; height: 34px; margin-top: -17px; border-radius: 1px; background: var(--line2); }
+  .splitgrip:hover::after, .splitgrip:focus-visible::after, .splitgrip.on::after { background: var(--g); height: 60%; margin-top: 0; top: 20%; }
+  .splitgrip:focus { outline: none; }
+}
+@media (min-width: 901px) {
+  .game { position: relative; }
+  .game.split { grid-template-columns: minmax(0, var(--colL)) minmax(0, var(--colR)); }
+  .game > .splitgrip { display: block; position: absolute; z-index: 5; grid-column: 2; grid-row: 2; left: -8px; width: 8px; top: 0; bottom: 0; cursor: col-resize; touch-action: none; }
+}
+
+/* Overview chart in the corner of the plot (widgets/minimap.ts) */
+.minimap { position: absolute; right: 44px; bottom: 6px; width: 132px; height: 132px; border: 1px solid var(--line2); border-radius: 3px; overflow: hidden; }
+.minimap[hidden] { display: none; }
+.minimap > canvas { display: block; width: 132px; height: 132px; cursor: pointer; touch-action: none; }
+:has(> .minimap:not([hidden])) > .plot-book { right: 182px; max-width: min(400px, calc(100% - 420px)); }
+
+/* Second window (widgets/second-window.ts): a station or the chart fills it */
+.second { height: 100vh; padding: 8px; display: grid; }
+.st.chartwin { grid-template-columns: minmax(0, 1fr); }
+.topbar .tabs > button.away::after { content: ' ⧉'; color: var(--amber); }
+@media (max-width: 900px), (hover: none) { #win2 { display: none; } }

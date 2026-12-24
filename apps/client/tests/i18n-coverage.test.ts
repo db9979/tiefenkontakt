@@ -24,8 +24,8 @@ const files = (dir: string, skip: RegExp): string[] => readdirSync(join(ROOT, di
 function untranslated(list: string[]): string[] {
   const out = new Set<string>();
   for (const f of list) for (const s of textsOf(f)) {
-    // Element ids, never shown
-    if (s.variants.every((v) => /^(fld|dlg)-/.test(v))) continue;
+    // Element ids, tag names, selectors and CSS, never shown
+    if (s.variants.every((v) => /^(fld|dlg)-|^--col|^[\d.]*fr$|^(CANVAS|TEXTAREA)$|^:scope |^style, link/.test(v))) continue;
     const left = s.variants.map((v) => ({ v, en: t(v) })).map((x) => ({ ...x, de: german(x.en) }));
     if (left.some((x) => !x.de.length)) continue;
     const best = left.sort((a, b) => a.de.length - b.de.length)[0]!;

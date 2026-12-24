@@ -1,4 +1,5 @@
 import { audio } from '../audio.js';
+import { activeDoc } from './doc-of.js';
 import { esc } from './format.js';
 
 export interface MenuItem {
@@ -24,12 +25,15 @@ export function closeMenu(): void {
 /** Context menu at page coordinates. Closes on any outside click or Escape. */
 export function openMenu(x: number, y: number, items: MenuItem[], title?: string): void {
   closeMenu();
+  // In the page the player is working in (the second window has its own)
+  const doc = activeDoc();
+  const win = doc.defaultView!;
   const el = document.createElement('div');
   el.className = 'ctxmenu';
   el.innerHTML = (title ? `<div class="dim" style="padding:4px 10px">${esc(title)}</div>` : '') +
     items.map((it, i) => `<button data-i="${i}" class="${it.danger ? 'fire' : ''}${it.info ? ' info' : ''}"${it.info ? ' disabled' : ''}>${esc(it.label)}</button>`).join('');
-  el.style.left = `${Math.min(x, window.innerWidth - 240)}px`;
-  el.style.top = `${Math.min(y, window.innerHeight - 40 - items.length * 30)}px`;
+  el.style.left = `${Math.min(x, win.innerWidth - 240)}px`;
+  el.style.top = `${Math.min(y, win.innerHeight - 40 - items.length * 30)}px`;
   const askedAt = new Map<HTMLButtonElement, number>();
   el.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
     b.onclick = (e) => {
@@ -43,7 +47,7 @@ export function openMenu(x: number, y: number, items: MenuItem[], title?: string
           b.textContent = it.confirm;
           b.classList.add('armed');
           // The question may be longer than the line it replaces: keep the menu on the screen
-          el.style.left = `${Math.max(4, Math.min(el.offsetLeft, window.innerWidth - el.offsetWidth - 4))}px`;
+          el.style.left = `${Math.max(4, Math.min(el.offsetLeft, win.innerWidth - el.offsetWidth - 4))}px`;
           return;
         }
         if (now - askedAt.get(b)! < CONFIRM_MIN_MS) return;
@@ -52,15 +56,15 @@ export function openMenu(x: number, y: number, items: MenuItem[], title?: string
       closeMenu();
     };
   });
-  document.body.appendChild(el);
+  doc.body.appendChild(el);
   open = el;
-  setTimeout(() => window.addEventListener('pointerdown', outside), 0);
+  setTimeout(() => win.addEventListener('pointerdown', outside), 0);
 }
 
 function outside(e: MouseEvent): void {
   if (open && !open.contains(e.target as Node)) {
     closeMenu();
-    window.removeEventListener('pointerdown', outside);
+    (e.currentTarget as Window | null)?.removeEventListener('pointerdown', outside);
   }
 }
 

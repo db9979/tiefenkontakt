@@ -62,7 +62,7 @@ it('aria-label is translated and watched like title and placeholder', () => {
   });
   let watched: MutationObserverInit | undefined;
   let changed: MutationCallback | undefined;
-  vi.stubGlobal('Node', class { static TEXT_NODE = 3; });
+  vi.stubGlobal('Node', class { static TEXT_NODE = 3; static ELEMENT_NODE = 1; });
   vi.stubGlobal('NodeFilter', { SHOW_TEXT: 4 });
   vi.stubGlobal('Element', class { static [Symbol.hasInstance] = (x: unknown) => x === button; });
   vi.stubGlobal('CanvasRenderingContext2D', class {});

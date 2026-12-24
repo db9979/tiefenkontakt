@@ -79,14 +79,19 @@ function labelOverlay(o: HTMLElement): void {
   o.setAttribute('aria-modal', 'true');
 }
 
+type Tags = { BUTTON: HTMLButtonElement; CANVAS: HTMLCanvasElement; INPUT: HTMLInputElement; SELECT: HTMLSelectElement; TEXTAREA: HTMLTextAreaElement };
+const isHtml = (el: Element): el is HTMLElement => el.namespaceURI === 'http://www.w3.org/1999/xhtml';
+const is = <K extends keyof Tags>(el: Element, tag: K): el is Tags[K] => el.tagName === tag;
+
 /** Label one element by what it is (no descendants). */
 function labelOne(el: Element): void {
-  if (!(el instanceof HTMLElement)) return;
-  if (el instanceof HTMLButtonElement) {
+  // By tag, not class: what the second window builds itself is of that window's classes
+  if (!isHtml(el)) return;
+  if (is(el, 'BUTTON')) {
     labelButton(el);
     if (el.parentElement?.matches('#tabs, #side-tabs')) labelTab(el);
-  } else if (el instanceof HTMLCanvasElement) labelCanvas(el);
-  else if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) labelField(el);
+  } else if (is(el, 'CANVAS')) labelCanvas(el);
+  else if (is(el, 'INPUT') || is(el, 'SELECT') || is(el, 'TEXTAREA')) labelField(el);
   if (el.matches('#tabs, #side-tabs')) el.setAttribute('role', 'tablist');
   if (el.matches(CLICKABLE)) labelClickable(el);
   if (el.matches('.overlay')) labelOverlay(el);
@@ -120,7 +125,12 @@ export function activate(el: HTMLElement): void {
 
 export function installA11y(): void {
   regions();
-  label(document.body);
+  watchA11y(document.body);
+}
+
+/** Label a page and what appears in it (the game's page, or the second window's). */
+export function watchA11y(body: HTMLElement, signal?: AbortSignal): void {
+  label(body);
   // Only the elements the mutation records name: added subtrees are labelled whole, an element
   // whose class changed only by itself (tabs switching "on", rows becoming clickable). The
   // game rebuilds panels ten times a second, so this runs at most four times a second.
@@ -139,21 +149,23 @@ export function installA11y(): void {
     added.clear();
     changed.clear();
   };
-  new MutationObserver((muts) => {
+  const mo = new MutationObserver((muts) => {
     for (const m of muts) {
       if (m.type === 'attributes') {
-        if (m.target instanceof Element) changed.add(m.target);
+        if (m.target.nodeType === 1) changed.add(m.target as Element);
       } else {
-        m.addedNodes.forEach((n) => n instanceof Element && added.add(n));
+        m.addedNodes.forEach((n) => n.nodeType === 1 && added.add(n as Element));
         // A text change inside a button may turn it into (or out of) an icon-only button
-        if (m.target instanceof HTMLButtonElement) changed.add(m.target);
+        if (m.target.nodeName === 'BUTTON') changed.add(m.target as Element);
       }
     }
     if (queued || (!added.size && !changed.size)) return;
     queued = true;
     setTimeout(flush, 250);
-  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-  document.addEventListener('keydown', (e) => {
+  });
+  mo.observe(body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  signal?.addEventListener('abort', () => mo.disconnect());
+  body.ownerDocument.addEventListener('keydown', (e) => {
     const t = e.target as HTMLElement;
     if ((e.key === 'Enter' || e.key === ' ') && t.matches?.(CLICKABLE) && !t.matches('button, a, input, select, textarea')) {
       e.preventDefault();

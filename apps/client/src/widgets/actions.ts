@@ -1,3 +1,4 @@
+import { onAnyPress } from './doc-of.js';
 import { CLASSES, HELO_RANGE, ROCKET_MAX_RANGE, ROCKET_MIN_RANGE, bearing, distance, launchBlock, type SeekerMode, type Snapshot, type Vec2 } from '@tk/shared';
 import { friendNear } from './fire-guard.js';
 import { net } from '../net.js';
@@ -127,7 +128,7 @@ export function mpaAction(p: Vec2): MenuItem[] {
 
 /** Page position of the last pointer press (the task submenu opens where the first menu was). */
 let lastPress = { x: 200, y: 200 };
-if (typeof window !== 'undefined') window.addEventListener('pointerdown', (e) => (lastPress = { x: e.clientX, y: e.clientY }), true);
+onAnyPress((e) => (lastPress = { x: e.clientX, y: e.clientY }));
 
 /**
  * Escort commander: "Auftrag an <Schiff>" for each AI escort of the side; picking one opens her

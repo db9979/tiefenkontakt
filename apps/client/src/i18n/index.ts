@@ -132,7 +132,12 @@ function translateTree(root: Node): void {
     if (!root.parentElement?.closest(SKIP)) translateText(root as Text);
     return;
   }
-  if (!(root instanceof Element)) return;
+  // By node type, not class: elements of the second window are of that window's classes
+  if (root.nodeType !== Node.ELEMENT_NODE) return;
+  translateElement(root as Element);
+}
+
+function translateElement(root: Element): void {
   for (const a of ATTRS) translateAttr(root, a);
   if (root.closest(SKIP)) return;
   for (const el of root.querySelectorAll(ATTRS.map((a) => `[${a}]`).join())) for (const a of ATTRS) translateAttr(el, a);
@@ -171,21 +176,29 @@ export function initI18n(): void {
   document.body.appendChild(sw);
   if (lang === 'de') return;
   patchCanvas();
-  translateTree(document.body);
+  translatePage(document.body);
+}
+
+/** Translate a page and everything that appears in it (the game's page, or the second window's). */
+export function translatePage(body: HTMLElement, signal?: AbortSignal): void {
+  if (lang === 'de') return;
+  translateTree(body);
   // Only what the records name: the changed text node, the changed attribute, the added
   // subtrees (new, so they must be walked) — never the element's whole subtree again
-  new MutationObserver((muts) => {
+  const mo = new MutationObserver((muts) => {
     for (const m of muts) {
       if (m.type === 'characterData') {
         if (m.target.isConnected) translateTree(m.target);
       } else if (m.type === 'attributes') {
-        if (m.attributeName && m.target instanceof Element) translateAttr(m.target, m.attributeName);
+        if (m.attributeName && m.target.nodeType === Node.ELEMENT_NODE) translateAttr(m.target as Element, m.attributeName);
       } else {
         // Nodes added and removed again within the same batch (panels rebuilt 10×/s) are skipped
         m.addedNodes.forEach((n) => n.isConnected && translateTree(n));
       }
     }
-  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  });
+  mo.observe(body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  signal?.addEventListener('abort', () => mo.disconnect());
 }
 
 /**

@@ -10,6 +10,10 @@ export interface FillBox {
   dispose(): void;
 }
 
+const boxes = new Set<() => void>();
+/** Measure every box now: after a move to another window its size changes without a report. */
+export const measureAll = (): void => boxes.forEach((m) => m());
+
 export function fillBox(el: HTMLElement, min = 140, max = Infinity): FillBox {
   let h = min;
   const measure = () => {
@@ -19,11 +23,15 @@ export function fillBox(el: HTMLElement, min = 140, max = Infinity): FillBox {
   // Not in every test environment: there the minimum is drawn
   const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
   ro?.observe(el);
+  boxes.add(measure);
   return {
     get h() {
       if (!ro) measure();
       return h;
     },
-    dispose: () => ro?.disconnect(),
+    dispose: () => {
+      boxes.delete(measure);
+      ro?.disconnect();
+    },
   };
 }

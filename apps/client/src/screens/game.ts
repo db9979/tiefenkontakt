@@ -14,7 +14,7 @@ import { frigateSonarStation } from '../stations/frigate/sonar.js';
 import { weaponsStation } from '../stations/frigate/weapons.js';
 import { radarEsmStation } from '../stations/frigate/radar-esm.js';
 import { CLASS_LABEL, clock, esc, h, mastState, setHtml, shortClock, tdeg3 } from '../widgets/format.js';
-import { closeMenu } from '../widgets/menu.js';
+import { closeMenu, openMenu } from '../widgets/menu.js';
 import { renderDamage } from '../widgets/damage-panel.js';
 import { mountTutorial } from '../widgets/tutorial.js';
 import { mountFastForward, mountSunkPanel } from '../widgets/pacing.js';
@@ -47,6 +47,11 @@ import { ordersPanel } from '../widgets/orders-panel.js';
 import { applyDisplayPrefs, settingsMenu } from '../widgets/settings-menu.js';
 import { sharePlot } from '../widgets/plot-book.js';
 import { resetPhotoCounter } from '../widgets/photo.js';
+import { chartWindow } from '../stations/chart-window.js';
+import { SecondWindow } from '../widgets/second-window.js';
+import { splitter } from '../widgets/splitter.js';
+import { Haptics } from '../widgets/haptics.js';
+import { undoShape } from '../widgets/plot-book.js';
 import { STATION_SHORT, STATION_TITLE, stationIds } from '../stations/titles.js';
 
 export interface Station {
@@ -101,6 +106,7 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
         <span id="clock" class="st-clock"></span>
         <span id="ff-why" class="st-ffwhy amber"></span>
       </div>
+      <button id="win2" class="icon" title="Zweites Fenster: eine Station oder die Karte auf einem anderen Bildschirm">⧉</button>
       <button id="mute" class="icon" title="Ton an/aus (M)"></button>
       <span id="gear-slot"></span>
       <button id="help" class="icon" title="Hilfe (H)">?</button>
@@ -218,6 +224,11 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
   let views3d = new Set<Station>();
   const perfReport = new PerfReporter(beaconPerf);
   let current = 0;
+  /** The station shown in the second window, and the window itself. */
+  let away = -1;
+  const second = new SecondWindow();
+  const haptics = new Haptics();
+  splitter(el, 'seite', { minLeft: 640, minRight: 240 });
   const stationEl = q('#station');
   const tabs = q('#tabs');
   const helm = mountHelm(q('#helm'));
@@ -310,6 +321,9 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
       ? [subSonarStation(), view3d, fireControlStation(), centralStation()]
       : [opsCenterStation(), frigateSonarStation(), weaponsStation(), radarEsmStation(), view3d];
     views3d = new Set([view3d]);
+    for (const st of stations) if (st.el.querySelectorAll(':scope > .st-col').length === 2) splitter(st.el, st.id);
+    // A lesson points at controls of this page
+    q('#win2').style.display = store.snap?.lesson ? 'none' : '';
     // Hints, tutorials and help find stations through stations/titles.ts: say so when the two drift apart
     const expect = stationIds(!!sub);
     if (stations.length !== expect.length || stations.some((st, i) => st.id !== expect[i] || st.title !== STATION_TITLE[st.id])) {
@@ -346,6 +360,8 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
 
   function show(i: number): void {
     closeMenu();
+    // Shown in the second window: go there
+    if (i === away) return second.focus();
     if (i !== current) stations[current]?.hide?.();
     current = i;
     net.send({ t: 'station', id: stations[i]!.id });
@@ -353,6 +369,45 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     tabs.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === i));
     stations[i]?.snap?.();
   }
+
+  /** ⧉: which station (or the chart alone) goes into the second window. */
+  function chooseAway(): void {
+    const r = q('#win2').getBoundingClientRect();
+    openMenu(r.left, r.bottom + 4, [
+      { label: 'Lagekarte', run: () => {
+        const c = chartWindow();
+        popOut({ title: t('Lagekarte'), el: c.el, frame: c.frame, key: onKey, closed: c.dispose });
+      } },
+      ...stations.map((st, i) => ({ label: st.title, run: () => sendAway(i) })),
+      ...(second.open ? [{ label: 'Zweites Fenster schließen', run: () => second.close() }] : []),
+    ], t('Ins zweite Fenster'));
+  }
+  function popOut(s: Parameters<SecondWindow['show']>[0]): boolean {
+    if (second.show(s)) return true;
+    s.closed();
+    store.refuse('Der Browser hat das zweite Fenster blockiert: Pop-ups für diese Seite erlauben');
+    refusal.update();
+    return false;
+  }
+  function sendAway(i: number): void {
+    const st = stations[i]!;
+    if (i === away) return second.focus();
+    // Its place in this window goes to the next station
+    if (i === current) show(stations.findIndex((_, j) => j !== i && j !== away));
+    // Marked only once it is there: show() above closes nothing in the other window
+    const mark = (on: boolean) => {
+      away = on ? i : -1;
+      tabs.querySelectorAll('button').forEach((b, j) => b.classList.toggle('away', j === away));
+    };
+    if (popOut({ title: t(st.title), el: st.el, key: onKey, frame: () => isolate(`frame ${st.id}`, () => st.frame()), closed: () => {
+      st.hide?.();
+      mark(false);
+    } })) {
+      mark(true);
+      st.snap?.();
+    }
+  }
+  q<HTMLButtonElement>('#win2').onclick = chooseAway;
 
   /** Open a station by id (hints, the event log, tutorials, the torpedo banner); false when this side has none. */
   function go(id: StationId): boolean {
@@ -512,6 +567,7 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     for (const st of stations) isolate(`collect ${st.id}`, () => st.collect?.());
     const shown = stations[current];
     isolate(`snap ${shown?.id}`, () => shown?.snap?.());
+    if (away >= 0) isolate(`snap ${stations[away]?.id}`, () => stations[away]?.snap?.());
     isolate('refusal', () => refusal.update());
     isolate('helm', () => helm.update());
     isolate('tutorial', () => tutorial?.update());
@@ -557,6 +613,7 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
       // Extras: none of them may stop the picture from following the snapshot
       isolate('callouts', () => callouts.update(m.s));
       isolate('hit cam', () => cam.snap(m.s));
+      isolate('haptics', () => haptics.update(m.s));
       isolate('audio', () => audio.update(m.s, CLASSES[m.s.own.cls].submarine));
       const brief = m.s.briefing;
       if (brief) {
@@ -581,6 +638,10 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
   });
 
   const onKey = (e: KeyboardEvent) => {
+    if (!typing(e.target, e.key) && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z') {
+      if (undoShape()) e.preventDefault();
+      return;
+    }
     if (typing(e.target, e.key) || shortcutsOff(e)) return;
     const n = stationKey(e);
     if (n >= 0 && n < stations.length) return show(n);
@@ -603,7 +664,7 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     if (!s || !s.own.alive) return false;
     const sub = CLASSES[s.own.cls].submarine;
     const press = (id: StationId, sel: string) => {
-      if (go(id)) stationEl.querySelector<HTMLButtonElement>(sel)?.click();
+      if (go(id)) stations.find((st) => st.id === id)?.el.querySelector<HTMLButtonElement>(sel)?.click();
     };
     if (isKey(e, 'decoy')) decoy();
     else if (sub && isKey(e, 'crashDive')) crashDive();
@@ -626,7 +687,12 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     orderedHeading: () => store.snap?.own.order.heading,
     course: (hdg) => helm.course(hdg),
     nudge: (d) => helm.nudge(d),
-    station: (d) => stations.length && show((current + d + stations.length) % stations.length),
+    station: (d) => {
+      const n = stations.length;
+      if (!n) return;
+      const to = (current + d + n) % n;
+      show(to === away ? (to + d + n) % n : to);
+    },
     menu: () => menu.button.click(),
     help: () => {
       const close = document.querySelector<HTMLButtonElement>('.overlay.help #close');
@@ -661,6 +727,7 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
     off();
     cancelAnimationFrame(raf);
     life.abort();
+    second.close();
     // Stations: the shown one first gets its hide(), then all give back what they hold (WebGL contexts above all)
     stations[current]?.hide?.();
     for (const st of stations) st.dispose?.();

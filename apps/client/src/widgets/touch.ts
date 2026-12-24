@@ -86,6 +86,8 @@ export function onRelease(down: PointerEvent, fn: (up: PointerEvent) => void): v
     ac.abort();
     fn(u);
   };
-  window.addEventListener('pointerup', end, { signal: ac.signal });
-  window.addEventListener('pointercancel', end, { signal: ac.signal });
+  // The window the gesture began in (a station may be shown in the second one)
+  const win = (down.target as Node | null)?.ownerDocument?.defaultView ?? window;
+  win.addEventListener('pointerup', end, { signal: ac.signal });
+  win.addEventListener('pointercancel', end, { signal: ac.signal });
 }
