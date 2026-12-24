@@ -562,3 +562,14 @@ input[type=range] { accent-color: var(--g); }
 @media (max-width: 600px) { .banner { white-space: normal; overflow: visible; text-overflow: clip; letter-spacing: 0.04em; font-size: 1.0833rem; line-height: 1.3; } }
 /* Phones: the stop reason sits above the station bar (under the top bar it covered the torpedo banner) */
 @media (max-width: 600px) { .topbar .status .st-ffwhy { position: fixed; top: auto; right: auto; left: 8px; bottom: 60px; max-width: calc(100vw - 16px); white-space: normal; } }
+
+/* Crewmates' ranges and solutions over the chart's lower right corner (plot-book-panel.ts) */
+.plot-book { position: absolute; right: 6px; bottom: 6px; width: max-content; max-width: min(400px, calc(100% - 244px)); background: var(--panel, #0b1413); border: 1px solid var(--line2); font-size: var(--fs-cap); }
+.plot-book.above { bottom: 70px; max-width: calc(100% - 12px); }
+.plot-book > summary { padding: 2px 8px; cursor: pointer; letter-spacing: 0.08em; }
+.plot-book > .rows { max-height: 132px; overflow-y: auto; overscroll-behavior: contain; padding: 0 4px 4px; }
+.plot-book .bk { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 1px 4px; }
+.plot-book .bk.sel { background: rgba(250, 199, 117, 0.1); }
+.plot-book .bk-t { min-width: 0; }
+.plot-book .bk-by { white-space: nowrap; }
+.plot-book .bk button { flex: none; min-height: 22px; padding: 1px 6px; }

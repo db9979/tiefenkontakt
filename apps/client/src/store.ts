@@ -1,4 +1,4 @@
-import type { Debrief, Marks, MissionKey, OwnFix, Realism, Snapshot, TmaSolution } from '@tk/shared';
+import type { Debrief, Marks, MissionKey, OwnFix, PlotEntry, PlotShape, Realism, Snapshot, TmaSolution } from '@tk/shared';
 import { setNorthRegion } from './north.js';
 import { net } from './net.js';
 
@@ -28,6 +28,19 @@ export interface RangeMark {
   cls?: string;
 }
 
+/** This ship's common plot as the server last sent it, and what is still on its way (widgets/plot-book.ts). */
+const newBook = () => ({
+  entries: new Map<number, PlotEntry>(),
+  /** Drawings sent but not yet back in a snapshot, and drawings rubbed out here already. */
+  pending: [] as { shape: PlotShape; at: number }[],
+  gone: new Set<number>(),
+  /** Per contact: the solution as last entered or taken over, and one still being worked on. */
+  settled: new Map<string, string>(),
+  moving: new Map<string, { sig: string; at: number }>(),
+  /** The own entries were looked through after (re)loading the page. */
+  adopted: false,
+});
+
 /** Client-side game state: latest snapshot plus everything the player derived from it. */
 export const store = {
   snap: undefined as Snapshot | undefined,
@@ -50,6 +63,7 @@ export const store = {
   rangeMarks: new Map<string, RangeMark>(),
   /** Player's choice of towed-array side for unresolved contacts. */
   tasSide: new Map<string, 'stb' | 'port'>(),
+  book: newBook(),
   realism: (localStorage.getItem('tk_realism') as Realism | null) ?? 'einsteiger',
   /** The line on top of the message log: a refusal, or an air alarm (which clears its own). */
   lastError: '',
@@ -69,6 +83,16 @@ export const store = {
   evidence: new Map<string, { ev: NonNullable<Snapshot['contacts'][number]['evidence']>; at?: number }>(),
 
   ingest(s: Snapshot): void {
+    // Gone aboard another ship: S1 is another contact there, nothing worked out on the old ship holds
+    if (this.snap && this.snap.own.id !== s.own.id) {
+      this.clearAnalysis();
+      this.evidence.clear();
+    }
+    if (s.plot) {
+      for (const e of s.plot.put) this.book.entries.set(e.id, e);
+      const ids = new Set(s.plot.ids);
+      for (const id of this.book.entries.keys()) if (!ids.has(id)) this.book.entries.delete(id);
+    }
     if (s.full) {
       // A full snapshot (reconnect) resends only the server's recent bearings: keep the older
       // local ones (a TMA needs both legs) and replace the overlap with the server's samples
@@ -141,19 +165,25 @@ export const store = {
     return this.mission === 'fuehlung' && this.snap?.own.team === 'east';
   },
 
-  reset(): void {
-    this.snap = undefined;
-    this.clearRefusal();
+  /** What the player worked out about the contacts of the ship he is on. */
+  clearAnalysis(): void {
     this.histories.clear();
-    this.evidence.clear();
-    this.alerts = [];
-    this.radio = [];
     this.ownTrack = [];
     this.solutions.clear();
     this.marks.clear();
     this.rangeMarks.clear();
     this.tasSide.clear();
     this.selected = undefined;
+    this.book = newBook();
+  },
+
+  reset(): void {
+    this.snap = undefined;
+    this.clearRefusal();
+    this.clearAnalysis();
+    this.evidence.clear();
+    this.alerts = [];
+    this.radio = [];
     this.ended = undefined;
     this.debrief = undefined;
   },

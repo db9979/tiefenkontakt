@@ -103,6 +103,8 @@ export type ClientMsg =
   /** The player's realism mode (once per connection and match, and when changed). */
   | { t: 'realism'; realism: Realism }
   | { t: 'pulse'; pulse: 'cw' | 'lfm' }
+  /** Entry in the ship's common plot (plot-book.ts). */
+  | import('./plot-book.js').PlotMsg
   /** Active sonar: set the range scale (m; sets the ping interval) and/or send one single ping. */
   | { t: 'ping'; range?: 4000 | 8000 | 16000; single?: boolean }
   | { t: 'bt' }
@@ -470,6 +472,8 @@ export interface Snapshot {
   full?: boolean;
   /** Callsigns of everyone aboard the own ship. */
   crew: string[];
+  /** The common plot of those aboard: only when it changed (everything in it when `full`). */
+  plot?: import('./plot-book.js').PlotBookView;
   /** Who mans which station aboard. */
   stations?: { callsign: string; station: StationId }[];
   /** "Zeitraffer bis Ereignis" state (absent in the sandbox, which has its own time controls). */

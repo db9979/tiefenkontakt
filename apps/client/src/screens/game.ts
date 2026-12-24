@@ -45,6 +45,7 @@ import { mountRefusal } from '../widgets/refusal.js';
 import { openDialog } from '../widgets/dialog.js';
 import { ordersPanel } from '../widgets/orders-panel.js';
 import { applyDisplayPrefs, settingsMenu } from '../widgets/settings-menu.js';
+import { sharePlot } from '../widgets/plot-book.js';
 import { resetPhotoCounter } from '../widgets/photo.js';
 import { STATION_SHORT, STATION_TITLE, stationIds } from '../stations/titles.js';
 
@@ -66,13 +67,13 @@ export interface Station {
   dispose?(): void;
 }
 
-const SLIDER_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Enter', 'Tab']);
+const SLIDER_KEYS = /^(Arrow.*|Page.*|Home|End|Enter|Tab| )$/;
 
 /** Typing into a field (radio text, chat, a select, an editable note) must not steer the ship. */
 export function typing(t: EventTarget | null, key = ''): boolean {
   const el = t as HTMLElement | null;
   // A slider or tick box takes no text: it only keeps the keys that move it
-  if (el?.tagName === 'INPUT' && /^(range|checkbox|radio|button)$/.test((el as HTMLInputElement).type)) return SLIDER_KEYS.has(key);
+  if (el?.tagName === 'INPUT' && /^(range|checkbox|radio|button)$/.test((el as HTMLInputElement).type)) return SLIDER_KEYS.test(key);
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
 }
 
@@ -545,6 +546,7 @@ export function gameScreen(root: HTMLElement, onExit: () => void): () => void {
       const first = !store.snap;
       const hpBefore = store.snap?.own.hp;
       store.ingest(m.s);
+      isolate('common plot', sharePlot);
       if (first) build();
       if (hpBefore !== undefined && m.s.own.hp < hpBefore - 0.5) {
         document.body.classList.remove('hit');

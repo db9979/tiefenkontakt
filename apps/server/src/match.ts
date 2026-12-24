@@ -24,6 +24,7 @@ import {
   type World,
   type Habits,
   type StationId,
+  type PlotMsg,
   legacyStation,
 } from '@tk/shared';
 import { BotCrew } from './bots/index.js';
@@ -48,6 +49,7 @@ import { FF_TICK_BUDGET_MS, FastForward } from './fast-forward.js';
 import { SANDBOX_MAX_SCALE } from './sandbox.js';
 import { boardTeammate, boardable } from './crew-transfer.js';
 import { AWAY_TICKS, fillSlots, freeSeat } from './helm.js';
+import { PlotBooks } from './plot-book.js';
 
 export const MAX_PER_TEAM = 6;
 const SPECTATE_EVERY = 30; // ticks (3 s)
@@ -100,6 +102,8 @@ export class Match {
   private finished?: { result: MatchResult; debrief: Debrief };
   /** Classification decisions per classification group, keyed by track (owner and label, classes.ts). */
   private classes = new Map<string, ClassMarks>();
+  /** The common plot aboard each ship: what her crew entered. */
+  private plots = new PlotBooks();
   private tickCount = 0;
   /** Players who left the running match on purpose: no vote, no way back in after a restart. */
   readonly left = new Set<string>();
@@ -154,7 +158,7 @@ export class Match {
       world: saveWorld(this.world), eventCursor: this.eventCursor, tickCount: this.tickCount, bots: this.bots.toJSON(),
       recorder: this.recorder.s,
       classes: saveClasses(this.classes),
-      briefings: this.briefings && [...this.briefings], left: [...this.left], sawTruth: [...this.sawTruth], paused: this.paused || undefined,
+      briefings: this.briefings && [...this.briefings], left: [...this.left], sawTruth: [...this.sawTruth], paused: this.paused || undefined, plots: this.plots.save(),
       extras: [...this.extras].map(([k, x]) => [k, { ...x, reports: [...x.reports] }]),
     };
   }
@@ -176,6 +180,7 @@ export class Match {
     for (const id of d.left ?? []) m.left.add(id);
     for (const id of d.sawTruth ?? []) m.sawTruth.add(id);
     m.paused = d.paused === true;
+    m.plots = PlotBooks.restore(d.plots);
     m.state = 'running';
     m.emptySince = Date.now();
     m.timer = setInterval(() => m.runTick(), SIM_DT * 1000);
@@ -483,7 +488,7 @@ export class Match {
     const slot = this.slots.find((s) => s.playerId === playerId);
     // Own ship sunk while the match runs: go aboard a living teammate's ship
     if (slot && this.state === 'running' && this.sawTruth.has(playerId)) return 'Du hast die wahre Lage schon gesehen: Mitfahren geht nicht mehr';
-    if (slot && this.state === 'running' && captainId !== null) return this.boarded(boardTeammate(this.slots, slot, captainId, (id) => this.shipOf(id)), playerId);
+    if (slot && this.state === 'running' && captainId !== null) return this.boarded(boardTeammate(this.slots, slot, captainId, (id) => this.shipOf(id), this.sawTruth), playerId);
     if (!slot || this.state !== 'lobby') return 'Nicht in der Lobby';
     if (captainId === null) {
       slot.crewOf = undefined;
@@ -575,6 +580,15 @@ export class Match {
     const ship = this.shipOf(playerId);
     if (!this.world || !ship || this.state !== 'running') return 'Keine laufende Partie';
     return applyCommand(this.world, ship, msg);
+  }
+
+  /** An entry in the common plot of the player's ship. Never from someone who has seen the true picture. */
+  plot(playerId: string, msg: PlotMsg): string | undefined {
+    const slot = this.slots.find((s) => s.playerId === playerId);
+    const ship = this.shipOf(playerId);
+    if (!this.world || !slot || !ship || this.state !== 'running') return undefined;
+    if (this.sawTruth.has(playerId)) return 'Du hast die wahre Lage schon gesehen: kein Eintrag in die Karte mehr';
+    return this.plots.handle(ship.id, slot, msg, this.world.time, this.world.env.weather?.clock);
   }
 
   /** The player's realism mode: decides what his periscope tells him (snapshot.ts). Old saves: Einsteiger. */
@@ -713,6 +727,7 @@ export class Match {
       const full = !x.histSent;
       const snap = buildSnapshot(w, ship, x, score, this.classes.get(classGroupKey(ship)), s.realism ?? 'einsteiger');
       snap.full = full;
+      snap.plot = this.plots.view(ship.id, s.playerId, x, full);
       snap.crew = this.aboard(ship.id).filter((a) => this.atHelm(a)).map((a) => a.callsign);
       snap.lesson = this.settings.lesson;
       if (!this.settings.sandbox) snap.ff = this.ff.view(s.playerId);

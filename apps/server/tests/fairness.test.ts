@@ -81,6 +81,16 @@ describe('leaks on the wire', () => {
 });
 
 describe('spectators', () => {
+  it('crew that has watched is left behind when its sunk captain goes aboard a teammate', () => {
+    const { m, w } = versus('groenland', { west: ['w1', 'w2', 'w3'], east: ['e1'] });
+    const slot = (id: string) => m.slots.find((s) => s.playerId === id)!;
+    slot('w3').crewOf = 'w1';
+    w.ships.find((s) => s.id === 'p_w1')!.alive = false;
+    expect(m.addSpectator(fakeConn('w3'))).toBeUndefined();
+    expect(m.setCrew('w1', 'w2')).toBeUndefined();
+    expect(slot('w1').crewOf).toBe('w2');
+    expect(slot('w3').crewOf).toBe('w1');
+  });
   it('a sunk player may watch, but then not go aboard a teammate with what they saw', () => {
     const { m, w } = versus('groenland', { west: ['w1', 'w2', 'w3'], east: ['e1'] });
     for (const id of ['p_w1', 'p_w3']) w.ships.find((s) => s.id === id)!.alive = false;

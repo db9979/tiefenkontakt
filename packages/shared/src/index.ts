@@ -31,6 +31,7 @@ export * from './wire.js';
 export * from './wake-homing.js';
 export * from './torpedo-run.js';
 export * from './protocol.js';
+export * from './plot-book.js';
 export * from './tma.js';
 export * from './tma-lsq.js';
 export * from './tma-auto.js';

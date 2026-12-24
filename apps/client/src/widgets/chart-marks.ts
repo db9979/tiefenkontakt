@@ -1,79 +1,43 @@
-import { CLASSES, HAVEN_M, bearing, distance, groundsOf, lanesOf, type RegionId, type Snapshot, type Vec2 } from '@tk/shared';
+import { CLASSES, HAVEN_M, PLOT_NAME_MAX, bearing, distance, groundsOf, lanesOf, type PlotShape, type RegionId, type Snapshot, type Vec2 } from '@tk/shared';
 import { store } from '../store.js';
 import { chartDist, deg3, FONT, LW } from './format.js';
 
 /** A length in the chart's unit: sea miles on a surface ship, kilometres on the boat (F19). */
 const dist = (m: number) => chartDist(m, !!store.snap && !CLASSES[store.snap.own.cls].submarine);
 import { trueDeg } from '../north.js';
+import { addShape, eraseShape, nextMarkName, shapes } from './plot-book.js';
 
 /**
  * Plotting on the chart, like a navigator with pencil and dividers: marks (a cross with an
  * optional name), lines (with their bearing and length) and circles (with their radius), in
- * map coordinates, so they stay put while the own ship moves. Kept per match in the browser.
+ * map coordinates, so they stay put while the own ship moves. They are in the ship's common
+ * plot (plot-book.ts), so every chart of everyone aboard shows the same ones.
  */
 
 export type Tool = 'mark' | 'line' | 'circle' | 'erase';
-type Shape =
-  | { k: 'mark'; p: Vec2; name: string }
-  | { k: 'line'; a: Vec2; b: Vec2 }
-  | { k: 'circle'; c: Vec2; r: number };
 
 const INK = '#e8c86a';
 
 export class ChartMarks {
   tool: Tool | undefined;
-  private shapes: Shape[] = [];
-  private draft?: Shape;
-  private key = '';
-  private count = 0;
-
-  /** Shapes of the current match (loaded when the match changes). */
-  private sync(): void {
-    const k = `tk_marks_${store.matchId ?? 'x'}`;
-    if (k === this.key) return;
-    this.key = k;
-    try {
-      this.shapes = JSON.parse(localStorage.getItem(k) ?? '[]') as Shape[];
-    } catch {
-      this.shapes = [];
-    }
-    this.count = this.shapes.filter((s) => s.k === 'mark').length;
-  }
-
-  private save(): void {
-    try {
-      localStorage.setItem(this.key, JSON.stringify(this.shapes));
-    } catch { /* storage full: the marks still show this session */ }
-  }
-
-  clear(): void {
-    this.sync();
-    this.shapes = [];
-    this.count = 0;
-    this.save();
-  }
+  private draft?: PlotShape;
 
   /** Pointer down at a map point with a tool active: true when the chart took it. */
   down(p: Vec2, scale: number): boolean {
     if (!this.tool) return false;
-    this.sync();
     if (this.tool === 'mark') {
-      const name = (prompt('Name der Markierung (leer: Nummer)', '') ?? '').trim().slice(0, 16);
-      this.shapes.push({ k: 'mark', p, name: name || `M${++this.count}` });
-      this.save();
-    } else if (this.tool === 'line') this.draft = { k: 'line', a: p, b: p };
-    else if (this.tool === 'circle') this.draft = { k: 'circle', c: p, r: 0 };
+      const name = (prompt('Name der Markierung (leer: Nummer)', '') ?? '').trim().slice(0, PLOT_NAME_MAX).trim();
+      addShape({ k: 'mark', x: p.x, y: p.y, name: name || nextMarkName() });
+    } else if (this.tool === 'line') this.draft = { k: 'line', x: p.x, y: p.y, x2: p.x, y2: p.y };
+    else if (this.tool === 'circle') this.draft = { k: 'circle', x: p.x, y: p.y, r: 0 };
     else {
       // Erase the nearest shape within a few pixels
       const tol = 10 * scale;
-      const d = (s: Shape) => s.k === 'mark' ? distance(s.p, p)
-        : s.k === 'circle' ? Math.abs(distance(s.c, p) - s.r)
-        : segDist(p, s.a, s.b);
-      const best = this.shapes.map((s, i) => [d(s), i] as const).sort((x, y) => x[0] - y[0])[0];
-      if (best && best[0] < tol) {
-        this.shapes.splice(best[1], 1);
-        this.save();
-      }
+      const d = (s: PlotShape) => s.k === 'mark' ? distance(s, p)
+        : s.k === 'circle' ? Math.abs(distance(s, p) - s.r)
+        : segDist(p, s, { x: s.x2, y: s.y2 });
+      const best = shapes().map((s) => [d(s.shape), s] as const).sort((x, y) => x[0] - y[0])[0];
+      if (best && best[0] < tol) eraseShape(best[1]);
     }
     return true;
   }
@@ -81,8 +45,8 @@ export class ChartMarks {
   move(p: Vec2): boolean {
     const d = this.draft;
     if (!d) return false;
-    if (d.k === 'line') d.b = p;
-    else if (d.k === 'circle') d.r = distance(d.c, p);
+    if (d.k === 'line') [d.x2, d.y2] = [p.x, p.y];
+    else if (d.k === 'circle') d.r = distance(d, p);
     return true;
   }
 
@@ -90,44 +54,45 @@ export class ChartMarks {
     const d = this.draft;
     this.draft = undefined;
     if (!d) return false;
-    if ((d.k === 'line' && distance(d.a, d.b) > 20) || (d.k === 'circle' && d.r > 20)) {
-      this.shapes.push(d);
-      this.save();
-    }
+    if ((d.k === 'line' && distance(d, { x: d.x2, y: d.y2 }) > 20) || (d.k === 'circle' && d.r > 20)) addShape(d);
     return true;
   }
 
   draw(ctx: CanvasRenderingContext2D, P: (p: Vec2) => Vec2, scale: number): void {
-    this.sync();
     ctx.save();
     ctx.strokeStyle = INK;
     ctx.fillStyle = INK;
     ctx.lineWidth = LW.track;
     ctx.font = '11px ui-monospace, monospace';
-    for (const s of [...this.shapes, ...(this.draft ? [this.draft] : [])]) {
+    const all: { shape: PlotShape; by?: string }[] = shapes();
+    if (this.draft) all.push({ shape: this.draft });
+    for (const { shape: s, by } of all) {
+      // A crewmate's drawing carries his name
+      const who = by ? ` · ${by}` : '';
       if (s.k === 'mark') {
-        const q = P(s.p);
+        const q = P(s);
         ctx.beginPath();
         ctx.moveTo(q.x - 6, q.y - 6); ctx.lineTo(q.x + 6, q.y + 6);
         ctx.moveTo(q.x + 6, q.y - 6); ctx.lineTo(q.x - 6, q.y + 6);
         ctx.stroke();
         ctx.textAlign = 'left';
-        ctx.fillText(s.name, q.x + 8, q.y - 6);
+        ctx.fillText(s.name + who, q.x + 8, q.y - 6);
       } else if (s.k === 'line') {
-        const a = P(s.a), b = P(s.b);
+        const end = { x: s.x2, y: s.y2 };
+        const a = P(s), b = P(end);
         ctx.setLineDash([]);
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
         for (const q of [a, b]) { ctx.beginPath(); ctx.arc(q.x, q.y, 2.5, 0, 7); ctx.fill(); }
         ctx.textAlign = 'center';
-        ctx.fillText(`${deg3(trueDeg(bearing(s.a, s.b)))}° · ${dist(distance(s.a, s.b))}`, (a.x + b.x) / 2, (a.y + b.y) / 2 - 6);
+        ctx.fillText(`${deg3(trueDeg(bearing(s, end)))}° · ${dist(distance(s, end))}${who}`, (a.x + b.x) / 2, (a.y + b.y) / 2 - 6);
       } else {
-        const c = P(s.c);
+        const c = P(s);
         ctx.setLineDash([6, 4]);
         ctx.beginPath(); ctx.arc(c.x, c.y, s.r / scale, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
         ctx.beginPath(); ctx.arc(c.x, c.y, 2.5, 0, 7); ctx.fill();
         ctx.textAlign = 'center';
-        ctx.fillText(`R ${dist(s.r)}`, c.x, c.y - s.r / scale - 5);
+        ctx.fillText(`R ${dist(s.r)}${who}`, c.x, c.y - s.r / scale - 5);
       }
     }
     ctx.restore();

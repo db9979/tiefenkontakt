@@ -22,6 +22,8 @@ import { chartLabel } from './canvas-text.js';
 import { LabelLayer, PRIO, symbolBox } from './plot-labels.js';
 import { AFF_COL, drawFriendlies, drawNavError, selRing } from './plot-marks.js';
 import { linesMode, plotTools } from './plot-tools.js';
+import { clearShapes, drawBook, mateShapes } from './plot-book.js';
+import { BookPanel } from './plot-book-panel.js';
 
 export interface PlotOptions {
   bearingLines: boolean;
@@ -63,6 +65,7 @@ export class Plot {
   private height = 400;
   private tools!: HTMLElement;
   private labels: LabelLayer;
+  private bookPanel: BookPanel;
   /** Weather overlay shown (toolbar ☁). */
   weather = true;
   readonly el: HTMLElement;
@@ -90,6 +93,7 @@ export class Plot {
     this.tools = tools;
     this.el.appendChild(tools);
     if (opts.route) this.route = new RoutePlot(this.el, canvas, (p) => this.toScreen(p));
+    this.bookPanel = new BookPanel(this.el);
     this.labels = new LabelLayer(canvas.getContext('2d')!);
 
     canvas.style.cursor = 'crosshair';
@@ -251,7 +255,7 @@ export class Plot {
       });
     }
     items.push(...(this.opts.actions?.(wp) ?? []), ...(this.route?.menu(m, wp) ?? []));
-    items.push({ label: 'Alle Zeichnungen löschen', run: () => this.marks.clear() });
+    items.push({ label: mateShapes() ? 'Eigene Zeichnungen löschen' : 'Alle Zeichnungen löschen', run: clearShapes });
     items.push({ label: 'Karte hier zentrieren', run: () => (this.pan = { x: wp.x - s.own.x, y: wp.y - s.own.y }) });
     // F19: the range in the chart's unit (sea miles on the frigate's SM chart)
     openMenu(e.clientX, e.clientY, items, `${deg3(trueDeg(bearing(s.own, wp)))}° · ${chartDist(distance(s.own, wp), !CLASSES[s.own.cls].submarine)}`);
@@ -268,6 +272,7 @@ export class Plot {
     this.tools.classList.toggle('compact', w < 420);
     this.route?.compact(w < 560);
     if (!s) return;
+    this.bookPanel.update(s);
     const P = (p: Vec2) => this.toScreen(p);
     const c = this.center();
     const L = this.labels;
@@ -394,6 +399,7 @@ export class Plot {
     drawLanes(ctx, P, s.env.seabed?.region, [o]); drawHavens(ctx, P, s);
     L.prio = PRIO.marks;
     this.marks.draw(ctx, P, this.scale);
+    drawBook(ctx, s, P);
     L.prio = PRIO.own;
     this.route?.draw(ctx, s);
     // Only the scale (and the mouse readout) in the chart: how-to lives in the footer hint below it

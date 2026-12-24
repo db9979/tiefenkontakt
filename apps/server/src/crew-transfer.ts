@@ -9,13 +9,13 @@ import { spectateView } from './match-io.js';
  */
 
 /** Put a sunk player aboard a teammate's ship. Returns an error text. */
-export function boardTeammate(slots: PlayerSlot[], slot: PlayerSlot, captainId: string, shipOf: (playerId: string) => Ship | undefined): string | undefined {
+export function boardTeammate(slots: PlayerSlot[], slot: PlayerSlot, captainId: string, shipOf: (playerId: string) => Ship | undefined, sawTruth: ReadonlySet<string> = new Set()): string | undefined {
   if (shipOf(slot.playerId)?.alive) return 'Nur nach dem Untergang des eigenen Schiffs';
   const cap = slots.find((s) => s.playerId === captainId);
   const ship = cap && shipOf(cap.playerId);
   if (!cap || cap.team !== slot.team || cap.crewOf || cap.playerId === slot.playerId || !ship?.alive) return 'Dieses Schiff kann niemanden aufnehmen';
-  // Crew that served aboard the sunk ship goes along to the new one
-  for (const s of slots) if (s.crewOf === slot.playerId) Object.assign(s, { crewOf: captainId, transferred: true, cls: cap.cls });
+  // Crew that served aboard the sunk ship goes along to the new one, except who has seen the true picture
+  for (const s of slots) if (s.crewOf === slot.playerId && !sawTruth.has(s.playerId)) Object.assign(s, { crewOf: captainId, transferred: true, cls: cap.cls });
   Object.assign(slot, { crewOf: captainId, transferred: true, station: undefined });
   return undefined;
 }

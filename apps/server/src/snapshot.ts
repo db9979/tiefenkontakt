@@ -72,6 +72,8 @@ export interface PlayerExtras {
   evSent?: Record<string, number>;
   alertsSent?: number;
   radioSent?: number;
+  /** The common plot this player already has (plot-book.ts). */
+  plotSent?: import('./plot-book.js').PlotSent;
   /** Datalink: mate track labels merged into another track at the last snapshot (gate hysteresis). */
   linkMerged?: Record<string, string>;
   /** Entries dropped from the front of the capped lists (to keep absolute counts). */
