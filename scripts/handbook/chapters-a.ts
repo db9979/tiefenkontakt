@@ -145,17 +145,18 @@ gut für das U-Boot, schlecht für die Eskorte.</p>
 <p>Im Horchraum des Boots (Reiter „Bedrohung“) und am Sonar der Fregatte (Reiter „VDS/BT“) zeigt die <b>Reichweitenvorhersage</b> einen Schnitt durch die See: nach rechts die Entfernung,
 nach unten die Tiefe. <b>Grün</b> ist, wo man ein typisches Ziel hört (Boot: Geleitfahrzeug mit 15 kn, blass ein Frachter mit 9 kn; Fregatte: Diesel-U-Boot mit 5 kn
 auf Batterie), <b>rot schraffiert</b>, wo der Gegner einen selbst hört. Beim Boot ist die Tiefe die eigene: Man sieht, wie es unter der Schicht stiller wird.
-Bei der Fregatte ist es die Tiefe des Boots. Die Vorhersage rechnet mit eigener Fahrt, Seegang, Wassertiefe und der gemessenen Schicht. Ohne Messung steht
+Bei der Fregatte ist es die Tiefe des Boots. Die Vorhersage rechnet mit eigener Fahrt, Seegang, Wassertiefe und der gemessenen Schicht; wie stark die Schicht dämpft, nimmt sie aus Seegebiet und Jahreszeit. Der Schmalbandgewinn des Schleppsonars ist eingerechnet. Ohne Messung steht
 dort <b>SCHICHT UNBEKANNT · NUR GROBE SCHÄTZUNG</b>. Über tiefem Wasser zeichnet sie die Konvergenzzonen als gelb gestrichelte Bänder
 (<b>1. KZ</b>, <b>2. KZ</b>) und davor die <b>SCHATTENZONE</b>; ein grüner Streifen weit draußen ist kein Fehler, sondern die Konvergenzzone.
 Der Schiffslärm des Seegebiets steckt im Störpegel. Schwund, Maskierung und Gelände rechnet sie nicht mit.</p>
 <h2>Flachwasser</h2>
 <p>Im Schelfmeer und im Fjord ist das Wasser 100–300 m tief. Der Boden schluckt Schall mit jeder Reflexion, die Schicht ist schwach und
-<b>Nachhall</b> (Echos von Boden und Oberfläche) überdeckt das Aktivsonar. Ein CW-Puls findet dort langsame Ziele kaum, ein <b>LFM-Puls</b>
-mit Pulskompression schon. Ein schnelles Ziel hebt sich durch seinen Doppler auch beim CW-Puls vom Nachhall ab.</p>
+<b>Nachhall</b> (Echos von Boden und Oberfläche) überdeckt das Aktivsonar. Ein CW-Puls findet dort langsame Ziele nur aus der Nähe (Küsten-U-Boot gut 1 km, Diesel-U-Boot knapp 4 km, Atom-U-Boot etwa 7 km), ein <b>LFM-Puls</b>
+mit Pulskompression bis etwa 10 km. Ein schnelles Ziel hebt sich durch seinen Doppler auch beim CW-Puls vom Nachhall ab.</p>
 <h2>Maskierung</h2>
 <p>Ein lautes Schiff überdeckt leisere Kontakte in fast derselben Peilung (Rumpfsonar etwa ± 8°, Schleppsonar ± 5°).
-U-Boote nutzen das: Wer sich nah unter einen Frachter setzt, verschwindet in dessen Lärm.</p>
+U-Boote nutzen das: Wer sich nah unter einen Frachter setzt, verschwindet in dessen Lärm.
+Jede Antenne wird in ihrer eigenen Tiefe gestört: Ein Schleppsonar oder VDS unter der Sprungschicht hört den Konvoi darüber gedämpft und damit leichter an ihm vorbei.</p>
 <h2>Toter Winkel und blinder Fleck</h2>
 <p>Hinter jedem Schiff liegt ein toter Winkel von etwa ± 30°, in dem das Rumpfsonar die eigene Schraube hört.
 Zusätzlich sieht kein Rumpfsonar steil nach unten: Ein Ziel mehr als 30° unter dem Schiff, also tief und nah, ist unsichtbar.

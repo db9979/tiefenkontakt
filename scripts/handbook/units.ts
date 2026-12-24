@@ -1,4 +1,4 @@
-import { BIO_KINDS, BIO_SOURCE, CLASSES, cavitationSpeedAt, EMITTERS, SAM_SPECS, SIGNATURES, SSM_SPECS, candidateNames, createLoadout, type BioKind, type ClassId } from '@tk/shared';
+import { BIO_KINDS, BIO_SOURCE, CLASSES, cavitationSpeedAt, createShip, EMITTERS, SAM_SPECS, SIGNATURES, SSM_SPECS, candidateNames, createLoadout, sourceLevel, type BioKind, type ClassId } from '@tk/shared';
 
 /**
  * Unit reference cards for the handbook, generated from the game's own class tables so the
@@ -25,7 +25,7 @@ const CARDS: Card[] = [
   },
   {
     cls: 'ssw', side: 'Westbund', role: 'Jagd-U-Boot im Geleitschutz (gemischter Platz)',
-    text: 'Atom-U-Boot in direkter Unterstützung des Konvois: sehr leise, schnell und tief, mit langem Schleppsonar. Es jagt die Wölfe vor dem Konvoi, bevor sie schießen. Höchstens eines pro Team. Um das Boot liegt ein mitwanderndes Sperrgebiet von 4 km: Dort setzen die eigenen Fregatten keine U-Jagd-Waffe ein.',
+    text: 'Atom-U-Boot in direkter Unterstützung des Konvois: schnell und tief, mit langem Schleppsonar und für ein Atom-U-Boot leise. Bei gleicher Schleichfahrt bleibt es aber lauter als ein Boot auf Batterie, denn die Pumpen des Reaktors laufen immer. Es jagt die Wölfe vor dem Konvoi, bevor sie schießen. Höchstens eines pro Team. Um das Boot liegt ein mitwanderndes Sperrgebiet von 4 km: Dort setzen die eigenen Fregatten keine U-Jagd-Waffe ein.',
     tips: ['Etwa 4 sm vor dem Konvoi stehen und horchen; die Führung meldet seinen Ort zu den Sendezeiten.', 'Kontakte vorsichtig klassifizieren: Die eigenen Fregatten sind laut, das Rudel leise.', 'Nicht in den Rücken der eigenen Fregatten geraten: Außerhalb des Sperrgebiets ist jedes U-Boot für sie ein Ziel.', 'Jagt dich das Wachschiff des Ostpakts, wehr dich: Es ist laut, und ein Torpedo nimmt dem Rudel seine Flugkörper.'],
   },
   {
@@ -35,12 +35,12 @@ const CARDS: Card[] = [
   },
   {
     cls: 'ssn', side: 'Ostpakt', role: 'Atom-U-Boot',
-    text: 'Schnell und unbegrenzt ausdauernd, mit Schleppsonar, 12 schweren Torpedos und 4 Kielwassertorpedos. Bei hoher Fahrt und geringer Tiefe laut (Kavitation, Reaktorpumpen).',
+    text: 'Schnell und unbegrenzt ausdauernd, mit Schleppsonar, 12 schweren Torpedos und 4 Kielwassertorpedos. Bei hoher Fahrt und geringer Tiefe laut (Kavitation). Die Reaktorpumpen laufen immer: Bei gleicher Schleichfahrt bleibt es lauter als jedes Boot auf Batterie.',
     tips: ['Weit vorauslaufen, dann langsam (unter 6 kn) und tief auf die Konvoibahn warten.', 'Das Schleppsonar hört weiter als jede Fregatte – nutzen, solange der Kurs gerade ist.'],
   },
   {
     cls: 'ssk', side: 'Ostpakt', role: 'Diesel-U-Boot',
-    text: 'Auf Batterie das leiseste Boot im Spiel, aber mit begrenzter Ausdauer: Schnorcheln lädt, verrät das Boot aber durch Dieselgeräusch, Mast und Radar.',
+    text: 'Auf Batterie das leiseste Boot im Spiel, aber mit begrenzter Ausdauer: Schnorcheln lädt, verrät das Boot aber durch Mast, Radarecho und den Lärm der Diesel, der bei jeder Fahrt gleich laut ist.',
     tips: ['Batterie über 50 % halten; schnorcheln, solange keine Eskorte in der Nähe ist.', 'Langsam vor dem Konvoi lauern statt hinterherzulaufen.'],
   },
   {
@@ -181,16 +181,23 @@ export function airCards(): string {
   <tr><td>Datalink</td><td>Eigene Flugzeuge immer (U-Boote nur mit ausgefahrenem Mast).</td></tr></table>`;
 }
 
+/** Radiated noise (dB) as the simulation has it: propeller, machinery and, with the snorkel up, the diesels. */
+function noiseDb(cls: ClassId, kn: number, snorkel = false): number {
+  const s = createShip({ id: cls, cls, name: cls, pos: { x: 0, y: 0 }, heading: 0, speedKn: kn, depth: CLASSES[cls].submarine ? (snorkel ? 14 : 100) : undefined });
+  if (snorkel) Object.assign(s, { snorkel: true, snorkelExt: 1 });
+  return Math.round(sourceLevel(s));
+}
+
 /** Short comparison table of all playable classes. */
 export function unitTable(): string {
   const ids: ClassId[] = ['ffg', 'ffv', 'kor', 'ssw', 'ffk', 'ssn', 'ssk', 'ssc', 'ssa'];
-  return `<table class="grid"><tr><th>Klasse</th><th>t</th><th>kn</th><th>Tiefe</th><th>Lärm*</th><th>Stärke</th></tr>${ids.map((id) => {
+  return `<table class="grid"><tr><th>Klasse</th><th>t</th><th>kn</th><th>Tiefe</th><th>Marsch*</th><th>2 kn*</th><th>Schnorchel*</th><th>Stärke</th></tr>${ids.map((id) => {
     const k = CLASSES[id];
     const strengths: Record<string, string> = {
       ffg: 'Hubschrauber, Bojen', ffv: 'VDS unter der Schicht', kor: 'wendig, leise', ssw: 'jagt die Wölfe (gemischt)', ffk: 'Seeziel-FK, bindet die Eskorte (gemischt)', ssn: 'Tempo, Ausdauer', ssk: 'sehr leise', ssc: 'Flachwasser', ssa: 'leise und ausdauernd',
     };
-    return `<tr><td>${k.name}</td><td>${fmt(k.tonnage)}</td><td>${k.maxSpeedKn}</td><td>${k.submarine ? `${k.maxDepth} m` : '—'}</td><td>${k.slBase} dB</td><td>${strengths[id]}</td></tr>`;
-  }).join('')}</table><p class="small">* Quellpegel bei Marschfahrt (${'U-Boote 4–5 kn, Überwasserschiffe 15 kn'}). Je 6 dB weniger halbiert etwa die Entfernung, auf die man gehört wird.</p>`;
+    return `<tr><td>${k.name}</td><td>${fmt(k.tonnage)}</td><td>${k.maxSpeedKn}</td><td>${k.submarine ? `${k.maxDepth} m` : '—'}</td><td>${noiseDb(id, k.slRefKn)} dB</td><td>${noiseDb(id, 2)} dB</td><td>${k.battery ? `${noiseDb(id, 5, true)} dB` : '—'}</td><td>${strengths[id]}</td></tr>`;
+  }).join('')}</table><p class="small">* Quellpegel bei Marschfahrt (U-Boote 4–5 kn, Überwasserschiffe 15 kn), bei 2 kn und schnorchelnd (bei jeder Fahrt gleich). Das Grundgeräusch der Maschinen bleibt auch im Schleichgang. Je 6 dB weniger halbiert etwa die Entfernung, auf die man gehört wird.</p>`;
 }
 
 /** ESM emitter library: every radar the receivers can name, from the game's own table. */

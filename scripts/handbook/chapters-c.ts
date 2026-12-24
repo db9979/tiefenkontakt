@@ -41,7 +41,7 @@ und werden ersetzt, wenn sie das Gebiet verlassen. Sie sind laut, verdecken leis
 <table class="grid">
 <tr><th>Zwischenfall</th><th>Wirkung</th></tr>
 <tr><td>Treibnetz</td><td>Reißt Schleppsonare ab (Ersatz nach 15 Minuten) und verfängt flach fahrende Boote für 20 Sekunden – laut.</td></tr>
-<tr><td>Wetterfront</td><td>Angekündigt 20 Minuten vorher: Seegang steigt um zwei Stufen, Regen.</td></tr>
+<tr><td>Wetterfront</td><td>Angekündigt 20 Minuten vorher: Seegang steigt um zwei Stufen, 30 Minuten Regen; danach beruhigt sich die See wieder.</td></tr>
 <tr><td>Weiteres Schiff</td><td>Ein zusätzliches neutrales Schiff kreuzt das Gebiet.</td></tr>
 <tr><td>Meeresleben</td><td>Wale, Delfine oder eine Knallkrebsbank – je nach Wassertiefe. Siehe Biologische Kontakte.</td></tr>
 <tr><td>Ruderversager</td><td>Das Ruder klemmt eine Minute.</td></tr>
