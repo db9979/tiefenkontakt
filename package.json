@@ -15,6 +15,7 @@
     "e2e": "node scripts/e2e.mjs",
     "e2e:rematch": "node scripts/rematch-e2e.mjs",
     "e2e:tutorials": "node scripts/tutorial-e2e.mjs",
+    "e2e:english": "node scripts/english-check.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "theme-check": "node scripts/theme-check.mjs"
   },

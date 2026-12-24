@@ -1,4 +1,4 @@
-import { BIO_KINDS, BIO_SOURCE, CLASSES, cavitationSpeedAt, EMITTERS, SIGNATURES, candidateNames, createLoadout, type BioKind, type ClassId } from '@tk/shared';
+import { BIO_KINDS, BIO_SOURCE, CLASSES, cavitationSpeedAt, EMITTERS, SAM_SPECS, SIGNATURES, SSM_SPECS, candidateNames, createLoadout, type BioKind, type ClassId } from '@tk/shared';
 
 /**
  * Unit reference cards for the handbook, generated from the game's own class tables so the
@@ -11,7 +11,7 @@ const CARDS: Card[] = [
   {
     cls: 'ffg', side: 'Westbund', role: 'U-Jagd-Fregatte mit Bordhubschrauber',
     text: 'Das Rückgrat der Sicherung: kräftiges Rumpfsonar, langes Schleppsonar und ein Hubschrauber mit Sonarbojen, Tauchsonar, Leichttorpedo und Magnetsonde (MAD). Laut bei hoher Fahrt (Gasturbine).',
-    tips: ['Mit 10–12 kn und ausgebrachtem Schleppsonar horchen, nach jedem Kurswechsel 60 s stabilisieren.', 'Den Hubschrauber an die Spitze der Peilung schicken; das Tauchsonar unter die Schicht senken.', 'Raketen erst mit Entfernung (Aktivsonar, Kreuzpeilung, Boje) einsetzen.'],
+    tips: ['Mit 10–12 kn und ausgebrachtem Schleppsonar horchen, nach jedem Kurswechsel 60 s stabilisieren (über 45° Drehung 150 s).', 'Den Hubschrauber an die Spitze der Peilung schicken; das Tauchsonar unter die Schicht senken.', 'Raketen erst mit Entfernung (Aktivsonar, Kreuzpeilung, Boje) einsetzen.'],
   },
   {
     cls: 'ffv', side: 'Westbund', role: 'U-Jagd-Fregatte mit Tiefensonar (VDS)',
@@ -35,7 +35,7 @@ const CARDS: Card[] = [
   },
   {
     cls: 'ssn', side: 'Ostpakt', role: 'Atom-U-Boot',
-    text: 'Schnell und unbegrenzt ausdauernd, mit Schleppsonar und 16 schweren Torpedos. Bei hoher Fahrt und geringer Tiefe laut (Kavitation, Reaktorpumpen).',
+    text: 'Schnell und unbegrenzt ausdauernd, mit Schleppsonar, 12 schweren Torpedos und 4 Kielwassertorpedos. Bei hoher Fahrt und geringer Tiefe laut (Kavitation, Reaktorpumpen).',
     tips: ['Weit vorauslaufen, dann langsam (unter 6 kn) und tief auf die Konvoibahn warten.', 'Das Schleppsonar hört weiter als jede Fregatte – nutzen, solange der Kurs gerade ist.'],
   },
   {
@@ -86,7 +86,7 @@ const CARDS: Card[] = [
   {
     cls: 'yacht', side: 'Neutral', role: 'Segelyacht',
     text: 'Unter Segeln fast lautlos; nur der kleine Hilfsdiesel ist schwach zu hören. Im Sehrohr gut an den Segeln zu erkennen.',
-    tips: ['Leiser als jedes U-Boot – ein schwacher Kontakt mit 25-Hz-Linie und sehr hoher Drehzahl ist oft eine Yacht.'],
+    tips: ['Unter Motor etwa so leise wie ein langsames U-Boot – ein schwacher Kontakt mit 25-Hz-Linie und sehr hoher Drehzahl ist oft eine Yacht.'],
   },
 ];
 
@@ -104,6 +104,10 @@ export function unitCards(): string {
       l.tubes.length ? `${l.tubes.length} Rohre` : '',
       k.submarine && heavy ? `${heavy} schwere Torpedos` : '',
       !k.submarine && light ? `${light} leichte Torpedos` : '',
+      l.wake ? `${l.wake} Kielwassertorpedos` : '',
+      l.mines ? `${l.mines} Minen` : '',
+      SSM_SPECS[c.cls] ? `${SSM_SPECS[c.cls]!.magazine} Seezielflugkörper` : '',
+      SAM_SPECS[c.cls] ? `${SAM_SPECS[c.cls]!.magazine} Flugabwehrraketen` : '',
       l.rockets ? `${l.rockets} U-Jagd-Raketen` : '',
       l.depthCharges ? `${l.depthCharges} Werfersalven` : '',
       l.noisemakers ? `${l.noisemakers} Täuschkörper` : '',
@@ -161,7 +165,7 @@ export function bioTable(): string {
 const AIR: { file: string; name: string; who: string; alt: string; kn: string; text: string }[] = [
   { file: 'air-helo', name: 'Bordhubschrauber', who: 'Westbund (F-12)', alt: '25–120 m', kn: '120', text: 'Wirft Sonarbojen und Leichttorpedos, taucht sein Sonar, fliegt das MAD-Kleeblatt. Im Transit sucht er mit Radar (Schnorchel bis 15 km, Sehrohr bis 6 km), beim Schweben ist es aus; dem U-Boot verrät er sich durch Rotorlärm, sein Radar und im Sehrohr.' },
   { file: 'air-mpa', name: 'Seeaufklärer', who: 'Westbund (auf Anforderung)', alt: '300 m (MAD 60 m)', kn: '300', text: 'Vier Turboprops, Magnetsonde im Heck. Legt Bojenketten; sein Suchradar ist eingeschaltet und für jedes U-Boot mit ausgefahrenem Mast auf große Entfernung im ESM zu hören.' },
-  { file: 'air-recon', name: 'Fernaufklärer', who: 'Ostpakt', alt: '1500 m, über dem Konvoi 300 m', kn: '330', text: 'Kommt etwa alle 40–60 Minuten, sucht mit eingeschaltetem Radar, kreist fünf Minuten tief über dem Konvoi und meldet Position, Kurs und Fahrt über die Führung an die U-Boote. Die Eskorte sieht ihn im Radar und hört sein Radar im ESM – abschießen kann sie ihn nicht.' },
+  { file: 'air-recon', name: 'Fernaufklärer', who: 'Ostpakt', alt: '1500 m, über dem Konvoi 300 m', kn: '330', text: 'Kommt etwa alle 40–60 Minuten, sucht mit eingeschaltetem Radar, kreist fünf Minuten tief über dem Konvoi und meldet Position, Kurs und Fahrt über die Führung an die U-Boote. Die Eskorte sieht ihn im Radar, hört sein Radar im ESM und kann ihn mit Flugabwehrraketen oder Abfangjägern abschießen (Kapitel 6); danach bleiben spätere Aufklärer höher und auf Abstand.' },
   { file: 'air-airliner', name: 'Verkehrsflugzeug', who: 'Neutral', alt: '9–11,5 km', kn: '440–480', text: 'Kreuzt auf Luftstraßen. Bei Tag am Kondensstreifen bis 45 km zu sehen, nachts an den Lichtern; im Luftraumradar weit über den Horizont hinaus.' },
   { file: 'air-light', name: 'Kleinflugzeug', who: 'Neutral', alt: '500–1100 m', kn: '110', text: 'Hochdecker im Küstenverkehr, vor allem über Schelf und Fjord. Klein und nur auf wenige Kilometer zu sehen.' },
 ];
@@ -171,7 +175,7 @@ export function airCards(): string {
   return `<table class="grid"><tr><th></th><th>Typ</th><th>Seite</th><th>Höhe</th><th>kn</th><th>Rolle und Erkennung</th></tr>${AIR.map((a) =>
     `<tr><td style="width:34mm"><img src="img/${a.file}.png" alt="" style="width:32mm"></td><td><b>${a.name}</b></td><td>${a.who}</td><td>${a.alt}</td><td>${a.kn}</td><td>${a.text}</td></tr>`).join('')}</table>
   <table class="grid"><tr><th>Sensor</th><th>Was er von Flugzeugen liefert</th></tr>
-  <tr><td>Luft-/Seeraumradar</td><td>Position, Höhe, Kurs und Fahrt bis zum Radarhorizont, der mit der Flughöhe wächst (Verkehrsflugzeuge weit über 100 km). Bereich 48 SM im Radarraum.</td></tr>
+  <tr><td>Luft-/Seeraumradar</td><td>Position, Höhe, Kurs und Fahrt bis zum Radarhorizont, der mit der Flughöhe wächst (Verkehrsflugzeuge bis 110 km). Bereich 48 SM im Radarraum.</td></tr>
   <tr><td>Ausguck / Sehrohr</td><td>Bei Tag nach Größe (Verkehrsflugzeug am Kondensstreifen), nachts nur an den Lichtern. Auf der Brücke schwenkt „Luft“ auf jedes sichtbare Flugzeug und folgt ihm mit dem Höhenwinkel.</td></tr>
   <tr><td>ESM</td><td>Nur Peilung, aber auf die doppelte Radarreichweite: Seeaufklärer und Fernaufklärer verraten sich durch ihr Radar. Für ein U-Boot heißt das: Mast einfahren.</td></tr>
   <tr><td>Datalink</td><td>Eigene Flugzeuge immer (U-Boote nur mit ausgefahrenem Mast).</td></tr></table>`;

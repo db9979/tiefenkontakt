@@ -38,6 +38,8 @@ jobs:
       - run: npm run e2e
       # Both guided lessons played to the end in the browser (about five minutes, 3× time scale)
       - run: npm run e2e:tutorials
+      # Every screen in English: no German text left in the page, its tooltips or the canvases (one to two minutes)
+      - run: npm run e2e:english
       # Every screen in the dark and the light theme: screenshots plus a contrast check of all text
       - run: npm run theme-check
       - uses: actions/upload-artifact@v4

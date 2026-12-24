@@ -89,7 +89,7 @@ Die Flottenführung sendet etwa alle 20 Minuten für 3 Minuten. Empfangen kann m
 <li><b>Bojeneinschläge</b> in der Nähe heißen: Der Hubschrauber sucht hier. Leise bleiben, Ort verlassen.</li>
 <li><b>Aktive Bojen (DICASS)</b> pingen alle 45 Sekunden und verraten sich dabei selbst. Ihre Pings tauchen im Horchraum als „Boje“ auf.</li>
 <li><b>Radar gegen Mast:</b> Jedes Radar hat je Antennenumdrehung eine Chance, einen Mast zu sehen – ein Sehrohr bis etwa 5 sm, einen Schnorchel mit Gischt und Abgas viel leichter und bis 8 sm. Seegang stört das Radar. Also kurz zeigen und wieder einfahren.</li>
-<li><b>Radarwarner:</b> ESM und Radarwarner hören ein Radar nur etwas über den Funkhorizont hinaus (zwischen U-Boot und Fregatte etwa 18 sm, nie über 40 sm), und nur mit Mast oben.</li>
+<li><b>Radarwarner:</b> ESM und Radarwarner hören ein Radar nur etwas über den Funkhorizont hinaus (U-Boot gegen Fregatte etwa 15 sm, gegen das Mastradar eines anderen Boots 9 sm, nie über 40 sm; Flugzeugradar dagegen bis etwa 75 sm), und nur mit Mast oben.</li>
 <li><b>Flugzeugradar im ESM</b> (Bedrohungsseite „LUFT“): Seeaufklärer oder Hubschrauber in der Nähe – Mast einfahren und tiefer gehen. Ihr Radar findet einen Schnorchel aus der Luft weit (Seefernaufklärer 30 km, Hubschrauber im Transit 15 km), ein Sehrohr auf 9 bzw. 6 km, und meldet der ganzen Eskorte eine Position auf etwa 1 km genau. Der eigene Fernaufklärer meldet den Konvoi dagegen über die Führung: Wer dann auf Empfangstiefe ist, bekommt Peilung, Entfernung, Kurs und Fahrt.</li>
 <li><b>Lärmdeckung:</b> Wer nahe hinter einem Frachter läuft, verschwindet für die Eskorte in dessen Lärm.</li>
 <li><b>Aufgetaucht</b> ist das Boot für jedes Radar ein festes Echo: Turm und Deck hält ein Seeraumradar bis etwa 12 sm, auch bei Seegang. Darum lädt man schnorchelnd und nicht aufgetaucht.</li>
@@ -124,13 +124,17 @@ ${shot('ui-f-bruecke.jpg', 'Bild 10 · Brücke: Ausguck in 20 m Augenhöhe.')}
 <tr><td>Schleppsonar</td><td>Das beste passive Ohr. Wie tief es hängt, bestimmen Kabellänge und Fahrt: Je schneller, desto flacher steigt es auf. 900 m Kabel bringen es bei 6 kn auf gut 200 m, bei 10 kn auf 135 m, bei 15 kn auf 90 m (höchstens 300 m). Langsam und lang liegt es also unter der Schicht, schnell rutscht es in den Oberflächenkanal; die Sonarstation zeigt die Tiefe. Nur bis 14 kn brauchbar. Nach einer Kursänderung unter 10° bleibt es ruhig, bis 45° braucht es 60 s, bei mehr 150 s auf dem neuen Kurs. Gegen laute Boote (Schnorchel, Diesel aufgetaucht, Pumpen, Kavitation, Anblasen) gewinnt es 8 dB auf deren Schmalbandlinien; ein leises Boot auf Batterie bietet ihm diesen Vorteil nicht. Links/rechts-Mehrdeutigkeit: 20° wenden oder das Rumpfsonar entscheidet. Zur Längsachse hin peilt es ungenauer (Kapitel 3).</td></tr>
 <tr><td>Aktivsonar</td><td>Liefert Entfernung, verrät aber das Schiff auf große Entfernung. Voreingestellt ist der <b>Einzelping</b> (Taste <kbd>P</kbd>); „Dauer“ pingt im Takt des Bereichs. Der Bereich legt fest, wie weit Echos kommen und wie oft gepingt wird: 4 km alle 6 s, 8 km alle 11 s, 16 km alle 22 s; Echos von jenseits des Bereichs zeigt der Schirm nicht. Der Schirm zeigt den hinauslaufenden Ring, Nachhall, den toten Winkel achtern, Echos mit Doppler-Farbe bei CW (gelb nähert, blau entfernt), eine Echotabelle und den Countdown zum nächsten Ping. <b>CW</b> misst den Doppler (kommt er näher?), <b>LFM</b> misst genau und findet auch langsame Ziele im Nachhall.</td></tr>
 <tr><td>VDS (F-30)</td><td>Der Sonarkörper wird 40 m unter die gemessene Schicht gefiert. Dort hört und pingt er ohne den Schichtverlust. Bis 18 kn.</td></tr>
-<tr><td>Schwere See</td><td>Ab Seegang 5 stampft der Bug, der Sonardom zieht Luft: Das Rumpfsonar verliert 3 dB (Seegang 6: 8 dB) und fällt bei 7 % (14 %) der Peilungen und Pings ganz aus. Schleppsonar und abgesenktes VDS hängen tief und ruhig und bleiben ungestört. Das Radar verliert Sehrohre in den Schaumkronen fast ganz, Schnorchel etwas weniger. In Gegensee muss die Fregatte Fahrt wegnehmen: je Seegangsstufe über 3 genau gegen die See 8 % der Höchstfahrt (Seegang 6: etwa 23 statt 30 kn), die Korvette 12 %; See von querab oder achtern kostet nichts.</td></tr>
+<tr><td>Schwere See</td><td>Ab Seegang 5 stampft der Bug, der Sonardom zieht Luft: Das Rumpfsonar verliert 3 dB (Seegang 6: 8 dB) und fällt bei 7 % (14 %) der Peilungen und Pings ganz aus. Schleppsonar und abgesenktes VDS hängen tief und ruhig und bleiben ungestört. Das Radar verliert Sehrohre in den Schaumkronen fast ganz, Schnorchel etwas weniger. In Gegensee muss die Fregatte Fahrt wegnehmen: je Seegangsstufe über 3 genau gegen die See 8 % der Höchstfahrt (Seegang 6: die F-12 etwa 22 statt 29 kn), die Korvette 12 %; See von querab oder achtern kostet nichts.</td></tr>
 <tr><td>BT-Sonde</td><td>Misst die Sprungschicht. Ohne Messung kennt man ihre Tiefe nicht.</td></tr>
 <tr><td>Radar</td><td>Hat je Antennenumdrehung eine Chance auf einen Mast (Sehrohr bis etwa 5 sm, Schnorchel deutlich leichter und bis 8 sm; Seegang stört). Ein <b>aufgetauchtes</b> U-Boot ist ein festes Echo bis etwa 12 sm. Sieht Masten und Schnorchel also auf einige Kilometer und Flugzeuge weit darüber hinaus, verrät aber die Fregatte an jedes U-Boot mit ESM. Taucht der feindliche Fernaufklärer auf, kennen die U-Boote bald die Lage des Konvois – Kurs ändern lohnt sich.</td></tr>
 </table>
 <h3>ESM: Wer sendet da?</h3>
 <p>Der ESM-Empfänger peilt nicht nur, er erkennt den Sender an Band, Umlaufzeit und Pulsbild. Eine Meldung lautet etwa „ESM 252° · SEEFALKE-2 · FREGATTE? (OBERFLÄCHENSUCHE) · STARK, STEIGEND“: Sender, wahrscheinlicher Träger, Art des Radars, Signalstärke und ob sie zunimmt (der Sender kommt näher). Ein Fragezeichen heißt: Mehrere Klassen tragen dasselbe Gerät – die F-12 und die F-30 klingen gleich, alle Handelsschiffe auch. Das ist ein Hinweis, keine Identifizierung. Flugzeugradare und Feuerleitradare erscheinen rot; im Sehrohr steht dann „FLUGZEUGRADAR – TAUCHEN“. Ein Feuerleitradar strahlt nur, solange das Schiff einen Flugkörper lenkt. Auf der Karte trägt die ESM-Peillinie den Sendernamen.</p>
 ${emitterTable()}
+<h3>Flugabwehr</h3>
+<p>Der Fernaufklärer des Ostpakts lässt sich abschießen. Im Radarraum („Luftabwehr“) schießt das Schiff Flugabwehrraketen auf ein feindliches Flugzeug, das es im <b>eigenen Radar</b> hält:
+die F-12 auf 2,5–32 km (16 Raketen), die F-30 auf 1–11 km (8), die Korvette auf 1,5–12 km (20). Das Flugzeug bemerkt die Feuerleitung, dreht ab und geht tiefer; am Rand der Reichweite trifft die Rakete deutlich seltener.
+Außerdem kann man zweimal je Partie <b>Abfangjäger</b> rufen: Sie sind nach etwa 12 Minuten da und bleiben 10 Minuten. Nach einem Verlust fliegen spätere Aufklärer höher (ab 6000 m) und melden aus mindestens 22 km Abstand.</p>
 <h2>Hubschrauber und Seeaufklärer (F-12)</h2>
 <p>Der Bordhubschrauber der F-12 fliegt mit 120 kn bis 50 km vom Schiff und arbeitet eine <b>Auftragsliste</b> ab (bis zu acht Aufträge). Befohlen wird im
 OPZ-Reiter <b>Hubschrauber</b> zum gewählten Kontakt oder zu einem Punkt, den man im Kartenmenü als „Hubschrauber-Ziel hier“ wählt, oder direkt per
@@ -143,12 +147,12 @@ der Zeit bis zur Ankunft; × streicht einen Auftrag, „Liste leeren“ schickt 
 <tr><td>Bojen</td><td>Passive Bojen (DIFAR) abwechselnd über und unter der Schicht, in einem von vier <b>Mustern</b> (Reiter Hubschrauber, MUSTER):
 <b>LINIE</b> (4–6 Bojen, 2,5 km Abstand quer zur Sichtlinie über dem Ziel), <b>SPERRE</b> (bis 8 Bojen in zwei versetzten Reihen quer zum Anmarschweg: die Lücken der einen deckt die andere),
 <b>KREIS</b> (bis 8 Bojen im Radius von 1,5 sm um ein Datum: das Boot kann nach keiner Seite unbemerkt ablaufen) und <b>KEIL</b> (bis 7 Bojen als V, Spitze 3 km voraus auf dem TMA-Kurs eines schnellen Boots, die Schenkel laufen zurück: es fährt hinein).
-Bojen peilen 30 Minuten lang von ihrem Ort aus und treiben mit der Strömung. Als aktive Bojenlinie (DICASS) pingt jede Boje alle 45 s und liefert Peilung und Entfernung bis etwa 6 km – jedes U-Boot in der Nähe hört sie.</td></tr>
+Bojen peilen 30 Minuten lang von ihrem Ort aus und treiben mit der Strömung. Als aktive Bojenlinie (DICASS) pingt jede Boje alle 45 s und liefert Peilung und Entfernung bis etwa 6 km – jedes U-Boot in der Nähe hört sie, und ihre Batterie reicht nur 15 Minuten.</td></tr>
 <tr><td>MAD</td><td>Kleeblattmuster in 50 m Höhe über dem Punkt (6 Minuten): Die Magnetsonde findet ein getauchtes Boot nur direkt darunter (wenige hundert Meter).</td></tr>
 <tr><td>Angriff</td><td>Leichttorpedo auf die letzte gehaltene Position des Kontakts; aus dem Schweben dauert es etwa eine Minute bis zum Abwurf.</td></tr>
 <tr><td>Zurück</td><td>Landet an Deck, tankt und munitioniert auf.</td></tr>
 <tr><td>Radar</td><td>Im Transit sucht der Hubschrauber mit Radar: Ein Schnorchel fällt ihm bis 15 km auf, ein Sehrohr bis 6 km. Jeder Fund geht als Position mit etwa 1 km Fehler an alle Eskorten. Beim Schweben und auf dem MAD-Muster ist sein Radar aus.</td></tr>
-<tr><td>Seefernaufklärer</td><td>Auf Anforderung (Rechtsklick „Seefernaufklärer: Bojensperre hier“): legt eine Kette von 6 Bojen quer zur Peilung, danach 30 Minuten Bereitschaft. Sein Radar findet Schnorchel bis 30 km, Sehrohre bis 9 km.</td></tr>
+<tr><td>Seefernaufklärer</td><td>Auf Anforderung (Rechtsklick „Seefernaufklärer: Bojensperre hier“): legt eine Kette von 6 Bojen quer zur Peilung (sie halten 45 Minuten), danach 30 Minuten Bereitschaft. Sein Radar findet Schnorchel bis 30 km, Sehrohre bis 9 km.</td></tr>
 </table>
 <h2>Angriff</h2>
 <ol>
@@ -211,7 +215,7 @@ export const chapterClassify = `
 <div class="box"><h4>Typische Merkmale</h4><ul>
 <li><b>Frachter:</b> laut, 4–5 Blätter, Linien 50/100/150 Hz.</li>
 <li><b>Fregatte/Korvette:</b> mittlere Drehzahl, Linien 60 bzw. 75 Hz.</li>
-<li><b>U-Boot:</b> leise, 6–7 Blätter, kaum Linien; schnorchelnd starke Diesellinien.</li>
+<li><b>U-Boot:</b> leise, 5–7 Blätter, kaum Linien; schnorchelnd starke Diesellinien.</li>
 <li><b>Torpedo:</b> laut, keine Linien, sehr hohe Drehzahl, schnell wandernde Peilung.</li>
 <li><b>Wale:</b> keine Schraube, pulsierende tiefe Töne um 20 Hz.</li>
 </ul></div>
