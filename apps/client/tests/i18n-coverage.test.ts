@@ -40,4 +40,15 @@ describe('no German left in English mode', () => {
     if (process.env.DUMP) writeFileSync(join(process.env.DUMP, dir.replace(/\W/g, '_')), u.join('\n'));
     expect(u).toEqual([]);
   });
+  it('translates the name of a lesson match inside the lobby title', () => {
+    expect(t('PARTIE „Ausbildung: Erste Feindfahrt“')).toBe('MATCH “Training: First patrol”');
+    expect(t('PARTIE „Gegen die KI“')).toBe('MATCH “Against the AI”');
+    expect(german(t('PARTIE „Kampagne: Geleit nach Westen“'))).not.toContain('kampagne');
+    // A player's own name for a match stays as it is
+    expect(t('PARTIE „Nordwache“')).toBe('MATCH “Nordwache”');
+  });
+  it('translates the tooltip of a log line behind its time', () => {
+    expect(t('T+00:45 Navigator: Untiefe voraus in 0,3 km – Kurs ändern!')).toBe('T+00:45 Navigator: shoal ahead in 0.3 km – change course!');
+    expect(t('T+01:10 FLUGABWEHR · ZIEL ABGESCHOSSEN · FERNAUFKLÄRER')).not.toMatch(/ZIEL|ABGESCHOSSEN/);
+  });
 });

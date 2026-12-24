@@ -107,7 +107,7 @@ async function guest(tab, callsign) {
   await press(tab, '#go');
   await waitFor(`${tab.name}: lobby`, () => tab.ev(`!!document.querySelector('[data-solo]')`), 30_000);
 }
-const inGame = (tab) => waitFor(`${tab.name}: game`, () => tab.ev(`!!__tk.store.snap && document.querySelectorAll('#tabs button').length >= 4`), 60_000);
+const inGame = (tab, ms = 60_000) => waitFor(`${tab.name}: game`, () => tab.ev(`!!__tk.store.snap && document.querySelectorAll('#tabs button').length >= 4`), ms);
 const order = (tab, o) => tab.ev(`(__tk.net.send(${JSON.stringify({ t: 'order', ...o })}), true)`);
 
 /** Every station with its panel tabs, every side tab, settings and help. */
@@ -202,8 +202,17 @@ async function lessons(cdp, web) {
   const tab = await openEnglish(cdp, web, 'lessons');
   await guest(tab, 'Trainee');
   for (const l of ['feindfahrt', 'geleitfahrt', 'klassifizieren', 'tma', 'angriff', 'ujagd']) {
-    await tab.ev(`(__tk.store.snap = undefined, __tk.net.send({ t: 'training', lesson: '${l}' }), true)`);
-    await inGame(tab);
+    // A busy server turns new matches away for a moment (slow CI machine): ask again, as a player would
+    for (let i = 0; ; i++) {
+      await tab.ev(`(__tk.store.snap = undefined, __tk.net.send({ t: 'training', lesson: '${l}' }), true)`);
+      try {
+        await inGame(tab, 25_000);
+        break;
+      } catch (e) {
+        log(tab.name, `${l} did not start, on screen: ${await tab.ev(`document.body.innerText.replace(/\\s+/g, ' ').slice(0, 400)`)}`);
+        if (i >= 3) throw e;
+      }
+    }
     await sleep(1500);
     await collect(tab, l);
     await tab.ev(`(document.querySelector('#quit').click(), document.querySelector('#quit').click(), true)`);

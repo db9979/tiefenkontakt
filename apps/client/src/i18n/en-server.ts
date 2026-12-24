@@ -75,7 +75,9 @@ export const EN_SERVER_RULES: [RegExp, string][] = [
   [/^Minen nur bis (.+) kn legen$/, 'Lay mines only up to $1 kn'], [/^Wasser zu tief für Minen \((.+) m, max\. (.+) m\)$/, 'Water too deep for mines ($1 m, max. $2 m)'], [/^Erst unter (.+) kn$/, 'Only below $1 kn'],
   [/^Film voll \((.+) Aufnahmen\)$/, 'Film full ($1 photos)'], [/^Höchstens (.+) Ziele im Sandkasten$/, 'At most $1 targets in the sandbox'], [/^Ziel (\d+) \((.+)\)$/, 'Target $1 (@2)'],
   // Match names
-  [/^Wochenlage (?:KW )?(.+)$/, 'Weekly situation $1'], [/^Ausbildung: (.+)$/, 'Training: @1'], [/^Beendet: (.+)$/, 'Finished: @1'], [/^Gast-(.+)$/, 'Guest-$1'], [/^Gegner: KI (.+) \(verstärkt während der langen Werftliegezeit\)$/, 'Enemy: AI @1 (reinforced during the long dockyard time)'],
+  [/^Wochenlage (?:KW )?(.+)$/, 'Weekly situation $1'], [/^Ausbildung: (.+)$/, 'Training: @1'], [/^PARTIE „(Ausbildung: .+|Wochenlage .+|Kampagne: .+|Gegen die KI|Schnelles Spiel)“$/, 'MATCH “@1”'],
+  // Tooltip of a line in the log: time and message (which may hold a " · ")
+  [/^(T\+[\d:]+) ((?:[^·]|·)+)$/, '$1 @2'], [/^Beendet: (.+)$/, 'Finished: @1'], [/^Gast-(.+)$/, 'Guest-$1'], [/^Gegner: KI (.+) \(verstärkt während der langen Werftliegezeit\)$/, 'Enemy: AI @1 (reinforced during the long dockyard time)'],
   [/^Gegner: KI (.+)$/, 'Enemy: AI @1'], [/^Kielwassertorpedos: (.+) von (.+)$/, 'Wake homers: $1 of $2'],
   // Briefing: what is known
   [/^Gegner zuletzt gemeldet: etwa Peilung (.+)°, (.+)$/, 'Enemy last reported: about bearing $1°, @2'], [/^Aufklärung: Ankerplatz etwa Peilung (.+)°, (.+) \(ungenau\)$/, 'Intelligence: anchorage about bearing $1°, @2 (imprecise)'],
