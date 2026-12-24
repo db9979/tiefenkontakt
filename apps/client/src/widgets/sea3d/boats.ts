@@ -399,8 +399,8 @@ function ssg(b: THREE.Group): void {
   for (let i = 0; i <= 14; i++) {
     const u = i / 14;
     const z = 14 + 32 * u;
-    const f = Math.sin(Math.min(1, (u + 0.12) * 1.15) * Math.PI) ** 0.5;
-    bow.push({ z, w: R(z) * (0.72 + 0.26 * f), y: R(z) * 0.4, h: R(z) * 0.6 + 1.1 * f, n: 3 });
+    const f = Math.sin(Math.min(1, 0.01 + u * 1.02) * Math.PI) ** 0.6;
+    bow.push({ z, w: R(z) * (0.6 + 0.38 * f), y: R(z) * 0.4, h: R(z) * (0.35 + 0.25 * f) + 1.1 * f, n: 3 });
   }
   pod(b, bow, S, 18);
   for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) {
@@ -451,5 +451,5 @@ export function surfacedBoat(g: THREE.Group, cls: ClassId): void {
   g.add(b);
   const len = own ? own.len : cls === 'ssn' ? 100 : cls === 'ssc' ? 48 : cls === 'ssa' ? 60 : cls === 'ssw' ? 85 : 72;
   g.userData.hull = { len, beam: r * 2, deck: r * (1 - deep) };
-  wake(g, len * 0.9, r * 1.72 * Math.sqrt(1 - deep * deep), len / 2 + 2, -len / 2);
+  wake(g, len * 0.9, r * 1.72 * Math.sqrt(1 - deep * deep), len / 2 + Math.min(2, len * 0.025), -len / 2);
 }

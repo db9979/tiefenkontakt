@@ -7,11 +7,12 @@ import { SIGNATURES, SOUND_DESC as EAR, TYPICAL_KN as TYPICAL, type SigKey } fro
  */
 
 const GROUPS: [string, SigKey[]][] = [
-  ['Kriegsschiffe (Westbund)', ['ffg', 'ffv', 'kor']],
+  ['Kriegsschiffe (Westbund)', ['ffg', 'ffv', 'kor', 'ddg', 'msc', 'srv']],
   ['Wachschiff (Ostpakt, gemischter Platz)', ['ffk']],
-  ['U-Boote (Ostpakt)', ['ssn', 'ssk', 'ssc', 'ssa']],
+  ['Aufklärungstrawler (Ostpakt)', ['agi']],
+  ['U-Boote (Ostpakt)', ['ssn', 'ssk', 'ssc', 'ssa', 'ssg', 'ssd']],
   ['Jagd-U-Boot (Westbund, gemischter Platz)', ['ssw']],
-  ['Handel und Neutrale', ['merchant', 'tanker', 'container', 'faehre', 'fischer', 'schlepper', 'yacht']],
+  ['Handel und Neutrale', ['merchant', 'aor', 'trp', 'tanker', 'container', 'faehre', 'kreuz', 'eisbr', 'forsch', 'kuemo', 'fischer', 'schlepper', 'yacht']],
   ['Waffen', ['torpedo']],
 ];
 

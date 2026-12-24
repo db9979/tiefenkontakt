@@ -131,6 +131,9 @@ ${shot('ui-f-bruecke.jpg', 'Bild 10 · Brücke: Ausguck in 20 m Augenhöhe.')}
 <tr><td>BT-Sonde</td><td>Misst die Sprungschicht. Ohne Messung kennt man ihre Tiefe nicht.</td></tr>
 <tr><td>Radar</td><td>Hat je Antennenumdrehung eine Chance auf einen Mast (Sehrohr bis etwa 5 sm, Schnorchel deutlich leichter und bis 8 sm; Seegang stört). Ein <b>aufgetauchtes</b> U-Boot ist ein festes Echo bis etwa 12 sm. Sieht Masten und Schnorchel also auf einige Kilometer und Flugzeuge weit darüber hinaus, verrät aber die Fregatte an jedes U-Boot mit ESM. Taucht der feindliche Fernaufklärer auf, kennen die U-Boote bald die Lage des Konvois – Kurs ändern lohnt sich.</td></tr>
 </table>
+<h3>Blasenschleier (F-12 und F-30)</h3>
+<p>„Blasenschleier“ im Sonarraum drückt Luft an Rumpf und Schraube: Das eigene Geräusch sinkt um 6 bis 9 dB und die Maschinentöne
+verschwinden im Rauschen. Er kostet 2 kn Höchstfahrt und etwas Gehör des Rumpfsonars.</p>
 <h3>ESM: Wer sendet da?</h3>
 <p>Der ESM-Empfänger peilt nicht nur, er erkennt den Sender an Band, Umlaufzeit und Pulsbild. Eine Meldung lautet etwa „ESM 252° · SEEFALKE-2 · FREGATTE? (OBERFLÄCHENSUCHE) · STARK, STEIGEND“: Sender, wahrscheinlicher Träger, Art des Radars, Signalstärke und ob sie zunimmt (der Sender kommt näher). Ein Fragezeichen heißt: Mehrere Klassen tragen dasselbe Gerät – die F-12 und die F-30 klingen gleich, alle Handelsschiffe auch. Das ist ein Hinweis, keine Identifizierung. Flugzeugradare und Feuerleitradare erscheinen rot; im Sehrohr steht dann „FLUGZEUGRADAR – TAUCHEN“. Ein Feuerleitradar strahlt nur, solange das Schiff einen Flugkörper lenkt. Auf der Karte trägt die ESM-Peillinie den Sendernamen.</p>
 ${emitterTable()}
@@ -210,6 +213,9 @@ Nachts sieht man beleuchtete Schiffe viel weiter.</p>
 `;
 
 export const chapterClassify = `
+<h2>Tonband</h2>
+<p>Das „Tonband“ im Horchraum und im Sonarraum nimmt den gewählten Kontakt bis zu 60 Sekunden auf, vier Bänder lang. „Vergleich“ wechselt
+zwischen Band und lebendem Kontakt und legt die Linien beider übereinander: So prüft man, ob ein wiedergefundener Kontakt derselbe ist.</p>
 <h1 id="k7">7 · Klassifizieren</h1>
 <p>Der Server schickt nur Messwerte. Was ein Kontakt ist, entscheidest du. Die Klassenbibliothek bewertet deine Marken, die Entscheidung triffst du mit den Klassen-Knöpfen.</p>
 <table class="grid">

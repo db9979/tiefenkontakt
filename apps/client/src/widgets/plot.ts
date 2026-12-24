@@ -1,6 +1,7 @@
 import { CLASSES, KN, NM, bearing, distance, evaluateSolution, headingVec, ownPosAt, targetPosAt, wrap360, type Snapshot, type Vec2 } from '@tk/shared';
 import { store } from '../store.js';
 import { airIcon, airSymbol, drawAir } from './air-symbols.js';
+import { drawCastaways, drawMines } from './airdef-symbols.js';
 import { drawMineSector } from './airdef-symbols.js';
 import { drawMet } from './met-overlay.js';
 import { COL, FONT, chartDist, deg3, fitCanvas } from './format.js';
@@ -369,6 +370,8 @@ export class Plot {
     L.prio = PRIO.air;
     drawAir(ctx, s, (x, y) => P({ x, y }), meA, 120, (pl) => !(pl.side === 'friend' && (pl.kind === 'helo' || pl.kind === 'mpa') && pl.x !== undefined
       && ownAir.some((hp) => Math.hypot(hp.x - pl.x!, hp.y - pl.y!) < 600)), CLASSES[s.own.cls].submarine ? 'km' : 'sm');
+    drawMines(ctx, s, (x, y) => P({ x, y }));
+    drawCastaways(ctx, s, (x, y) => P({ x, y }));
     drawMineSector(ctx, s, meA, this.scale);
 
     L.prio = PRIO.contact;

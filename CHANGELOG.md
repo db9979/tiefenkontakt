@@ -37,11 +37,25 @@ Abschnitt dieser Datei und das Docker-Image `ghcr.io/db9979/tiefenkontakt:X.Y.Z`
   mit Umschalt zehnfach); das Mausrad wechselt am Sehrohr die Vergrößerung.
 - **Rückfrage vor „Torpedo hierher“:** Der erste Klick fragt, erst der zweite schießt.
 - **Teilbild-Entfernungsmesser im Sehrohr:** zweites Bild auf die Mastspitze heben, die Masthöhe der Klasse ergibt die Entfernung.
+- **Zwölf neue Einheiten, von der KI geführt**, in jeder Partie andere (Lobby: „Unterstützung“): Zerstörer, Flottenversorger,
+  Truppentransporter, Minensucher und Horchschiff im Westbund; Lenkwaffen-U-Boot, Kleinst-U-Boot und Aufklärungstrawler im
+  Ostpakt; Kreuzfahrtschiff, Forschungsschiff, Küstenmotorschiff und Eisbrecher im neutralen Verkehr. Jede mit eigenem
+  Klang, eigenem 3D-Modell, eigener Seite im Erkennungsheft und eigener Aufgabe.
+- **Schiffbrüchige:** Nach einer Versenkung treiben Rettungsinseln, Boote und Schwimmer. Wer stoppt, nimmt sie auf und ist
+  selbst ein leichtes Ziel.
+- **Blasenschleier** für die Fregatten F-12 und F-30: leiser, aber 2 kn langsamer.
+- **Flachwasser:** Schnelle Schiffe saugen sich tiefer und verlieren Fahrt; Anzeige „Unter Kiel“ im Sonarraum.
+- **Tonband** im Horch- und Sonarraum: Kontakte aufnehmen und mit einem anderen vergleichen.
+- **Zweites Fenster** für eine Station oder die Karte, verstellbare Spalten, Übersichtskarte, Rückgängig auf der Karte,
+  Vibration an Handy und Gamepad bei Treffern und Alarm.
+- **Sehrohr und Licht:** Schiffe werfen Schatten und spiegeln den Himmel; Wasser läuft von der Linse ab, getrocknete Gischt
+  lässt Salz zurück.
 - **Radar:** Ziehen legt Peilstrahl und Messring aus. **Wasserfall:** Zeitspanne 4, 16 oder 60 Minuten.
 - **Torpedos am Draht** zeigen die Zeit bis zum Ziel nach der eigenen Lösung und warnen, wenn der Brennstoff nicht reicht.
 - **Schiffe:** Plattenstöße und Laufspuren am Rumpf, Poller, Lüfter und Anker an Deck, Schaum an der wirklichen Wasserlinie.
 
 ### Behoben
+- Bekannte Minen waren auf der Karte nicht mehr eingezeichnet.
 - **Schiffe auf See wirken echter:** Sie rollen und stampfen nach ihrer eigenen Länge und Breite (vorher zählte das
   Kielwasser mit). Schornsteinrauch, Brandrauch und Schnorchelfahne sind weiche Wolken und ziehen mit dem Wind.
 - **Torpedotreffer und Feuer neu:** Wassersäule mit Gischtring am Rumpf, danach Rauch; Flammen stehen auf dem Deck und

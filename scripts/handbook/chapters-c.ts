@@ -25,6 +25,7 @@ ${MISSIONS.map(([a, b, c]) => `<tr><td><b>${a}</b></td><td>${b}</td><td>${c}</td
 <tr><td>Tageszeit</td><td>Tag, Dämmerung oder Nacht; die Uhr läuft mit. Nachts sieht man nur beleuchtete Schiffe und Mündungsfeuer weit; wie dunkel die Nacht ist, bestimmt der Mond (Kapitel 10).</td></tr>
 <tr><td>Seegang</td><td>Mehr Seegang heißt mehr Störpegel, mehr Seegangsechos im Radar und schwerere Sicht im Sehrohr; ab Seegang 6 kein Hubschrauberstart (Kapitel 10).</td></tr>
 <tr><td>Sprungschicht</td><td>Tiefe und Stärke der Schicht; im Flachwasser schwächer.</td></tr>
+<tr><td>Unterstützung</td><td>Beide Seiten bekommen Helfer, die immer die KI führt, in jeder Partie andere und immer paarweise: Zerstörer gegen Lenkwaffen-U-Boot, Horchschiff gegen Aufklärungstrawler, im Flachwasser Minensucher gegen Kleinst-U-Boot. Dazu fährt meist ein Flottenversorger oder Truppentransporter im Konvoi. Die Helfer entscheiden die Partie nicht: Sind alle U-Boote der Spieler und ihrer KI-Kameraden versenkt, hat das Rudel verloren. In Duell, Hafen, Meerenge, Aufklärung, Kampagne und Lektionen gibt es sie nicht.</td></tr>
 <tr><td>KI-Stärke</td><td>Bestimmt, wie schnell und genau KI-Kommandanten lösen, schießen und melden. Jeder KI-Kommandant hat einen Charakter (draufgängerisch, schlauer Fuchs, vorsichtig, verbissener Jäger); die Aufklärung im Briefing deutet ihn manchmal an.</td></tr>
 </table>
 `;
@@ -33,7 +34,7 @@ export const chapterWorld = `
 <h1 id="k10">10 · Umwelt und Zwischenfälle</h1>
 <h2>Neutraler Verkehr</h2>
 <p>In jeder Mission fahren neutrale Schiffe durch das Gebiet: im offenen Ozean vor allem Tanker und Containerschiffe, im Schelf
-Fischer, Fähren und Schlepper, in Fjorden auch Yachten. Sie halten ihren eigenen Kurs, meiden Untiefen, fahren immer mit Lichtern
+Fischer, Fähren und Schlepper, in Fjorden auch Yachten; dazu Kreuzfahrtschiffe, Forschungsschiffe, Küstenmotorschiffe und im Norden Eisbrecher. Sie halten ihren eigenen Kurs, meiden Untiefen, fahren immer mit Lichtern
 und werden ersetzt, wenn sie das Gebiet verlassen. Sie sind laut, verdecken leisere Kontakte in derselben Peilung und sind
 <b>nie</b> ein Ziel. Typen und Erkennungsmerkmale stehen in der Einheitenreferenz.</p>
 <h2>Zwischenfälle</h2>
@@ -56,6 +57,11 @@ und werden ersetzt, wenn sie das Gebiet verlassen. Sie sind laut, verdecken leis
 <tr><td>5</td><td>Auf Sehrohrtiefe zieht die See das Boot nach oben; ein langsames Boot kann <b>durchbrechen</b> und zeigt den Turm (Radar, Ausguck). Mit 4 kn und mehr greifen die Tiefenruder besser.</td><td>Das Bugsonar leidet (−3 dB, Seegang 6 −8 dB, gelegentliche Aussetzer); Schleppsonar und VDS nicht.</td></tr>
 <tr><td>6</td><td>Alles davon stärker: fast jeder zweite Blick durchs Sehrohr geht verloren.</td><td>Kein Hubschrauberstart, die Landung dauert doppelt so lange.</td></tr>
 </table>
+<h2>Schiffbrüchige</h2>
+<p>Sinkt ein Schiff, treiben Rettungsinseln, Boote und Schwimmer an der Stelle, von einem Truppentransporter Hunderte Menschen. Die
+Brücke nennt Peilung, Entfernung und Zahl, auf der Karte steht ein Rettungsring. Zum Bergen auf 500 m heranfahren und stoppen
+(höchstens 2 kn): Etwa zehn Menschen je Minute kommen an Bord. Wer rettet, liegt still und ist ein leichtes Ziel; ein KI-Geleit
+übernimmt es nur, wenn ein zweites Schiff sichert. Die Auswertung nennt die Geretteten.</p>
 <h2>Nacht, Mond und Meeresleuchten</h2>
 <p>Mond, Phase und Stand werden für Seegebiet, Datum und Bordzeit berechnet; die <b>MOND</b>-Zeile auf Brücke und Sehrohr und die Lagebesprechung
 nennen ihn. Neumond hilft dem U-Boot, Vollmond dem Geleit: Ein hoher voller Mond gibt dem Ausguck und dem Sehrohr einen guten Teil der Tagessicht

@@ -111,6 +111,10 @@ Ein Klick springt im Ablauf dorthin.</p>
 <h2>Revanche</h2>
 <p>Unter der Nachbesprechung stehen <b>„Revanche“</b> (dieselbe Lage noch einmal) und <b>„Revanche · Seiten getauscht“</b>. Wer zuerst drückt, eröffnet die neue
 Partie und entscheidet über die Seiten; die anderen kommen mit „Revanche annehmen“ dazu.</p>
+<h2>Zweiter Bildschirm und Spaltenbreite</h2>
+<p>Das Fenstersymbol oben rechts öffnet eine Station oder die Karte in einem zweiten Fenster, zum Beispiel auf einem zweiten Bildschirm.
+Die Griffe zwischen den Spalten ändern ihre Breite, ein Doppelklick stellt sie zurück. Die Karte hat unten rechts eine Übersicht,
+und der Pfeil ↶ nimmt die letzte Zeichnung oder das letzte Löschen zurück.</p>
 <h2>Bedienung mit der Maus</h2>
 <table class="grid">
 <tr><td>Karte</td><td>Ziehen verschiebt, Rad zoomt, Linksklick wählt einen Kontakt. <b>Rechtsklick</b> öffnet Aktionen: Kurs hierher, Torpedo hierher, Rakete, Boje, Hubschrauber, TMA. Vor „Torpedo hierher“ fragt das Menü nach: erst der zweite Klick schießt.</td></tr>
@@ -177,6 +181,8 @@ Der Schiffslärm des Seegebiets steckt im Störpegel. Schwund, Maskierung und Ge
 <p>Im Schelfmeer und im Fjord ist das Wasser 100–300 m tief. Der Boden schluckt Schall mit jeder Reflexion, die Schicht ist schwach und
 <b>Nachhall</b> (Echos von Boden und Oberfläche) überdeckt das Aktivsonar. Ein CW-Puls findet dort langsame Ziele nur aus der Nähe (Küsten-U-Boot gut 1 km, Diesel-U-Boot knapp 4 km, Atom-U-Boot etwa 7 km), ein <b>LFM-Puls</b>
 mit Pulskompression bis etwa 10 km. Ein schnelles Ziel hebt sich durch seinen Doppler auch beim CW-Puls vom Nachhall ab.</p>
+<p><b>Schiffe im Flachwasser:</b> Ein schnelles Schiff saugt sich über flachem Grund tiefer (Squat), eine Fregatte mit 25 kn um etwa 3 m,
+und verliert bis zu einem Drittel ihrer Höchstfahrt. Der Sonarraum zeigt unter 40 m das Wasser unter dem Kiel; langsamer fahren hebt das Schiff sofort.</p>
 <h2>Maskierung</h2>
 <p>Ein lautes Schiff überdeckt leisere Kontakte in fast derselben Peilung (Rumpfsonar etwa ± 8°, Schleppsonar ± 5°).
 U-Boote nutzen das: Wer sich nah unter einen Frachter setzt, verschwindet in dessen Lärm.

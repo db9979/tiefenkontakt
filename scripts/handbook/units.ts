@@ -29,6 +29,31 @@ const CARDS: Card[] = [
     tips: ['Etwa 4 sm vor dem Konvoi stehen und horchen; die Führung meldet seinen Ort zu den Sendezeiten.', 'Kontakte vorsichtig klassifizieren: Die eigenen Fregatten sind laut, das Rudel leise.', 'Nicht in den Rücken der eigenen Fregatten geraten: Außerhalb des Sperrgebiets ist jedes U-Boot für sie ein Ziel.', 'Jagt dich das Wachschiff des Ostpakts, wehr dich: Es ist laut, und ein Torpedo nimmt dem Rudel seine Flugkörper.'],
   },
   {
+    cls: 'ddg', side: 'Westbund · nur KI', role: 'Lenkwaffenzerstörer als Fernsicherung',
+    text: 'Älterer Dampfturbinen-Zerstörer mit zwei Schornsteinen. Er läuft weit vor dem Konvoi, hat ein starkes Bugsonar, U-Jagd-Raketen und als einziges Schiff Flugabwehrraketen mittlerer Reichweite (bis 35 km), aber kein Schleppsonar und keinen Hubschrauber.',
+    tips: ['Als Eskorte: Er nimmt Verbandsbefehle an wie ein KI-Geleit.', 'Als U-Boot: Bei hoher Fahrt weithin zu hören. Achteraus ist er taub.'],
+  },
+  {
+    cls: 'msc', side: 'Westbund · nur KI', role: 'Minensucher vor dem Konvoi',
+    text: 'Kleines Schiff mit elastisch gelagerten Dieseln und Minensonar. Es läuft im Flachwasser vor dem Konvoi her, findet Minen und räumt sie. Gegen U-Boote ist es unbewaffnet.',
+    tips: ['Als U-Boot: Minen vor ihm sind schnell entdeckt; hinter dem Konvoi oder erst nach ihm legen lohnt mehr.'],
+  },
+  {
+    cls: 'srv', side: 'Westbund · nur KI', role: 'Horchschiff mit 1.800 m Schleppsonar',
+    text: 'Weißes, sehr langsames Schiff mit dem besten Gehör im Spiel. Es zieht seine Antenne mit höchstens 6 kn an der Konvoiroute entlang und gibt Peilungen über den Datalink weiter.',
+    tips: ['Als Eskorte: Seine Peilung mit der eigenen kreuzen.', 'Als U-Boot: Unter 4 kn bleiben oder es ausschalten. Es kann sich nicht wehren.'],
+  },
+  {
+    cls: 'aor', side: 'Konvoi', role: 'Flottenversorger im Konvoi',
+    text: 'Der wertvollste Rumpf des Konvois: 20.000 t, breite Portale mit Schläuchen über dem Deck. Er fährt in der Mitte und hält meist zwei schwere Treffer aus.',
+    tips: ['Seine Tonnage zählt voll für Sieg und Niederlage.'],
+  },
+  {
+    cls: 'trp', side: 'Konvoi', role: 'Truppentransporter im Konvoi',
+    text: 'Grauer Fahrgastdampfer mit Hunderten Menschen an Bord, 17.000 t. Wird er versenkt, treiben sehr viele Schiffbrüchige im Wasser.',
+    tips: ['Die Rettung bindet eine Eskorte für viele Minuten. Beide Seiten müssen damit rechnen.'],
+  },
+  {
     cls: 'ffk', side: 'Ostpakt', role: 'Wachschiff im Rudel (gemischter Platz)',
     text: 'Schnelles U-Jagd-Schiff mit Tiefensonar und Raketen, ohne Hubschrauber, laut (Gasturbinen). Es läuft dem Rudel voraus, bindet die Eskorte und jagt deren U-Boot. Dazu trägt es acht Seezielflugkörper (6–40 km): Sie fliegen dicht über dem Wasser, der Suchkopf öffnet 9 km vor dem Zielpunkt und nimmt das größte Echo im Kegel, auch ein neutrales Schiff. Eskorten mit Radar wehren mit Flugabwehrraketen ab, aus der Nähe mit den Geschützen; Düppel und Störsender lenken sie ab (Kapitel 6). Höchstens eines pro Team; um die eigenen Boote gilt das Sperrgebiet.',
     tips: ['Laut und auffällig sein lohnt sich: Jede Eskorte, die dich jagt, fehlt am Konvoi.', 'Das Tiefensonar unter die Schicht senken und das Jagd-U-Boot des Westbunds suchen.', 'Die eigenen Boote sind still und meist unbekannt: Erst schießen, wenn der Kontakt sicher feindlich ist.', 'Flugkörper kurz mit Radar zielen und dann abschalten: Der Start und das Radar verraten das Schiff. Mehrere Runden kurz nacheinander überlasten die Abwehr.'],
@@ -52,6 +77,21 @@ const CARDS: Card[] = [
     cls: 'ssa', side: 'Ostpakt', role: 'U-Boot mit außenluftunabhängigem Antrieb (AIP)',
     text: 'Fast so leise wie das Diesel-U-Boot, aber bis 5 kn ohne Batterieverbrauch. Muss nur zum schnellen Laufen schnorcheln. Ein schwacher 400-Hz-Ton der Stromrichter kann es verraten.',
     tips: ['Unter 5 kn unbegrenzt lauern; Batterie für Angriff und Flucht sparen.', 'Für die Klassifizierung: LOFAR-Linie bei 400 Hz, 7-Blatt-Schraube.'],
+  },
+  {
+    cls: 'ssg', side: 'Ostpakt · nur KI', role: 'Lenkwaffen-U-Boot',
+    text: 'Atom-U-Boot mit vier Seezielflugkörpern, die es getaucht aus höchstens 50 m Tiefe startet (8–45 km). Es braucht dafür eine Meldung über den Konvoi, schießt zwei Flugkörper und verzieht sich.',
+    tips: ['Als Eskorte: Der Start ist laut und verrät den Ort. Radar an, Düppel bereithalten, dann die Peilung absuchen.', 'Der Zerstörer kann die Flugkörper früh abfangen.'],
+  },
+  {
+    cls: 'ssd', side: 'Ostpakt · nur KI', role: 'Kleinst-U-Boot',
+    text: '220 t, auf Batterie praktisch lautlos, nur zwei Torpedos und zwei Minen. Es liegt im flachen Wasser neben der Route und wartet.',
+    tips: ['Als Eskorte: Mit LFM-Puls suchen. Passiv ist es fast nicht zu finden.', 'Es läuft höchstens 8 kn und kann keinem Konvoi folgen.'],
+  },
+  {
+    cls: 'agi', side: 'Ostpakt · nur KI', role: 'Aufklärungstrawler',
+    text: 'Sieht aus wie ein Fischer, trägt aber Antennen, Kugelhauben und Rahmenpeiler. Er hängt sich an den Konvoi und meldet dem Rudel alle Viertelstunde Ort, Kurs und Fahrt.',
+    tips: ['Als Eskorte: Im Fernglas auf Netz und Galgen achten. Fehlen sie, ist es kein Fischer. Der 400-Hz-Ton im LOFAR verrät ihn auch.'],
   },
   {
     cls: 'merchant', side: 'Konvoi', role: 'Frachter',
@@ -87,6 +127,26 @@ const CARDS: Card[] = [
     cls: 'yacht', side: 'Neutral', role: 'Segelyacht',
     text: 'Unter Segeln fast lautlos; nur der kleine Hilfsdiesel ist schwach zu hören. Im Sehrohr gut an den Segeln zu erkennen.',
     tips: ['Unter Motor etwa so leise wie ein langsames U-Boot – ein schwacher Kontakt mit 25-Hz-Linie und sehr hoher Drehzahl ist oft eine Yacht.'],
+  },
+  {
+    cls: 'kreuz', side: 'Neutral', role: 'Kreuzfahrtschiff',
+    text: 'Groß, weiß, schnell und nachts hell erleuchtet. Zwei Wellen mit Mittelschnellläufern.',
+    tips: ['Aus der Ferne leicht mit einem Truppentransporter zu verwechseln: auf Farbe und Schornstein achtern achten.'],
+  },
+  {
+    cls: 'forsch', side: 'Neutral', role: 'Forschungsschiff',
+    text: 'Dieselelektrisch und leise für seine Größe, mit A-Rahmen und Kran am Heck. Fährt Messprofile und stoppt oft.',
+    tips: ['Ein leiser Kontakt, der immer wieder liegen bleibt, ist nicht gleich ein U-Boot.'],
+  },
+  {
+    cls: 'kuemo', side: 'Neutral', role: 'Küstenmotorschiff',
+    text: 'Kleiner Frachter mit einem langen Laderaum, fährt dicht unter der Küste.',
+    tips: ['Laut für seine Größe, kräftiger Schlag bei 22 Hz.'],
+  },
+  {
+    cls: 'eisbr', side: 'Neutral', role: 'Eisbrecher',
+    text: 'Schwarz, sehr breit, drei Schrauben. Kommt im Norden vor und ist weithin zu hören.',
+    tips: ['Sein Lärm verdeckt alles in der Nähe. Ein U-Boot kann sich darunter verstecken.'],
   },
 ];
 

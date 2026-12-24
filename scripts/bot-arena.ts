@@ -74,6 +74,8 @@ for (let g = 0; g < games; g++) {
     ...(process.env.ARENA_SEA ? { seaState: Number(process.env.ARENA_SEA), weather: 'stabil' as const } : {}),
     // ARENA_SCALE=1|2|3: the lobby's time scale (sea time = 40 min × scale; default 1× real time)
     ...(process.env.ARENA_SCALE ? { timeScale: Number(process.env.ARENA_SCALE) } : {}),
+    // ARENA_SUPPORT=0: without the supporting AI units (destroyer, missile boat, trawler …)
+    ...(process.env.ARENA_SUPPORT ? { support: process.env.ARENA_SUPPORT !== '0' } : {}),
     ...lineup };
   const bad = lineup.west || lineup.east ? validSetup(setup) : undefined;
   if (bad) throw new Error(`${setup.mission}: ${bad}`);
