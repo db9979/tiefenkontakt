@@ -1,3 +1,14 @@
+/** Names of the AI-run support ships (server support.ts): they also stand inside longer texts. */
+export const EN_SHIP_NAMES: [string, string][] = [
+  ['Zerstörer Falke', 'Destroyer Falke'],
+  ['Versorger Nordmark', 'Replenisher Nordmark'],
+  ['Transporter Atlantis', 'Transport Atlantis'],
+  ['Minensucher Seestern', 'Minehunter Seestern'],
+  ['Horchschiff Triton', 'Surveillance ship Triton'],
+  ['Projekt 8', 'Project 8'],
+  ['Projekt 1', 'Project 1'],
+];
+
 /** English for the supporting units and the additional neutral ships (classes, recognition book, lobby). */
 export const EN_UNITS: [string, string][] = [
   ['ZERSTÖRER', 'DESTROYER'],
@@ -36,13 +47,7 @@ export const EN_UNITS: [string, string][] = [
   ['Eisbrecher (dieselelektrisch, drei Wellen)', 'Icebreaker (diesel-electric, three shafts)'],
   ['Doppelarmstarter · Mittelstrecke', 'Twin-arm launcher · medium range'],
   ['Seeziel-FK P-7 (getaucht gestartet)', 'Anti-ship missile P-7 (launched submerged)'],
-  ['Zerstörer Falke', 'Destroyer Falke'],
-  ['Versorger Nordmark', 'Replenisher Nordmark'],
-  ['Transporter Atlantis', 'Transport Atlantis'],
-  ['Minensucher Seestern', 'Minehunter Seestern'],
-  ['Horchschiff Triton', 'Surveillance ship Triton'],
-  ['Projekt 8', 'Project 8'],
-  ['Projekt 1', 'Project 1'],
+  ...EN_SHIP_NAMES,
   ['Trawler Gidrolog', 'Trawler Gidrolog'],
   ['Dampfturbine mit 60-Hz-Bordnetz, zwei Schrauben mit je vier Flügeln, bei hoher Fahrt weit zu hören.', 'Steam turbine with 60 Hz ship\'s power, two four-bladed screws, heard from far off at high speed.'],
   ['Zwei schnelle Diesel auf einer Welle, Linien 32/60 Hz, fünf Flügel; lauter als die Frachter.', 'Two fast diesels on one shaft, lines 32/60 Hz, five blades; louder than the freighters.'],

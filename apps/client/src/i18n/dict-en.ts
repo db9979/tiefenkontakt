@@ -12,7 +12,7 @@ import { EN_RANKS, EN_RANKS_PHRASES } from './en-ranks.js';
 import { EN_RANGE, EN_RANGE_PHRASES } from './en-range.js';
 import { EN_RECOG, EN_RECOG_PHRASES } from './en-recog.js';
 import { EN_CONSOLE, EN_CONSOLE_RULES } from './en-console.js';
-import { EN_UNITS } from './en-units.js';
+import { EN_SHIP_NAMES, EN_UNITS } from './en-units.js';
 import { EN_WEAPONS, EN_WEAPONS_PHRASES } from './en-weapons.js';
 import { EN_PACING, EN_PACING_PHRASES } from './en-pacing.js';
 import { EN_HELO, EN_HELO_PHRASES } from './en-helo.js';
@@ -36,3 +36,4 @@ export const PHRASES = [...EN_WIDGETS_PHRASES, ...EN_STATIONS_PHRASES, ...EN_ESC
 export const RULES: Rule[] = [...EN_PLOT_RULES, ...EN_SCREENS_RULES, ...EN_SERVER_RULES, ...EN_RADIO_RULES, ...EN_PLACES_RULES, ...EN_CONSOLE_RULES];
 export const RADIO_RULES: Rule[] = EN_RADIO_RULES;
 export const IN_ROW = EN_IN_ROW;
+export const SHIPS: [RegExp, string][] = EN_SHIP_NAMES.map(([de, en]) => [new RegExp(`${de}(?![\\wäöüß])`, 'g'), en]);

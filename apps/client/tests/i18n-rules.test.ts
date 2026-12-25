@@ -27,6 +27,13 @@ it('the step list of the service record and the campaign have different names', 
   expect(i18n.t('Kampagne')).toBe('Career path');
 });
 
+it('names of AI ships are translated inside longer texts', () => {
+  expect(i18n.t('Auftrag an Zerstörer Falke · Punkte auf der Karte: Rechtsklick')).toBe('Task for Destroyer Falke · points on the chart: right-click');
+  expect(i18n.t('Auftrag an Minensucher Seestern')).toBe('Task for Minehunter Seestern');
+  expect(i18n.t('Funkspruch von Horchschiff Triton')).toMatch(/Surveillance ship Triton$/);
+  expect(i18n.radioText('Zerstörer Falke: VERFOLGE U-BOOT-KONTAKT')).toBe('Destroyer Falke: PROSECUTING SUBMARINE CONTACT');
+});
+
 describe('radio log', () => {
   it('translates the calls the game sends', () => {
     expect(i18n.radioText('S-14: Konvoi gesichtet · S07 Peilung 052°')).toBe('S-14: Convoy sighted · S07 bearing 052°');

@@ -18,6 +18,7 @@ let PHRASES: typeof En.PHRASES = [];
 let RULES: Rule[] = [];
 let RADIO_RULES: Rule[] = [];
 let IN_ROW: typeof En.IN_ROW = [];
+let SHIPS: typeof En.SHIPS = [];
 
 /**
  * A whole text with something variable in it. In the English, `$1` is the group as it stands
@@ -42,8 +43,11 @@ export function t(de: string): string {
   return out;
 }
 
+/** Names of AI ships inside a longer text: "Zerstörer Falke" → "Destroyer Falke". */
+const ships = (s: string): string => SHIPS.reduce((o, [re, en]) => o.replace(re, en), s);
+
 /** "4,5 SM" → "4.5 NM"; "50,000" is an English thousand, not a German decimal. */
-const figures = (s: string): string => s.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2').replace(/(\d|\d [–-]) SM\b/g, '$1 NM');
+const figures = (s: string): string => ships(s).replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2').replace(/(\d|\d [–-]) SM\b/g, '$1 NM');
 
 function byRule(de: string, rules: Rule[]): string | undefined {
   const whole = de.includes(' · ');
@@ -75,7 +79,7 @@ function translate(de: string): string {
   // A list of known words: "Ping gehört, Rumpfsonar"
   const list = de.includes(', ') ? de.split(', ').map((p) => dict.get(p)) : [];
   if (list.length && list.every((p) => p !== undefined)) return list.join(', ');
-  let out = parts ? parts.map((x) => x.en ?? x.p).join(' · ') : de;
+  let out = ships(parts ? parts.map((x) => x.en ?? x.p).join(' · ') : de);
   for (const [re, rep] of PHRASES) out = out.replace(re, rep);
   out = out.replace(/^(\d+ · )(.+)$/, (_m, n: string, rest: string) => n + (dict.get(rest) ?? rest));
   return out;
@@ -113,7 +117,7 @@ const SKIP_ATTR = 'style, script, [data-noi18n]';
 export function radioText(s: string): string {
   const m = /^(.+?: )(.+)$/.exec(s);
   const en = m && lang !== 'de' ? byRule(m[2]!, RADIO_RULES) : undefined;
-  return en === undefined ? s : m![1]! + en;
+  return en === undefined ? s : ships(m![1]!) + en;
 }
 
 /** Translate one attribute of one element (an attribute change says nothing about the subtree). */
@@ -162,6 +166,7 @@ export async function loadLang(): Promise<void> {
   RULES = en.RULES;
   RADIO_RULES = en.RADIO_RULES;
   IN_ROW = en.IN_ROW;
+  SHIPS = en.SHIPS;
 }
 
 /** Start translating the page (no-op in German) and show the DE/EN switch. */
