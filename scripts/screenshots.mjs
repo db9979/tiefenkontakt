@@ -216,12 +216,8 @@ async function frigate(tab) {
   await sleep(1500);
   await tab.shot('05-fregatte-opz');
   if (await tab.ev(station('/brücke/i'))) {
-    // Look at the convoy (behind the frigate at the start): select a merchant, then "Auf Kontakt"
-    await tab.ev(`(() => { const c = __tk.store.snap.contacts.filter((x) => x.bearing > 190 && x.bearing < 240).sort((a, b) => b.se - a.se)[0]; if (c) __tk.store.selected = c.label; return true; })()`);
-    await sleep(500);
-    await tab.ev(clickText('/^Auf Kontakt$/i'));
-    await sleep(800);
-    await tab.ev(clickText('/^Fernglas/i'));
+    // Ahead over the own foredeck, without the binoculars
+    await tab.ev(clickText('/^Voraus$/i'));
     await sleep(4000);
     await tab.shot('06-fregatte-bruecke');
   }
